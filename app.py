@@ -231,6 +231,29 @@ def init_db():
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS questionarios (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, secao TEXT NOT NULL, pergunta TEXT NOT NULL, resposta TEXT NOT NULL, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome));
+        CREATE TABLE IF NOT EXISTS rumo_draft_cities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            turno_id INTEGER NOT NULL,
+            mesa TEXT NOT NULL,
+            bloco TEXT NOT NULL,
+            cidade TEXT NOT NULL,
+            concluida INTEGER DEFAULT 0,
+            atualizado_em TEXT NOT NULL,
+            UNIQUE(turno_id, mesa, cidade)
+        );
+        CREATE TABLE IF NOT EXISTS rumo_draft_triagens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            turno_id INTEGER NOT NULL,
+            mesa TEXT NOT NULL,
+            bloco TEXT NOT NULL,
+            cidade TEXT NOT NULL,
+            motorista TEXT NOT NULL,
+            jornada TEXT,
+            status TEXT,
+            mostrar INTEGER DEFAULT 1,
+            atualizado_em TEXT NOT NULL,
+            UNIQUE(turno_id, mesa, cidade, motorista)
+        );
         """)
 
 
@@ -545,31 +568,69 @@ def triagem():
 
 @app.route("/triagem/RUMO")
 def triagem_rumo():
-    mesas = []
+    turno_id = session.get("turno_id")
     conn = get_db()
+    mesas = []
+    total_completed = 0
+    total_cities = sum(len(cities) for blocos in RUMO_CITIES.values() for cities in blocos.values())
+
     for mesa, blocos in RUMO_CITIES.items():
         cities = [c for b in blocos.values() for c in b]
         placeholders = ",".join("?" for _ in cities)
-        count = conn.execute(f"SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND cidade IN ({placeholders})", cities).fetchone()[0] if cities else 0
-        mesas.append({"mesa": mesa, "blocos": list(blocos.keys()), "cities": len(cities), "drivers": count})
+        count = conn.execute(
+            f"SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND cidade IN ({placeholders})",
+            cities
+        ).fetchone()[0] if cities else 0
+        completed = conn.execute(
+            "SELECT COUNT(*) FROM rumo_draft_cities WHERE turno_id=? AND mesa=? AND concluida=1",
+            (turno_id, mesa)
+        ).fetchone()[0] if turno_id else 0
+        total_completed += completed
+        mesas.append({
+            "mesa": mesa, "blocos": list(blocos.keys()),
+            "cities": len(cities), "drivers": count, "completed": completed
+        })
     conn.close()
-    return render_template("triagem_rumo_mesas.html", mesas=mesas)
+
+    return render_template(
+        "triagem_rumo_mesas.html",
+        mesas=mesas, total_completed=total_completed, total_cities=total_cities
+    )
 
 @app.route("/triagem/RUMO/<mesa>")
 def triagem_rumo_mesa(mesa):
     mesa = mesa.upper().replace("_", " ")
     if mesa not in RUMO_CITIES:
         return redirect(url_for("triagem_rumo"))
+
+    turno_id = session.get("turno_id")
     conn = get_db()
     blocos = []
+    total_completed = 0
+    total_cities = 0
+
     for bloco, cidades in RUMO_CITIES[mesa].items():
         city_cards = []
         for cidade in cidades:
-            total = conn.execute("SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1", (mesa, bloco, cidade)).fetchone()[0]
-            city_cards.append({"nome": cidade, "drivers": total})
+            total = conn.execute(
+                "SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1",
+                (mesa, bloco, cidade)
+            ).fetchone()[0]
+            done = bool(conn.execute(
+                "SELECT 1 FROM rumo_draft_cities WHERE turno_id=? AND mesa=? AND cidade=? AND concluida=1",
+                (turno_id, mesa, cidade)
+            ).fetchone()) if turno_id else False
+            city_cards.append({"nome": cidade, "drivers": total, "completed": done})
+            total_cities += 1
+            total_completed += 1 if done else 0
         blocos.append({"nome": bloco, "cidades": city_cards})
     conn.close()
-    return render_template("triagem_rumo_mesa.html", mesa=mesa, blocos=blocos)
+
+    return render_template(
+        "triagem_rumo_mesa.html",
+        mesa=mesa, blocos=blocos,
+        total_completed=total_completed, total_cities=total_cities
+    )
 
 @app.route("/triagem/RUMO/<mesa>/<path:cidade>")
 def triagem_rumo_cidade(mesa, cidade):
@@ -578,11 +639,46 @@ def triagem_rumo_cidade(mesa, cidade):
     if mesa not in RUMO_CITIES or not any(cidade == c for cities in RUMO_CITIES[mesa].values() for c in cities):
         return redirect(url_for("triagem_rumo"))
     bloco = next(b for b,cities in RUMO_CITIES[mesa].items() if cidade in cities)
+
     conn = get_db()
-    rows = conn.execute("SELECT nome, telefone, carro, placa FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1 ORDER BY nome", (mesa, bloco, cidade)).fetchall()
+    rows = conn.execute(
+        "SELECT nome, telefone, carro, placa FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1 ORDER BY nome",
+        (mesa, bloco, cidade)
+    ).fetchall()
+
+    turno_id = session.get("turno_id")
+    draft = {}
+    visited = False
+    if turno_id:
+        drows = conn.execute(
+            """SELECT motorista, jornada, status, mostrar
+               FROM rumo_draft_triagens
+               WHERE turno_id=? AND mesa=? AND cidade=?""",
+            (turno_id, mesa, cidade)
+        ).fetchall()
+        draft = {r["motorista"]: dict(r) for r in drows}
+        visited = conn.execute(
+            "SELECT 1 FROM rumo_draft_cities WHERE turno_id=? AND mesa=? AND cidade=? AND concluida=1",
+            (turno_id, mesa, cidade)
+        ).fetchone() is not None
     conn.close()
-    drivers = [dict(r) for r in rows]
-    return render_template("triagem_rumo_cidade.html", mesa=mesa, bloco=bloco, cidade=cidade, drivers=drivers, data_default=datetime.now().strftime("%Y-%m-%d"))
+
+    drivers = []
+    for d in rows:
+        item = dict(d)
+        saved = draft.get(item["nome"])
+        item["checked"] = (saved is not None) if visited else True
+        item["jornada_saved"] = saved["jornada"] if saved else ""
+        item["status_saved"] = saved["status"] if saved else "DISPONÍVEL"
+        item["mostrar_saved"] = bool(saved["mostrar"]) if saved else (not visited)
+        drivers.append(item)
+
+    return render_template(
+        "triagem_rumo_cidade.html",
+        mesa=mesa, bloco=bloco, cidade=cidade, drivers=drivers,
+        data_default=datetime.now().strftime("%Y-%m-%d"),
+        visited=visited,
+    )
 
 @app.route("/triagem/<malha>")
 def triagem_malha(malha):
@@ -604,6 +700,71 @@ def salvar_triagem():
     if malha not in {"MRS", "VLI"} and not malha.startswith("RUMO - MESA "):
         return redirect(url_for("triagem"))
 
+    # RUMO: cada cidade é salva como RASCUNHO, sem gerar relatório.
+    # O fechamento real só acontece quando o operador finaliza a triagem consolidada.
+    if malha.startswith("RUMO - MESA "):
+        mesa = malha.replace("RUMO - ", "", 1)
+        cidade_atual = request.form.get("cidade", "").strip()
+        bloco = next(
+            (b for b, cities in RUMO_CITIES.get(mesa, {}).items() if cidade_atual in cities),
+            None
+        )
+        if not bloco:
+            return redirect(url_for("triagem_rumo"))
+
+        with sqlite3.connect(DB) as con:
+            turno_id = session.get("turno_id")
+            exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+            if not exists:
+                cur = con.execute(
+                    "INSERT INTO turnos(data, criado_em, operador, troca_enviada) VALUES (?,?,?,0)",
+                    (data, now, get_operator_name()),
+                )
+                turno_id = cur.lastrowid
+                session["turno_id"] = turno_id
+            else:
+                con.execute(
+                    "UPDATE turnos SET data=?, operador=? WHERE id=?",
+                    (data, get_operator_name(), turno_id),
+                )
+
+            # Substitui somente o rascunho desta cidade.
+            con.execute(
+                "DELETE FROM rumo_draft_triagens WHERE turno_id=? AND mesa=? AND cidade=?",
+                (turno_id, mesa, cidade_atual),
+            )
+
+            selected = request.form.getlist("driver_key")
+            for key in selected:
+                parts = key.split("|||", 2)
+                if len(parts) != 3:
+                    continue
+                city, driver, idx = parts
+                if city != cidade_atual:
+                    continue
+                form_key = f"RUMO__{mesa}__{city}__{idx}"
+                jornada = request.form.get(f"jornada_{form_key}", "").strip() or "SEM JORNADA"
+                status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
+                mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
+                con.execute(
+                    """INSERT INTO rumo_draft_triagens
+                       (turno_id,mesa,bloco,cidade,motorista,jornada,status,mostrar,atualizado_em)
+                       VALUES (?,?,?,?,?,?,?,?,?)""",
+                    (turno_id, mesa, bloco, cidade_atual, driver, jornada, status, mostrar, now),
+                )
+
+            con.execute(
+                """INSERT INTO rumo_draft_cities
+                   (turno_id,mesa,bloco,cidade,concluida,atualizado_em)
+                   VALUES (?,?,?,?,1,?)
+                   ON CONFLICT(turno_id,mesa,cidade) DO UPDATE SET
+                     bloco=excluded.bloco, concluida=1, atualizado_em=excluded.atualizado_em""",
+                (turno_id, mesa, bloco, cidade_atual, now),
+            )
+
+        return redirect(url_for("triagem_rumo_mesa", mesa=mesa.replace(" ", "_")))
+
+    # MRS/VLI preservam o comportamento anterior: uma gravação por malha.
     base = MRS_DRIVERS if malha == "MRS" else VLI_DRIVERS
     with sqlite3.connect(DB) as con:
         turno_id = session.get("turno_id")
@@ -616,25 +777,12 @@ def salvar_triagem():
             turno_id = cur.lastrowid
             session["turno_id"] = turno_id
         else:
-            con.execute(
-                "UPDATE turnos SET data=?, operador=? WHERE id=?",
-                (data, get_operator_name(), turno_id),
-            )
+            con.execute("UPDATE turnos SET data=?, operador=? WHERE id=?", (data, get_operator_name(), turno_id))
 
         con.execute("DELETE FROM triagens WHERE turno_id=? AND malha=?", (turno_id, malha))
-        if malha.startswith("RUMO - MESA "):
-            mesa = malha.replace("RUMO - ", "", 1)
-            cidade_atual = request.form.get("cidade", "").strip()
-            # Cada cidade é salva independentemente, para que o operador possa
-            # fazer a triagem de várias cidades sem apagar as anteriores.
-            con.execute("DELETE FROM triagens WHERE turno_id=? AND malha=? AND cidade=?", (turno_id, malha, cidade_atual))
-            selected = request.form.getlist("driver_key")
-            for key in selected:
-                parts = key.split("|||", 2)
-                if len(parts) != 3:
-                    continue
-                city, driver, idx = parts
-                form_key = f"RUMO__{mesa}__{city}__{idx}"
+        for city, drivers in base.items():
+            for idx, driver in enumerate(drivers):
+                form_key = f"{malha}__{city}__{idx}"
                 jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
                 status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
                 mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
@@ -644,22 +792,74 @@ def salvar_triagem():
                        VALUES (?,?,?,?,?,?,?,?)""",
                     (turno_id, city, driver, malha, jornada, status, mostrar, now),
                 )
-        else:
-            # MRS/VLI preservam o comportamento anterior: uma gravação por malha.
-            for city, drivers in base.items():
-                for idx, driver in enumerate(drivers):
-                    form_key = f"{malha}__{city}__{idx}"
-                    jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
-                    status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
-                    mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
-                    con.execute(
-                        """INSERT INTO triagens
-                           (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
-                           VALUES (?,?,?,?,?,?,?,?)""",
-                        (turno_id, city, driver, malha, jornada, status, mostrar, now),
-                    )
     return redirect(url_for("fechamento", turno_id=turno_id))
 
+@app.route("/triagem/RUMO/revisao")
+def triagem_rumo_revisao():
+    turno_id = session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("triagem_rumo"))
+
+    conn = get_db()
+    completed = conn.execute(
+        """SELECT mesa, bloco, cidade
+           FROM rumo_draft_cities
+           WHERE turno_id=? AND concluida=1
+           ORDER BY CASE mesa WHEN 'MESA 1' THEN 1 ELSE 2 END, bloco, cidade""",
+        (turno_id,)
+    ).fetchall()
+    total = sum(len(cities) for blocos in RUMO_CITIES.values() for cities in blocos.values())
+    conn.close()
+    return render_template(
+        "triagem_rumo_revisao.html",
+        completed=[dict(r) for r in completed],
+        total=total,
+        turno_id=turno_id,
+    )
+
+
+@app.post("/triagem/RUMO/finalizar")
+def finalizar_triagem_rumo():
+    turno_id = session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("triagem_rumo"))
+
+    now = datetime.now().isoformat(timespec="seconds")
+    with sqlite3.connect(DB) as con:
+        cities = con.execute(
+            "SELECT mesa, cidade FROM rumo_draft_cities WHERE turno_id=? AND concluida=1",
+            (turno_id,)
+        ).fetchall()
+        if not cities:
+            return redirect(url_for("triagem_rumo"))
+
+        # Remove somente o Rumo já finalizado deste turno e reconstrói a partir do rascunho.
+        con.execute("DELETE FROM triagens WHERE turno_id=? AND malha LIKE 'RUMO - MESA %'", (turno_id,))
+        drafts = con.execute(
+            """SELECT cidade, motorista, mesa, jornada, status, mostrar
+               FROM rumo_draft_triagens WHERE turno_id=?
+               ORDER BY mesa, cidade, motorista""",
+            (turno_id,)
+        ).fetchall()
+
+        for r in drafts:
+            con.execute(
+                """INSERT INTO triagens
+                   (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
+                   VALUES (?,?,?,?,?,?,?,?)""",
+                (turno_id, r["cidade"], r["motorista"], f"RUMO - {r['mesa']}",
+                 r["jornada"], r["status"], r["mostrar"], now),
+            )
+
+        con.execute(
+            "UPDATE turnos SET operador=?, data=? WHERE id=?",
+            (get_operator_name(), datetime.now().strftime("%Y-%m-%d"), turno_id)
+        )
+        # Limpa o rascunho depois da consolidação; o resultado definitivo está em triagens.
+        con.execute("DELETE FROM rumo_draft_triagens WHERE turno_id=?", (turno_id,))
+        con.execute("DELETE FROM rumo_draft_cities WHERE turno_id=?", (turno_id,))
+
+    return redirect(url_for("fechamento", turno_id=turno_id))
 
 @app.route("/troca-de-turno/revisao")
 def troca_revisao():

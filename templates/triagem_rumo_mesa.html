@@ -21,6 +21,14 @@
     <input id="cidadeBusca" type="search" placeholder="DIGITE O NOME DA CIDADE..." autocomplete="off">
   </div>
 
+  <div class="rumo-critical-note reveal delay-2" style="margin-top:18px;">
+    <span>●</span>
+    <div>
+      <strong>TRIAGEM EM ANDAMENTO · {{ total_completed }}/{{ total_cities }} CIDADES CONCLUÍDAS</strong>
+      <small>As alterações desta cidade são salvas como rascunho. O relatório só é gerado quando toda a triagem for finalizada.</small>
+    </div>
+  </div>
+
   <div class="rumo-blocks reveal delay-2">
     {% for bloco in blocos %}
     <section class="rumo-block" data-block>
@@ -31,13 +39,20 @@
           <div class="rumo-city-dot"></div>
           <strong>{{ cidade.nome }}</strong>
           <small>{{ cidade.drivers }} MOTORISTAS CADASTRADOS</small>
-          <span>ABRIR →</span>
+          <span>{% if cidade.completed %}REVISAR ✓{% else %}ABRIR →{% endif %}</span>
         </a>
         {% endfor %}
       </div>
       <div class="rumo-no-results" data-no-results>NENHUMA CIDADE ENCONTRADA NESTE BLOCO.</div>
     </section>
     {% endfor %}
+  </div>
+
+  <div class="questionnaire-actions reveal delay-3" style="margin-top:24px;">
+    <a class="btn secondary" href="{{ url_for('triagem_rumo') }}">← MESAS RUMO</a>
+    {% if total_completed > 0 %}
+    <a class="btn primary" href="{{ url_for('triagem_rumo_revisao') }}">REVISAR E FINALIZAR RUMO →</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

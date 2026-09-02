@@ -16,7 +16,15 @@
     <div><strong>CIDADES — APENAS CIDADES CRÍTICAS SOLICITADAS</strong><small>A base geral da Rumo não é exibida aqui. O acompanhamento é restrito às cidades críticas definidas para cada mesa.</small></div>
   </div>
 
-  <div class="rumo-mesa-grid reveal delay-1">
+  <div class="rumo-critical-note reveal delay-1" style="margin-top:18px;">
+    <span>●</span>
+    <div>
+      <strong>TRIAGEM CONSOLIDADA · {{ total_completed }}/{{ total_cities }} CIDADES CONCLUÍDAS</strong>
+      <small>Você pode percorrer as duas mesas e todas as cidades críticas. O relatório será gerado somente na finalização.</small>
+    </div>
+  </div>
+
+  <div class="rumo-mesa-grid reveal delay-2">
     {% for item in mesas %}
     <a class="rumo-mesa-card" href="{{ url_for('triagem_rumo_mesa', mesa=item.mesa|replace(' ','_')) }}">
       <div class="rumo-card-kicker">RUMO</div>
@@ -26,5 +34,11 @@
     </a>
     {% endfor %}
   </div>
+
+  {% if total_completed > 0 %}
+  <div class="questionnaire-actions reveal delay-3" style="margin-top:24px;">
+    <a class="btn primary" href="{{ url_for('triagem_rumo_revisao') }}">REVISAR E FINALIZAR TRIAGEM RUMO →</a>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set title="Triagem · Rumo · Revisão" %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Rumo · Triagem consolidada</div>
+      <h1>REVISÃO DA TRIAGEM</h1>
+      <div class="subtitle">Confira as cidades concluídas antes de gravar tudo no relatório final.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('triagem_rumo') }}">← RUMO</a>
+  </div>
+
+  <div class="rumo-critical-note reveal delay-1" style="margin-top:18px;">
+    <span>●</span>
+    <div>
+      <strong>{{ completed|length }}/{{ total }} CIDADES CONCLUÍDAS</strong>
+      <small>Somente depois da finalização os dados passam do rascunho para o relatório consolidado.</small>
+    </div>
+  </div>
+
+  <div class="rumo-blocks reveal delay-2" style="margin-top:22px;">
+    {% for r in completed %}
+    <section class="rumo-block" style="margin-bottom:14px;">
+      <div class="rumo-block-head">
+        <div>
+          <div class="panel-kicker">RUMO · {{ r.mesa }} · {{ r.bloco }}</div>
+          <h2>{{ r.cidade }}</h2>
+        </div>
+        <span>✓ CONCLUÍDA</span>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  {% if completed|length < total %}
+  <div class="rumo-critical-note" style="margin-top:18px;">
+    <span>!</span>
+    <div>
+      <strong>TRIAGEM AINDA NÃO COMPLETA</strong>
+      <small>Você pode voltar às mesas e continuar preenchendo as cidades restantes.</small>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="questionnaire-actions reveal delay-3" style="margin-top:24px;">
+    <a class="btn secondary" href="{{ url_for('triagem_rumo') }}">← CONTINUAR TRIAGEM</a>
+    {% if completed %}
+    <form method="post" action="{{ url_for('finalizar_triagem_rumo') }}" style="display:inline;">
+      <button class="btn primary" type="submit">SALVAR TODA A TRIAGEM E GERAR RELATÓRIO →</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
