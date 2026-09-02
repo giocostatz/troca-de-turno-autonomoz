@@ -37,6 +37,32 @@ MRS_DRIVERS = {
 OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
 OPERATOR_NAMES = {}
 
+QUESTIONNAIRE = {
+    "OCORRÊNCIAS": [
+        "Acidentes",
+        "E-mail de conduta de motoristas realizados",
+        "Problemas relatados pelos clientes tomadores",
+        "Chamados de Bug abertos",
+        "Locais onde houve dificuldades de alinhamento",
+    ],
+    "MAPEAMENTO DE REGIÕES CRÍTICAS": [
+        "Cidade",
+        "Motoristas e situação",
+        "Manter acompanhamento",
+        "Cidades com alta demanda",
+        "Locais onde o acesso está impossibilitado ou com situações anômalas",
+        "Motoristas com viagens que podem comprometer o ciclo",
+        "Engrenos que estão em andamento",
+    ],
+    "PENDÊNCIAS": [
+        "Planos Suportes que estão em andamento e precisam ser fechados",
+        "Conversas no Octa que não finalizou o atendimento por algum motivo",
+        "Acompanhar um agendamento - Necessidade de algum deslocamento",
+    ],
+}
+
+QUESTION_OPTIONS = ["NÃO SE APLICA", "SIM", "NÃO", "EM ANDAMENTO"]
+
 
 def get_operator_name():
     # No ambiente online, o navegador não expõe o usuário do Windows.
@@ -200,6 +226,47 @@ def triagem_malha(malha):
         drivers=drivers,
         data_default=datetime.now().strftime("%Y-%m-%d"),
     )
+
+
+@app.post("/triagem/salvar")
+def salvar_triagem():
+    data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
+    now = datetime.now().isoformat(timespec="seconds")
+    malha = request.form.get("malha", "MRS").upper()
+    if malha not in {"MRS", "VLI"}:
+        return redirect(url_for("triagem"))
+
+    base = MRS_DRIVERS if malha == "MRS" else VLI_DRIVERS
+    with sqlite3.connect(DB) as con:
+        turno_id = session.get("turno_id")
+        exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+        if not exists:
+            cur = con.execute(
+                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                (data, now, get_operator_name()),
+            )
+            turno_id = cur.lastrowid
+            session["turno_id"] = turno_id
+        else:
+            con.execute(
+                "UPDATE turnos SET data=?, operador=? WHERE id=?",
+                (data, get_operator_name(), turno_id),
+            )
+
+        con.execute("DELETE FROM triagens WHERE turno_id=? AND malha=?", (turno_id, malha))
+        for city, drivers in base.items():
+            for idx, driver in enumerate(drivers):
+                form_key = f"{malha}__{city}__{idx}"
+                jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
+                status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
+                mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
+                con.execute(
+                    """INSERT INTO triagens
+                       (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
+                       VALUES (?,?,?,?,?,?,?,?)""",
+                    (turno_id, city, driver, malha, jornada, status, mostrar, now),
+                )
+    return redirect(url_for("fechamento", turno_id=turno_id))
 
 
 @app.route("/troca-de-turno/revisao")

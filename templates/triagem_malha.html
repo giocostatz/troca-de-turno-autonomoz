@@ -35,18 +35,18 @@
           <div class="driver-name">{{ nome }}</div>
           <div class="driver-fields">
             <label>JORNADA RESTANTE
-              <select name="jornada_{{ nome|replace(' ','_')|replace('.','') }}">
+              <select name="jornada_{{ malha }}__{{ cidade }}__{{ loop.index0 }}">
                 <option>12H00</option><option>10H00</option><option>08H00</option><option>06H00</option><option>04H00</option><option>02H00</option><option>00H00</option>
               </select>
             </label>
             <label>STATUS
-              <select name="status_{{ nome|replace(' ','_')|replace('.','') }}">
+              <select name="status_{{ malha }}__{{ cidade }}__{{ loop.index0 }}">
                 <option>DISPONÍVEL</option><option>INDISPONÍVEL</option><option>NÃO RESPONDEU</option><option>JORNADA CHEIA</option><option>BLOQUEADO</option><option>DESLOCADO</option>
               </select>
             </label>
           </div>
           <label class="show-report">
-            <input type="checkbox" name="mostrar_{{ nome|replace(' ','_')|replace('.','') }}" checked>
+            <input type="checkbox" name="mostrar_{{ malha }}__{{ cidade }}__{{ loop.index0 }}" checked>
             <span>MOSTRAR NO RELATÓRIO</span>
           </label>
         </article>
