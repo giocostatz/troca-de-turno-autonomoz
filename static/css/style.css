@@ -245,3 +245,14 @@ button:focus,
 .focal-time{display:block;font-size:8px;opacity:.42;margin-top:4px;text-align:right}
 @media(max-width:800px){.focal-history-row{grid-template-columns:1fr 1fr 1fr}.focal-history-arrow{display:none}}
 @media(max-width:560px){.focal-history-row{grid-template-columns:1fr 1fr}.focal-detail-row{align-items:flex-start;flex-direction:column}}
+
+/* V2.16 — ícone da Troca de Turno */
+.sidebar .nav-icon.turno-icon,
+.nav-icon.turno-icon{
+    font-size:16px;
+    font-weight:700;
+    line-height:1;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
