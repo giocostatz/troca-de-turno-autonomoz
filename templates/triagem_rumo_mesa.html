@@ -35,7 +35,7 @@
       <div class="rumo-block-head"><div><div class="panel-kicker">RUMO · {{ mesa }}</div><h2>{{ bloco.nome }}</h2></div><span>{{ bloco.cidades|length }} CIDADES</span></div>
       <div class="rumo-city-grid">
         {% for cidade in bloco.cidades %}
-        <a class="rumo-city-card" data-city-card data-city="{{ cidade.nome|lower }}" href="{{ url_for('triagem_rumo_cidade', mesa=mesa|replace(' ','_'), cidade=cidade.nome) }}">
+        <a class="rumo-city-card{% if cidade.completed %} completed{% endif %}" data-city-card data-city="{{ cidade.nome|lower }}" href="{{ url_for('triagem_rumo_cidade', mesa=mesa|replace(' ','_'), cidade=cidade.nome) }}">
           <div class="rumo-city-dot"></div>
           <strong>{{ cidade.nome }}</strong>
           <small>{{ cidade.drivers }} MOTORISTAS CADASTRADOS</small>

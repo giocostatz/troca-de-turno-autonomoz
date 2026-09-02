@@ -287,6 +287,19 @@ def migrate_db():
             con.execute("ALTER TABLE turnos ADD COLUMN operador TEXT")
         if "troca_enviada" not in turn_cols:
             con.execute("ALTER TABLE turnos ADD COLUMN troca_enviada INTEGER DEFAULT 0")
+        # Migração das estruturas da triagem consolidada da Rumo para bancos
+        # já existentes (ex.: banco persistente do Render).
+        con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_cities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
+            bloco TEXT NOT NULL, cidade TEXT NOT NULL, concluida INTEGER DEFAULT 0,
+            atualizado_em TEXT NOT NULL, UNIQUE(turno_id, mesa, cidade)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_triagens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
+            bloco TEXT NOT NULL, cidade TEXT NOT NULL, motorista TEXT NOT NULL, jornada TEXT,
+            status TEXT, mostrar INTEGER DEFAULT 1, atualizado_em TEXT NOT NULL,
+            UNIQUE(turno_id, mesa, cidade, motorista)
+        )""")
         q_cols = [r[1] for r in con.execute("PRAGMA table_info(questionarios)").fetchall()]
         if "criado_em" not in q_cols:
             con.execute("ALTER TABLE questionarios ADD COLUMN criado_em TEXT")
@@ -825,41 +838,56 @@ def finalizar_triagem_rumo():
         return redirect(url_for("triagem_rumo"))
 
     now = datetime.now().isoformat(timespec="seconds")
-    with sqlite3.connect(DB) as con:
-        cities = con.execute(
-            "SELECT mesa, cidade FROM rumo_draft_cities WHERE turno_id=? AND concluida=1",
-            (turno_id,)
-        ).fetchall()
-        if not cities:
-            return redirect(url_for("triagem_rumo"))
+    try:
+        with sqlite3.connect(DB) as con:
+            con.row_factory = sqlite3.Row
+            # Garante que bancos antigos do Render tenham as tabelas novas.
+            con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_cities (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
+                bloco TEXT NOT NULL, cidade TEXT NOT NULL, concluida INTEGER DEFAULT 0,
+                atualizado_em TEXT NOT NULL, UNIQUE(turno_id, mesa, cidade)
+            )""")
+            con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_triagens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
+                bloco TEXT NOT NULL, cidade TEXT NOT NULL, motorista TEXT NOT NULL, jornada TEXT,
+                status TEXT, mostrar INTEGER DEFAULT 1, atualizado_em TEXT NOT NULL,
+                UNIQUE(turno_id, mesa, cidade, motorista)
+            )""")
+            cities = con.execute(
+                "SELECT mesa, cidade FROM rumo_draft_cities WHERE turno_id=? AND concluida=1",
+                (turno_id,)
+            ).fetchall()
+            if not cities:
+                return redirect(url_for("triagem_rumo"))
 
-        # Remove somente o Rumo já finalizado deste turno e reconstrói a partir do rascunho.
-        con.execute("DELETE FROM triagens WHERE turno_id=? AND malha LIKE 'RUMO - MESA %'", (turno_id,))
-        drafts = con.execute(
-            """SELECT cidade, motorista, mesa, jornada, status, mostrar
-               FROM rumo_draft_triagens WHERE turno_id=?
-               ORDER BY mesa, cidade, motorista""",
-            (turno_id,)
-        ).fetchall()
+            drafts = con.execute(
+                """SELECT cidade, motorista, mesa, jornada, status, mostrar
+                   FROM rumo_draft_triagens WHERE turno_id=?
+                   ORDER BY mesa, cidade, motorista""",
+                (turno_id,)
+            ).fetchall()
 
-        for r in drafts:
-            con.execute(
-                """INSERT INTO triagens
-                   (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
-                   VALUES (?,?,?,?,?,?,?,?)""",
-                (turno_id, r["cidade"], r["motorista"], f"RUMO - {r['mesa']}",
-                 r["jornada"], r["status"], r["mostrar"], now),
-            )
+            # Substitui apenas os registros Rumo já finalizados neste turno.
+            con.execute("DELETE FROM triagens WHERE turno_id=? AND malha LIKE 'RUMO - MESA %'", (turno_id,))
+            for r in drafts:
+                con.execute(
+                    """INSERT INTO triagens
+                       (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
+                       VALUES (?,?,?,?,?,?,?,?)""",
+                    (turno_id, r["cidade"], r["motorista"], f"RUMO - {r['mesa']}",
+                     r["jornada"], r["status"], r["mostrar"], now),
+                )
 
-        con.execute(
-            "UPDATE turnos SET operador=?, data=? WHERE id=?",
-            (get_operator_name(), datetime.now().strftime("%Y-%m-%d"), turno_id)
-        )
-        # Limpa o rascunho depois da consolidação; o resultado definitivo está em triagens.
-        con.execute("DELETE FROM rumo_draft_triagens WHERE turno_id=?", (turno_id,))
-        con.execute("DELETE FROM rumo_draft_cities WHERE turno_id=?", (turno_id,))
+            con.execute("UPDATE turnos SET operador=?, data=? WHERE id=?",
+                         (get_operator_name(), datetime.now().strftime("%Y-%m-%d"), turno_id))
+            # Só limpa o rascunho depois que toda a gravação definitiva terminou.
+            con.execute("DELETE FROM rumo_draft_triagens WHERE turno_id=?", (turno_id,))
+            con.execute("DELETE FROM rumo_draft_cities WHERE turno_id=?", (turno_id,))
 
-    return redirect(url_for("fechamento", turno_id=turno_id))
+        return redirect(url_for("fechamento", turno_id=turno_id))
+    except sqlite3.Error:
+        # Em caso de falha, mantém o rascunho intacto para não perder o trabalho.
+        return redirect(url_for("triagem_rumo_revisao"))
 
 @app.route("/troca-de-turno/revisao")
 def troca_revisao():
