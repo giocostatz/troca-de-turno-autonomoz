@@ -224,3 +224,24 @@ button:focus,
 .send-summary span{display:block;font-size:8px;letter-spacing:.09em;opacity:.5;font-weight:800;margin-bottom:5px}
 .send-summary strong{font-size:10px}
 @media(max-width:700px){.send-summary{grid-template-columns:1fr}.review-builder-head{flex-direction:column}}
+
+/* V2.15 — histórico documentado do focal */
+.focal-history-btn{white-space:nowrap}
+.focal-history-list{padding:0}
+.focal-history-row{display:grid;grid-template-columns:2fr repeat(4,1fr) auto;gap:14px;align-items:center;padding:18px 16px;border-bottom:1px solid rgba(92,143,194,.1);text-decoration:none!important;transition:background .18s ease,transform .18s ease}
+.focal-history-row:last-child{border-bottom:0}
+.focal-history-row:hover{background:rgba(40,91,137,.08);transform:translateX(2px)}
+.focal-history-date strong{display:block;font-size:12px}
+.focal-history-date small{display:block;margin-top:4px;font-size:8px;letter-spacing:.07em;opacity:.42}
+.focal-history-metric span{display:block;font-size:8px;letter-spacing:.08em;opacity:.5;font-weight:800}
+.focal-history-metric strong{display:block;font-size:14px;margin-top:4px}
+.focal-history-metric.ok strong{color:#72d6a1}
+.focal-history-metric.pending strong{color:#f0c36b}
+.focal-history-arrow{font-size:24px;opacity:.45}
+.focal-history-empty{padding:30px;text-align:center;font-size:11px;opacity:.55}
+.focal-history-detail{padding:0 8px}
+.focal-detail-row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:17px 10px;border-bottom:1px solid rgba(92,143,194,.1)}
+.focal-detail-row:last-child{border-bottom:0}
+.focal-time{display:block;font-size:8px;opacity:.42;margin-top:4px;text-align:right}
+@media(max-width:800px){.focal-history-row{grid-template-columns:1fr 1fr 1fr}.focal-history-arrow{display:none}}
+@media(max-width:560px){.focal-history-row{grid-template-columns:1fr 1fr}.focal-detail-row{align-items:flex-start;flex-direction:column}}

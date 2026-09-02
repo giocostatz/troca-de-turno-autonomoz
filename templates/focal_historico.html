@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set title="Histórico · Focal" %}
+{% block content %}
+<div class="report-shell focal-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Liderança · Alisson</div>
+      <h1>HISTÓRICO DE ACOMPANHAMENTO</h1>
+      <div class="subtitle">Registro documentado dos envios de troca de turno por dia.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('focal') }}">← ACOMPANHAMENTO</a>
+  </div>
+
+  <div class="card focal-card reveal delay-1">
+    <div class="report-toolbar">
+      <div>
+        <div class="toolbar-title">HISTÓRICO DOS TURNOS</div>
+        <div class="focal-helper">Clique em uma data para abrir o detalhamento dos operadores.</div>
+      </div>
+    </div>
+
+    <div class="focal-history-list">
+      {% if history %}
+        {% for item in history %}
+        <a class="focal-history-row" href="{{ url_for('focal_historico_detalhe', data=item.data) }}">
+          <div class="focal-history-date">
+            <strong>{{ item.data[8:10] }}/{{ item.data[5:7] }}/{{ item.data[0:4] }}</strong>
+            <small>ABRIR DETALHAMENTO →</small>
+          </div>
+          <div class="focal-history-metric ok">
+            <span>ENVIADAS</span>
+            <strong>{{ item.enviadas }}/{{ item.total }}</strong>
+          </div>
+          <div class="focal-history-metric pending">
+            <span>PENDENTES</span>
+            <strong>{{ item.pendentes }}</strong>
+          </div>
+          <div class="focal-history-metric">
+            <span>MRS</span>
+            <strong>{{ item.mrs }}</strong>
+          </div>
+          <div class="focal-history-metric">
+            <span>VLI</span>
+            <strong>{{ item.vli }}</strong>
+          </div>
+          <div class="focal-history-arrow">›</div>
+        </a>
+        {% endfor %}
+      {% else %}
+        <div class="focal-history-empty">Ainda não existem registros históricos de troca de turno.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

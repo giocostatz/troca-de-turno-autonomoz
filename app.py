@@ -169,6 +169,104 @@ def sla():
     return render_template("sla.html")
 
 
+@app.route("/focal/historico")
+def focal_historico():
+    if get_operator_name() != "Alisson":
+        return redirect(url_for("dashboard"))
+
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT
+            t.data,
+            COUNT(DISTINCT t.id) AS turnos_registrados,
+            COUNT(DISTINCT CASE WHEN t.troca_enviada = 1 THEN t.id END) AS trocas_enviadas,
+            COUNT(DISTINCT CASE WHEN t.troca_enviada = 0 THEN t.id END) AS trocas_pendentes,
+            COUNT(DISTINCT CASE WHEN tr.malha = 'MRS' THEN t.id END) AS mrs_registradas,
+            COUNT(DISTINCT CASE WHEN tr.malha = 'VLI' THEN t.id END) AS vli_registradas
+        FROM turnos t
+        LEFT JOIN triagens tr ON tr.turno_id = t.id
+        GROUP BY t.data
+        ORDER BY t.data DESC
+        LIMIT 60
+        """
+    ).fetchall()
+
+    history = []
+    for row in rows:
+        # Conta operadores distintos que efetivamente registraram troca naquele dia.
+        operators = conn.execute(
+            """
+            SELECT operador, troca_enviada, id
+            FROM turnos
+            WHERE data = ?
+            ORDER BY id DESC
+            """,
+            (row["data"],),
+        ).fetchall()
+
+        latest = {}
+        for item in operators:
+            name = item["operador"] or "Operador"
+            if name not in latest:
+                latest[name] = item
+
+        total_operadores = len(OPERATORS)
+        enviadas = sum(1 for name in OPERATORS if name in latest and latest[name]["troca_enviada"])
+        pendentes = total_operadores - enviadas
+
+        history.append({
+            "data": row["data"],
+            "enviadas": enviadas,
+            "pendentes": pendentes,
+            "total": total_operadores,
+            "mrs": row["mrs_registradas"],
+            "vli": row["vli_registradas"],
+        })
+
+    conn.close()
+    return render_template("focal_historico.html", history=history)
+
+
+@app.route("/focal/historico/<data>")
+def focal_historico_detalhe(data):
+    if get_operator_name() != "Alisson":
+        return redirect(url_for("dashboard"))
+
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT id, operador, criado_em, troca_enviada
+        FROM turnos
+        WHERE data = ?
+        ORDER BY id DESC
+        """,
+        (data,),
+    ).fetchall()
+
+    latest = {}
+    for row in rows:
+        name = row["operador"] or "Operador"
+        if name not in latest:
+            latest[name] = row
+
+    detail = []
+    for name in OPERATORS:
+        row = latest.get(name)
+        detail.append({
+            "nome": name,
+            "enviada": bool(row and row["troca_enviada"]),
+            "criado_em": row["criado_em"] if row else None,
+        })
+
+    conn.close()
+    return render_template(
+        "focal_historico_detalhe.html",
+        data=data,
+        detail=detail,
+    )
+
+
 @app.route("/focal")
 def focal():
     # Área exclusiva do focal/líder.

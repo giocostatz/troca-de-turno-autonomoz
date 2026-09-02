@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set title="Detalhamento · Focal" %}
+{% block content %}
+<div class="report-shell focal-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Liderança · Alisson</div>
+      <h1>DETALHAMENTO DO TURNO</h1>
+      <div class="subtitle">Registro documentado de {{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('focal_historico') }}">← HISTÓRICO</a>
+  </div>
+
+  <div class="card focal-card reveal delay-1">
+    <div class="report-toolbar">
+      <div>
+        <div class="toolbar-title">STATUS DOS OPERADORES</div>
+        <div class="focal-helper">O registro histórico preserva o status do envio daquele turno.</div>
+      </div>
+    </div>
+    <div class="focal-history-detail">
+      {% for item in detail %}
+      <div class="focal-detail-row">
+        <div>
+          <strong>{{ item.nome }}</strong>
+          {% if item.nome == "Alisson" %}<span class="focal-badge">FOCAL</span>{% endif %}
+        </div>
+        <div>
+          {% if item.enviada %}
+            <span class="focal-pill ok">● ENVIADA</span>
+            {% if item.criado_em %}<small class="focal-time">{{ item.criado_em }}</small>{% endif %}
+          {% else %}
+            <span class="focal-pill pending">● NÃO ENVIADA</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
