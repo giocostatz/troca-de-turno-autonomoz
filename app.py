@@ -1,0 +1,200 @@
+from flask import Flask, render_template, request, redirect, url_for, session
+from datetime import datetime
+from pathlib import Path
+import sqlite3
+import getpass
+import os
+
+BASE = Path(__file__).parent
+DB = BASE / "database.db"
+
+app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY', 'troca-de-turno-prototipo-local')
+app.config['TRUSTED_HOSTS'] = ['localhost', '127.0.0.1', 'trocadeturnoautonomoz.localhost', '.onrender.com']
+APP_USER = os.environ.get('APP_USER', 'gio')
+APP_PASSWORD = os.environ.get('APP_PASSWORD', 'autonomoz')
+
+VLI_DRIVERS = {
+    "Santa Bárbara/MG": ["Valter Aparecido Mendes", "Nazareth Pinheiro Cruz", "Wederson Da Rocha", "Miriele Fernanda Canuto De Oliveira", "Eros Henrique de Melo Castro", "Breno De Paula Mendes", "Ludercil Santos"],
+    "Belo Horizonte/MG": ["Sidney Ramalho Nicolau", "Jamiro Pedro Teodoro", "Adair Lopes De Lima", "Paulo Guedes", "João Batista De Urquisa", "José Carlos Pereira Rocha", "Joaquim Inacio De Carvalho Neto", "Michel Souza", "Daniel Ribeiro de Oliveira", "Richard Elisio Soares de Oliveira", "Anderson Tardieu Silva"],
+    "Araguari/MG": ["Custódio De Melo Gomes", "Murilo Thomazetto Gimenes", "Rodrigo Poltronieri", "Carlos Correa Afonso"],
+    "Patrocínio/MG": ["Eder Silva Rosa", "Vinícius Porto De Souza", "Eduardo Arruda", "Cleiton Gonçalves Silva"],
+    "Serra do Salitre/MG": ["Juliano Henrique de Queiroz Fernandes", "Eduardo Vitor De Souza"],
+    "Ribeirão Preto/SP": ["Ewerton Porphirio Da Silva", "Luis Carlos Barbosa", "Marina Toffano Macheraldi", "Gustavo Vendramel Merlim", "Daniel De Souza Vieira"],
+    "Aguaí/SP": ["Jonatas Silva Santos Leandro", "Cláudio Ferreira De Souza", "Alexandre Luiz Da Costa", "Adriano Caíque Veloso Fonseca", "Daives André Munhoz"],
+    "Arcos/MG": ["Douglas Gonçalves De Jesus", "Edmar Gomes"],
+}
+
+MRS_DRIVERS = {
+    "Itaguaí/RJ": ["Jorge Luiz Silva Cardoso De Oliveira", "Renato Rodrigues Ventorino", "Giovani Hostt Pereira", "Marcio Luis Inocêncio Nobre", "Charles Bartmann Vargas", "Paulo Roberto Ferreira Da Silva"],
+    "Barra Mansa/RJ": ["Cristiano Lessa Furtado", "Thiago de Azevedo Dantas", "Fabio Lessa Dos Santos", "Robson Lessa", "Pedro De Souza", "Gleison Luis Santos", "José Eduardo Resende Pereira", "Rodrigo Antunes da Silva", "Cristian Da Silva"],
+    "Belo Horizonte/MG": ["Richard Elisio Soares de Oliveira", "Anderson Tardieu Silva", "Juvenal Ferreira Santana", "Joaquim Inacio De Carvalho Neto"],
+    "Barra do Piraí/RJ": ["Islene Evangelista Eleuterio", "Magno da Silva Fernandes", "Carlos Vinicius Sá Dos Santos"],
+}
+
+# Opcionalmente, um login corporativo pode ser associado ao nome exibido.
+# Se não houver mapeamento, o sistema usa o usuário do Windows.
+OPERATOR_NAMES = {}
+
+
+def get_operator_name():
+    login = os.environ.get("USERNAME") or os.environ.get("USER")
+    if not login:
+        try:
+            login = getpass.getuser()
+        except Exception:
+            login = "OPERADOR"
+    return OPERATOR_NAMES.get(login.lower(), login).upper()
+
+
+def init_db():
+    with sqlite3.connect(DB) as con:
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS triagens (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, cidade TEXT, motorista TEXT, malha TEXT DEFAULT 'MRS', jornada TEXT, status TEXT, mostrar INTEGER DEFAULT 1, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
+        """)
+
+
+init_db()
+
+
+def migrate_db():
+    with sqlite3.connect(DB) as con:
+        cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
+        if "malha" not in cols:
+            con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
+
+
+migrate_db()
+
+
+def get_db():
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+@app.context_processor
+def inject_globals():
+    return {"current_year": datetime.now().year, "operator_name": get_operator_name()}
+
+@app.before_request
+def require_login():
+    # Rotas públicas mínimas: login e arquivos estáticos.
+    if request.endpoint in {"login", "static"}:
+        return
+    if not session.get("logged_in"):
+        return redirect(url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        usuario = request.form.get("usuario", "").strip()
+        senha = request.form.get("senha", "")
+        if usuario == APP_USER and senha == APP_PASSWORD:
+            session["logged_in"] = True
+            session["login_user"] = usuario
+            return redirect(url_for("dashboard"))
+        error = "Usuário ou senha inválidos."
+    return render_template("login.html", error=error)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/")
+def dashboard():
+    with sqlite3.connect(DB) as con:
+        con.row_factory = sqlite3.Row
+        last = con.execute("SELECT * FROM turnos ORDER BY id DESC LIMIT 1").fetchone()
+        total_os = con.execute("SELECT COUNT(*) n FROM os_sla").fetchone()["n"]
+        total_triagem = con.execute("SELECT COUNT(*) n FROM triagens").fetchone()["n"]
+        total_deslocados = con.execute("SELECT COUNT(*) n FROM deslocados").fetchone()["n"]
+    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados)
+
+
+@app.route("/sla")
+def sla():
+    return render_template("sla.html")
+
+
+@app.route("/triagem")
+def triagem():
+    return render_template("triagem.html", mrs=MRS_DRIVERS, vli=VLI_DRIVERS)
+
+
+@app.post("/triagem/salvar")
+def salvar_triagem():
+    data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
+    now = datetime.now().isoformat(timespec="seconds")
+    with sqlite3.connect(DB) as con:
+        cur = con.execute("INSERT INTO turnos(data, criado_em) VALUES (?,?)", (data, now))
+        turno_id = cur.lastrowid
+        for malha, base in (("MRS", MRS_DRIVERS), ("VLI", VLI_DRIVERS)):
+            for city, drivers in base.items():
+                for idx, driver in enumerate(drivers):
+                    form_key = f"{malha}__{city}__{idx}"
+                    jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
+                    status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
+                    mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
+                    con.execute("""INSERT INTO triagens (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em) VALUES (?,?,?,?,?,?,?,?)""", (turno_id, city, driver, malha, jornada, status, mostrar, now))
+    return redirect(url_for("fechamento", data=data, turno_id=turno_id))
+
+
+@app.route("/troca-de-turno")
+def troca_de_turno():
+    return render_template("troca_de_turno.html")
+
+
+@app.route("/deslocados")
+def deslocados():
+    return render_template("deslocados.html")
+
+
+@app.route("/historico")
+def historico():
+    with sqlite3.connect(DB) as con:
+        con.row_factory = sqlite3.Row
+        turnos = con.execute("""SELECT t.*, (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem, (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os, (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados FROM turnos t ORDER BY t.data DESC, t.id DESC LIMIT 200""").fetchall()
+    agrupado = {}
+    for t in turnos:
+        agrupado.setdefault(t["data"], []).append(t)
+    pastas = [{"data": data, "turnos": itens, "quantidade": len(itens)} for data, itens in agrupado.items()]
+    return render_template("historico.html", pastas=pastas)
+
+
+@app.route("/historico/<data>")
+def historico_data(data):
+    with sqlite3.connect(DB) as con:
+        con.row_factory = sqlite3.Row
+        turnos = con.execute("""SELECT t.*, (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem, (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os, (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados FROM turnos t WHERE t.data=? ORDER BY t.id DESC""", (data,)).fetchall()
+    return render_template("historico_data.html", data=data, turnos=turnos)
+
+
+@app.route("/fechamento")
+def fechamento():
+    requested_id = request.args.get("turno_id", type=int)
+    conn = get_db()
+    turno = conn.execute("SELECT * FROM turnos WHERE id = ?", (requested_id,)).fetchone() if requested_id else conn.execute("SELECT * FROM turnos ORDER BY id DESC LIMIT 1").fetchone()
+    if not turno:
+        conn.close()
+        return redirect(url_for("triagem"))
+    rows = conn.execute("""SELECT malha, cidade, motorista, status, jornada FROM triagens WHERE turno_id = ? AND mostrar = 1 ORDER BY CASE malha WHEN 'MRS' THEN 1 WHEN 'VLI' THEN 2 ELSE 3 END, cidade, motorista""", (turno["id"],)).fetchall()
+    deslocados_rows = conn.execute("SELECT motorista, origem, destino FROM deslocados WHERE turno_id = ? ORDER BY id", (turno["id"],)).fetchall()
+    deslocados = [f"{d['motorista']} — {d['origem']} → {d['destino']}" for d in deslocados_rows]
+    obs_row = conn.execute("SELECT texto FROM observacoes WHERE turno_id = ? ORDER BY id DESC LIMIT 1", (turno["id"],)).fetchone()
+    observacoes = obs_row["texto"] if obs_row else ""
+    conn.close()
+    return render_template("fechamento.html", turno=turno, rows=rows, deslocados=deslocados, observacoes=observacoes, data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}")
+
+
+if __name__ == "__main__":
+    app.run(debug=True, host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
