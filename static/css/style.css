@@ -124,3 +124,27 @@
 .brand-a{width:42px!important;height:42px!important;object-fit:contain!important;border-radius:10px!important;background:transparent!important}
 .email-signature{margin:8px 0 0}
 .email-signature img{display:block;width:290px;max-width:100%;height:auto}
+
+/* V2.12 — menu sem sublinhado */
+.nav-link,
+.nav-link:hover,
+.nav-link:focus,
+.nav-outlook,
+.nav-outlook:hover,
+.nav-outlook:focus,
+.brand,
+.brand:hover,
+.brand:focus {
+    text-decoration: none !important;
+}
+
+.nav-icon-dashboard svg{
+    width: 16px;
+    height: 16px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
