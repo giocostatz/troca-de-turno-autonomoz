@@ -200,3 +200,27 @@ button:focus,
 .focal-note-icon{width:22px;height:22px;border-radius:50%;border:1px solid rgba(112,185,255,.35);display:grid;place-items:center;font-weight:900;color:#70b9ff}
 @media (max-width:900px){.focal-stats{grid-template-columns:repeat(2,1fr)}.top{gap:20px;flex-direction:column;align-items:flex-start}.focal-date{width:100%}}
 @media (max-width:560px){.focal-stats{grid-template-columns:1fr}.focal-date-row{flex-wrap:wrap}}
+
+/* V2.14 — fluxo funcional da Troca de Turno */
+.stepper .step{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.stepper .step.done{border-color:rgba(74,163,255,.32);background:rgba(17,43,69,.72)}
+.stepper .step.done>span{background:rgba(74,163,255,.16);color:#70b9ff}
+.turn-step-panel{display:none}
+.turn-step-panel.active{display:block}
+.review-builder,.send-builder{padding:30px}
+.review-builder-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:1px solid rgba(92,143,194,.14);padding-bottom:20px}
+.review-draft{font-size:9px;font-weight:900;letter-spacing:.1em;padding:7px 9px;border:1px solid rgba(112,185,255,.22);border-radius:7px;color:#70b9ff}
+.review-draft-body{padding-top:18px}
+.review-section{padding:17px 0;border-bottom:1px solid rgba(92,143,194,.1)}
+.review-section:last-child{border-bottom:0}
+.review-section h3{font-size:12px;margin:0 0 10px;letter-spacing:.04em}
+.review-section ul{margin:0;padding-left:19px}
+.review-section li{font-size:11px;line-height:1.7;margin:4px 0}
+.review-empty{font-size:10px;opacity:.48}
+.send-builder{text-align:center;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.send-icon{width:48px;height:48px;border-radius:50%;border:1px solid rgba(74,163,255,.32);display:grid;place-items:center;font-size:20px;color:#70b9ff;margin-bottom:14px}
+.send-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(760px,100%);margin-top:22px}
+.send-summary>div{border:1px solid rgba(92,143,194,.14);background:rgba(7,22,38,.48);border-radius:10px;padding:13px;text-align:left}
+.send-summary span{display:block;font-size:8px;letter-spacing:.09em;opacity:.5;font-weight:800;margin-bottom:5px}
+.send-summary strong{font-size:10px}
+@media(max-width:700px){.send-summary{grid-template-columns:1fr}.review-builder-head{flex-direction:column}}
