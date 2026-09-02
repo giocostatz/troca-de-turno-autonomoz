@@ -148,3 +148,16 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+/* V2.12.1 — remove sublinhado dos botões e links internos */
+a,
+a:hover,
+a:focus,
+button,
+button:hover,
+button:focus,
+.btn,
+.btn:hover,
+.btn:focus {
+    text-decoration: none !important;
+}
