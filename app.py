@@ -171,32 +171,19 @@ def sla():
 
 
 
-@app.route("/questionario", methods=["GET", "POST"])
-def questionario():
+@app.route("/troca-de-turno", methods=["GET", "POST"])
+def troca_de_turno():
     if request.method == "POST":
         data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
         now = datetime.now().isoformat(timespec="seconds")
         with sqlite3.connect(DB) as con:
-            turno_id = session.get("turno_id")
-            if turno_id:
-                exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone()
-            else:
-                exists = None
+            cur = con.execute(
+                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                (data, now, get_operator_name()),
+            )
+            turno_id = cur.lastrowid
+            session["turno_id"] = turno_id
 
-            if not exists:
-                cur = con.execute(
-                    "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
-                    (data, now, get_operator_name()),
-                )
-                turno_id = cur.lastrowid
-                session["turno_id"] = turno_id
-            else:
-                con.execute(
-                    "UPDATE turnos SET data=?, operador=? WHERE id=?",
-                    (data, get_operator_name(), turno_id),
-                )
-
-            con.execute("DELETE FROM questionarios WHERE turno_id=?", (turno_id,))
             pergunta_idx = 0
             for secao, perguntas in QUESTIONNAIRE.items():
                 for pergunta in perguntas:
@@ -210,13 +197,18 @@ def questionario():
                         (turno_id, secao, pergunta, resposta, now),
                     )
                     pergunta_idx += 1
-        return redirect(url_for("triagem"))
+        return redirect(url_for("troca_revisao", turno_id=turno_id))
 
     return render_template(
         "questionario.html",
         questionnaire=QUESTIONNAIRE,
         options=QUESTION_OPTIONS,
     )
+
+# Compatibilidade: links antigos que apontem para /questionario continuam abrindo a troca.
+@app.route("/questionario", methods=["GET", "POST"])
+def questionario_legacy():
+    return troca_de_turno()
 
 @app.route("/triagem")
 def triagem():
@@ -261,12 +253,31 @@ def salvar_triagem():
     return redirect(url_for("fechamento", data=data, turno_id=turno_id))
 
 
-@app.route("/troca-de-turno")
-def troca_de_turno():
+@app.route("/troca-de-turno/revisao")
+def troca_revisao():
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("troca_de_turno"))
+
+    conn = get_db()
+    turno = conn.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+    if not turno:
+        conn.close()
+        return redirect(url_for("troca_de_turno"))
+
+    qrows = conn.execute(
+        "SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id=? ORDER BY id",
+        (turno_id,),
+    ).fetchall()
+    conn.close()
+
+    respostas = [dict(r) for r in qrows]
+    ativos = [r for r in respostas if r["resposta"] != "NÃO SE APLICA"]
     return render_template(
-        "questionario.html",
-        questionnaire=QUESTIONNAIRE,
-        options=QUESTION_OPTIONS,
+        "troca_revisao.html",
+        turno=turno,
+        respostas=ativos,
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
     )
 
 

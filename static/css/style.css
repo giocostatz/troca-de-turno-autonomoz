@@ -13,9 +13,9 @@
 
 .login-page{color:#172b3f;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 0%,rgba(26,55,92,.12),transparent 38%),#f3f6f8;position:relative;overflow:hidden}
 .login-watermark{position:fixed;inset:0;display:grid;place-items:center;opacity:.025;pointer-events:none;transform:scale(1.6)}
-.login-watermark img{width:min(70vw,760px)}
+.login-watermark img{width:min(70vw,760px);height:auto}
 .login-card{position:relative;width:min(420px,calc(100vw - 40px));padding:42px;border:1px solid rgba(25,55,88,.12);border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 24px 70px rgba(15,31,48,.14);backdrop-filter:blur(12px);animation:fadeUp .55s ease both}
-.login-logo{width:220px;display:block;margin:0 auto 26px}
+.login-logo{width:220px;height:auto;display:block;margin:0 auto 26px}
 .login-kicker{color:#356184;font-size:11px;letter-spacing:.18em;font-weight:800;opacity:.95;text-align:center}
 .login-card h1{text-align:center;margin:8px 0 4px;font-size:25px;letter-spacing:.04em}
 .login-card p{text-align:center;margin:0 0 28px;color:#617589;opacity:1;font-size:13px}
@@ -72,3 +72,10 @@
 
 .questionnaire-report .report-subsection{margin:13px 0 5px;font-size:10px;letter-spacing:.9px;color:#4b8fc4;text-transform:uppercase}
 .questionnaire-report .line strong{font-weight:800}
+
+.email-preview{background:#fff;color:#172033;border:1px solid #dbe4ee;border-radius:14px;padding:28px 32px;font-family:Arial,sans-serif;line-height:1.65;max-width:920px}
+.email-preview .email-subject{font-size:16px;font-weight:700;border-bottom:1px solid #e3e8ef;padding-bottom:14px;margin-bottom:22px}
+.email-preview h3{font-size:13px;letter-spacing:.5px;text-transform:uppercase;margin:22px 0 7px;color:#1f6fae}
+.email-preview ul{margin:5px 0 16px;padding-left:22px}
+.email-preview li{margin:5px 0;font-size:13px}
+.email-preview p{font-size:13px;margin:10px 0}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set title="Revisão · Troca de Turno" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Troca de Turno Automática</div>
+      <h1>REVISÃO DA TROCA</h1>
+      <div class="subtitle">Texto formulado a partir das respostas do questionário.</div>
+    </div>
+    <div class="date">{{ data_display }}</div>
+  </div>
+
+  <div class="card report-card reveal delay-1">
+    <div class="report-toolbar">
+      <div class="toolbar-title">E-MAIL PRONTO PARA ENVIO</div>
+      <div class="actions">
+        <button type="button" class="primary" onclick="copiarEmail()">📋 COPIAR E-MAIL</button>
+        <button type="button" onclick="window.open('https://outlook.office.com/mail/','_blank','noopener')">✉ OUTLOOK</button>
+        <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
+      </div>
+    </div>
+
+    <div class="email-preview" id="emailPreview">
+      <div class="email-subject">Assunto: Troca de turno — {{ data_display }}</div>
+      <p>Bom dia, equipe!</p>
+      <p>Segue a troca de turno referente à madrugada de <strong>{{ data_display }}</strong>.</p>
+
+      {% if respostas %}
+        {% set ns = namespace(secao='') %}
+        {% for r in respostas %}
+          {% if ns.secao != r.secao %}
+            {% if ns.secao != '' %}</ul>{% endif %}
+            <h3>{{ r.secao }}</h3>
+            <ul>
+            {% set ns.secao = r.secao %}
+          {% endif %}
+          <li><strong>{{ r.pergunta }}:</strong> {{ r.resposta|lower }}</li>
+        {% endfor %}
+        </ul>
+      {% else %}
+        <p>Durante a madrugada, <strong>não foram registradas ocorrências, regiões críticas ou pendências relevantes</strong> no formulário.</p>
+      {% endif %}
+
+      <p>Os acompanhamentos e informações operacionais seguem conforme a necessidade do próximo turno.</p>
+      <p>Atenciosamente,<br><strong>{{ operator_name }}</strong><br>Central de Operações · Autonomoz</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">E-MAIL COPIADO!</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function copiarEmail(){
+  const el=document.getElementById('emailPreview');
+  const text=el.innerText.trim();
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();sucesso()};
+  const sucesso=()=>{const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};
+  if(navigator.clipboard && window.ClipboardItem){
+    navigator.clipboard.write([new ClipboardItem({
+      'text/plain':new Blob([text],{type:'text/plain'}),
+      'text/html':new Blob([el.outerHTML],{type:'text/html'})
+    })]).then(sucesso).catch(fallback);
+  }else fallback();
+}
+</script>
+{% endblock %}

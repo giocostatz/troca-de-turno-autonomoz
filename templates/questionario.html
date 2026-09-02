@@ -5,32 +5,27 @@
   <div class="top reveal">
     <div>
       <div class="eyebrow">Operação · E-mail</div>
-      <h1>Troca de Turno</h1>
-      <div class="subtitle">Preencha as informações da madrugada. Ao finalizar, o sistema transforma as respostas em um resumo pronto para conferência.</div>
+      <h1>TROCA DE TURNO</h1>
+      <div class="subtitle">Registre como foi a madrugada. As respostas serão transformadas em um e-mail objetivo para o próximo turno.</div>
     </div>
-    <a class="btn secondary" href="{{ url_for('dashboard') }}">← Início</a>
+    <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
   </div>
 
   <div class="stepper reveal delay-1">
-    <div class="step active"><span>01</span><div><b>Preenchimento</b><small>Informações do turno</small></div></div>
-    <div class="step"><span>02</span><div><b>Revisão</b><small>Conferência do resumo</small></div></div>
-    <div class="step"><span>03</span><div><b>Envio</b><small>Copiar ou abrir Outlook</small></div></div>
+    <div class="step active"><span>01</span><div><b>PREENCHIMENTO</b><small>Informações do turno</small></div></div>
+    <div class="step"><span>02</span><div><b>REVISÃO</b><small>Texto formulado</small></div></div>
+    <div class="step"><span>03</span><div><b>ENVIO</b><small>Copiar ou Outlook</small></div></div>
   </div>
 
   <form method="post" class="questionnaire-form">
     <input type="hidden" name="data" id="turnoData">
-
     {% set ns = namespace(idx=0) %}
     {% for secao, perguntas in questionnaire.items() %}
     <section class="question-section reveal">
       <div class="question-section-head">
-        <div>
-          <div class="panel-kicker">ETAPA {{ loop.index }}</div>
-          <h2>{{ secao }}</h2>
-        </div>
+        <div><div class="panel-kicker">ETAPA {{ loop.index }}</div><h2>{{ secao }}</h2></div>
         <span class="question-count">{{ perguntas|length }} itens</span>
       </div>
-
       <div class="question-list">
       {% for pergunta in perguntas %}
         <div class="question-card">
@@ -51,8 +46,8 @@
     {% endfor %}
 
     <div class="questionnaire-actions">
-      <a class="btn secondary" href="{{ url_for('dashboard') }}">← VOLTAR</a>
-      <button class="btn primary" type="submit">SALVAR E IR PARA TRIAGEM →</button>
+      <a class="btn secondary" href="{{ url_for('dashboard') }}">← CANCELAR</a>
+      <button class="btn primary" type="submit">SALVAR E FORMULAR TROCA →</button>
     </div>
   </form>
 </div>
