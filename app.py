@@ -35,7 +35,16 @@ MRS_DRIVERS = {
 # Operadores autorizados da madrugada.
 # O nome escolhido no login é gravado na sessão e usado no dashboard.
 OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
-OPERATOR_NAMES = {}
+OPERATOR_NAMES = {
+    "Carlos Eduardo": "assinatura_carlos_eduardo.png",
+    "Bárbara": "assinatura_barbara.png",
+    "Fábio": "assinatura_fabio.png",
+    "Alisson": "assinatura_alisson.png",
+    "Gio": "assinatura_gio.png",
+    "Silveira": "assinatura_silveira.png",
+    "Nohanna": "assinatura_nohanna.png",
+    "Dionísio": "assinatura_dionisio.png",
+}
 
 QUESTIONNAIRE = {
     "OCORRÊNCIAS": [
@@ -110,7 +119,7 @@ def get_db():
 
 @app.context_processor
 def inject_globals():
-    return {"current_year": datetime.now().year, "operator_name": get_operator_name()}
+    return {"current_year": datetime.now().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name())}
 
 @app.before_request
 def require_login():

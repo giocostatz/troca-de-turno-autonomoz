@@ -117,3 +117,10 @@
 .nav a:hover{color:#fff}
 .nav-icon.autonomoz-a{font-family:Manrope,system-ui,sans-serif;font-size:17px;font-weight:800;color:#fff;line-height:1}
 .nav a .nav-icon.autonomoz-a{color:#fff}
+
+/* V2.11 — identidade visual e assinatura */
+.brand{text-decoration:none}
+.brand strong{text-decoration:none;color:#fff}
+.brand-a{width:42px!important;height:42px!important;object-fit:contain!important;border-radius:10px!important;background:transparent!important}
+.email-signature{margin:8px 0 0}
+.email-signature img{display:block;width:290px;max-width:100%;height:auto}

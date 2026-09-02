@@ -43,7 +43,14 @@
       {% endif %}
 
       <p>Os acompanhamentos e informações operacionais seguem conforme a necessidade do próximo turno.</p>
-      <p>Atenciosamente,<br><strong>{{ operator_name }}</strong><br>Central de Operações · Autonomoz</p>
+      <p>Atenciosamente,</p>
+      {% if signature_file %}
+      <div class="email-signature">
+        <img src="{{ url_for('static', filename='images/assinaturas/' ~ signature_file) }}" alt="Assinatura de {{ operator_name }}">
+      </div>
+      {% else %}
+      <p><strong>{{ operator_name }}</strong><br>Central de Operações · Autonomoz</p>
+      {% endif %}
     </div>
   </div>
 </div>
