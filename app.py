@@ -177,6 +177,10 @@ RUMO_DRIVER_SEED = [
 # Operadores autorizados da madrugada.
 # O nome escolhido no login é gravado na sessão e usado no dashboard.
 OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
+# Usuários autorizados a entrar no sistema. Supervisão possui acesso gerencial,
+# mas não é contabilizada como operador na cobrança/Histórico do 3º turno.
+AUTHORIZED_USERS = OPERATORS + ["Supervisão"]
+SUPERVISION_USERS = {"Supervisão"}
 OPERATOR_NAMES = {
     "Carlos Eduardo": "assinatura_carlos_eduardo.png",
     "Bárbara": "assinatura_barbara.png",
@@ -334,14 +338,14 @@ def login():
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip()
         senha = request.form.get("senha", "")
-        if usuario in OPERATORS and senha == APP_PASSWORD:
+        if usuario in AUTHORIZED_USERS and senha == APP_PASSWORD:
             session.clear()
             session["logged_in"] = True
             session["login_user"] = usuario
             session["operator_name"] = usuario
             return redirect(url_for("dashboard"))
         error = "Usuário ou senha incorretos."
-    return render_template("login.html", error=error, operators=OPERATORS)
+    return render_template("login.html", error=error, operators=AUTHORIZED_USERS)
 
 @app.route("/logout")
 def logout():
@@ -367,7 +371,7 @@ def sla():
 
 @app.route("/focal/historico")
 def focal_historico():
-    if get_operator_name() != "Alisson":
+    if get_operator_name() not in {"Alisson", "Supervisão"}:
         return redirect(url_for("dashboard"))
 
     conn = get_db()
@@ -426,7 +430,7 @@ def focal_historico():
 
 @app.route("/focal/historico/<data>")
 def focal_historico_detalhe(data):
-    if get_operator_name() != "Alisson":
+    if get_operator_name() not in {"Alisson", "Supervisão"}:
         return redirect(url_for("dashboard"))
 
     conn = get_db()
@@ -466,7 +470,7 @@ def focal_historico_detalhe(data):
 @app.route("/focal")
 def focal():
     # Área exclusiva do focal/líder.
-    if get_operator_name() != "Alisson":
+    if get_operator_name() not in {"Alisson", "Supervisão"}:
         return redirect(url_for("dashboard"))
 
     selected_date = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
