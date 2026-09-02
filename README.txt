@@ -62,3 +62,6 @@ Build: pip install -r requirements.txt
 Start: gunicorn app:app
 Variáveis: APP_USER, APP_PASSWORD, SECRET_KEY
 Observação: o SQLite é adequado apenas para teste; em hospedagem gratuita o armazenamento local pode não ser permanente.
+
+
+V2.8: operadores da madrugada no login, dashboard personalizado por operador e triagem com seleção de malha MRS/VLI antes das cidades.

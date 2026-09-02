@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set title="Questionário" %}
+{% block content %}
+<div class="questionnaire-wrap">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Troca de Turno · Registro</div>
+      <h1>Questionário do turno</h1>
+      <div class="subtitle">Marque a situação de cada item. As respostas serão usadas para montar automaticamente a troca de turno.</div>
+    </div>
+    <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+  </div>
+
+  <form method="post" class="questionnaire-form">
+    <input type="hidden" name="data" value="{{ request.args.get('data','') }}">
+
+    {% for secao, perguntas in questionnaire.items() %}
+    <section class="question-section reveal">
+      <div class="question-section-head">
+        <div>
+          <div class="panel-kicker">ETAPA {{ loop.index }}</div>
+          <h2>{{ secao }}</h2>
+        </div>
+        <span class="question-count">{{ perguntas|length }} itens</span>
+      </div>
+
+      <div class="question-list">
+      {% for pergunta in perguntas %}
+        {% set qidx = loop.index0 %}
+        <div class="question-card">
+          <div class="question-text">{{ pergunta }}</div>
+          <div class="choice-grid">
+            {% for option in options %}
+            <label class="choice">
+              <input type="radio" name="q_{{ qidx }}_{{ secao }}" value="{{ option }}" {% if option == "NÃO SE APLICA" %}checked{% endif %}>
+              <span>{{ option }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <div class="questionnaire-actions">
+      <a class="btn secondary" href="{{ url_for('dashboard') }}">← VOLTAR</a>
+      <button class="btn primary" type="submit">SALVAR E IR PARA TRIAGEM →</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

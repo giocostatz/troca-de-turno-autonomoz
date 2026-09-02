@@ -32,12 +32,19 @@ MRS_DRIVERS = {
     "Barra do Piraí/RJ": ["Islene Evangelista Eleuterio", "Magno da Silva Fernandes", "Carlos Vinicius Sá Dos Santos"],
 }
 
-# Opcionalmente, um login corporativo pode ser associado ao nome exibido.
-# Se não houver mapeamento, o sistema usa o usuário do Windows.
+# Operadores autorizados da madrugada.
+# O nome escolhido no login é gravado na sessão e usado no dashboard.
+OPERATORS = ["Carlos", "Eduardo", "Bárbara", "Fábio", "Alisson", "Gil", "Silveira", "Nohana", "Dionísio"]
 OPERATOR_NAMES = {}
 
 
 def get_operator_name():
+    # No ambiente online, o navegador não expõe o usuário do Windows ao servidor.
+    # Por isso, usamos o operador autenticado. Em ambiente local, mantemos fallback
+    # para o usuário do Windows quando ainda não houver sessão.
+    session_name = session.get("operator_name")
+    if session_name:
+        return session_name
     login = os.environ.get("USERNAME") or os.environ.get("USER")
     if not login:
         try:
@@ -45,6 +52,34 @@ def get_operator_name():
         except Exception:
             login = "OPERADOR"
     return OPERATOR_NAMES.get(login.lower(), login).upper()
+
+
+QUESTIONNAIRE = {
+    "OCORRÊNCIAS": [
+        "Acidentes",
+        "E-mail de conduta de motoristas realizados",
+        "Problemas relatados pelos clientes tomadores",
+        "Chamados de Bug abertos",
+        "Locais onde houve dificuldades de alinhamento",
+    ],
+    "MAPEAMENTO DE REGIÕES CRÍTICAS": [
+        "Cidade",
+        "Motoristas e situação",
+        "Manter acompanhamento",
+        "Cidades com alta demanda",
+        "Locais onde o acesso está impossibilitado ou com situações anômalas",
+        "Motoristas com viagens que podem comprometer o ciclo",
+        "Engrenos que estão em andamento",
+    ],
+    "PENDÊNCIAS": [
+        "Planos Suportes que estão em andamento e precisam ser fechados",
+        "Conversas no Octa que não finalizou o atendimento por algum motivo",
+        "Acompanhar um agendamento — necessidade de algum deslocamento",
+    ],
+}
+
+QUESTION_OPTIONS = ["NÃO SE APLICA", "SIM", "NÃO", "EM ANDAMENTO"]
+
 
 
 def init_db():
@@ -96,12 +131,13 @@ def login():
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip()
         senha = request.form.get("senha", "")
-        if usuario == APP_USER and senha == APP_PASSWORD:
+        if usuario in OPERATORS and senha == APP_PASSWORD:
             session["logged_in"] = True
             session["login_user"] = usuario
+            session["operator_name"] = usuario.upper()
             return redirect(url_for("dashboard"))
-        error = "Usuário ou senha inválidos."
-    return render_template("login.html", error=error)
+        error = "Selecione um operador e informe a senha correta."
+    return render_template("login.html", error=error, operators=OPERATORS)
 
 
 @app.route("/logout")
