@@ -272,3 +272,22 @@ input[type="password"]{
   -webkit-text-fill-color:#0b1f33 !important;
   caret-color:#0b1f33;
 }
+
+.mapping-editable{
+  width:100%;
+  min-height:72px;
+  resize:vertical;
+  box-sizing:border-box;
+  margin-top:12px;
+  background:#071b2d;
+  color:#edf4fa;
+  border:1px solid rgba(104,150,190,.25);
+  border-radius:9px;
+  padding:12px;
+  font:600 10px Manrope;
+  line-height:1.5;
+  text-transform:uppercase;
+  outline:none;
+}
+.mapping-editable::placeholder{color:#617b93}
+.mapping-editable:focus{border-color:rgba(74,167,255,.55);box-shadow:0 0 0 3px rgba(74,167,255,.08)}

@@ -38,6 +38,13 @@
         {% for pergunta in perguntas %}
           <div class="question-card">
             <div class="question-text">{{ pergunta }}</div>
+            {% if secao == "MAPEAMENTO DE REGIÕES CRÍTICAS" %}
+            <textarea
+              name="question_{{ ns.idx }}"
+              class="mapping-editable"
+              rows="3"
+              placeholder="DIGITE A INFORMAÇÃO AQUI..."></textarea>
+            {% else %}
             <div class="choice-grid">
               {% for option in options %}
               <label class="choice">
@@ -46,6 +53,7 @@
               </label>
               {% endfor %}
             </div>
+            {% endif %}
           </div>
           {% set ns.idx = ns.idx + 1 %}
         {% endfor %}
@@ -125,8 +133,10 @@ document.addEventListener('DOMContentLoaded',()=>{
       const items=[...section.querySelectorAll('.question-card')].map(card=>{
         const pergunta=card.querySelector('.question-text').textContent.trim();
         const checked=card.querySelector('input[type="radio"]:checked');
-        return {pergunta,resposta:checked ? checked.value : 'NÃO SE APLICA'};
-      }).filter(x=>x.resposta!=='NÃO SE APLICA');
+        const editable=card.querySelector('textarea');
+        const resposta=editable ? editable.value.trim() : (checked ? checked.value : 'NÃO SE APLICA');
+        return {pergunta,resposta};
+      }).filter(x=>x.resposta && x.resposta!=='NÃO SE APLICA');
 
       const box=document.createElement('div');
       box.className='review-section';

@@ -204,8 +204,6 @@ QUESTIONNAIRE = {
         "Cidade",
         "Motoristas e situação",
         "Manter acompanhamento",
-        "Cidades com alta demanda",
-        "Locais onde o acesso está impossibilitado ou com situações anômalas",
         "Motoristas com viagens que podem comprometer o ciclo",
         "Engrenos que estão em andamento",
     ],
