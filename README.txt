@@ -1,67 +1,26 @@
-Troca de Turno Automática V2 — Flask
+TROCA DE TURNO AUTOMÁTICA — V2.17 RUMO
 
-Executar:
-1. Abra o CMD na pasta.
-2. python -m venv .venv
-3. .venv\Scripts\activate
-4. pip install -r requirements.txt
-5. python app.py
-6. Abra http://127.0.0.1:5000
+Atualização: inclusão da estrutura operacional da Rumo.
 
-A V2 mantém o protótipo visual e a estrutura de banco; o motor completo de SLA será conectado na próxima etapa.
+RUMO
+- Entrada por cliente > Rumo > Mesa 1 / Mesa 2.
+- Mesa 1 separada em Paulista, Central e Norte.
+- Mesa 2 separada em Paulista e Malha Sul.
+- Exibição restrita às cidades críticas solicitadas.
+- Busca por cidade dentro de cada mesa.
+- Cadastro mestre de motoristas em SQLite, com nome, telefone, carro, placa, cidade, mesa e bloco.
+- Online/Offline não é armazenado como característica permanente.
+- Triagem por cidade, com jornada restante, status e Mostrar no relatório.
+- Cada cidade da Rumo é salva independentemente, sem apagar as cidades já triadas no mesmo turno.
 
+CIDADES CRÍTICAS CONFIGURADAS
+MESA 1 — PAULISTA: São José do Rio Preto/SP; Santa Fé do Sul/SP.
+MESA 1 — CENTRAL: Gurupi/TO; Porangatu/GO; Uruaçu/GO; Anápolis/GO; Rio Verde/GO; Pires do Rio/GO; Indiara/GO; São Simão/GO.
+MESA 1 — NORTE: Inocência/MS; Chapadão do Sul/MS; Alto Taquari/MT; Alto Araguaia/MT; Itiquira/MT; Rondonópolis/MT.
+MESA 2 — PAULISTA: Campinas/SP; Itu/SP; Embu-Guaçu/SP; Mairinque/SP; Araraquara/SP.
+MESA 2 — MALHA SUL: Reserva/PR; Cruz Alta/RS; Paranaguá/PR; Cascavel/PR; Ponta Grossa/PR.
 
-V2.1 - TRIAGEM VLI CORRIGIDA
-A TRIAGEM AGORA EXIBE MRS E VLI NA MESMA TELA.
-VLI: SANTA BÁRBARA, BELO HORIZONTE, ARAGUARI, PATROCÍNIO, SERRA DO SALITRE, RIBEIRÃO PRETO, AGUAÍ E ARCOS.
+Observação: Goianésia, Ceres e Cacequi foram preservadas como cadastros recebidos na base mestre, mas não aparecem como cidades críticas na navegação atual.
 
-
-V2.2 - SELEÇÃO POR MALHA
-ADICIONADOS OS BOTÕES SELECIONAR TODOS E DESMARCAR TODOS, INDEPENDENTES PARA MRS E VLI.
-
-
-V2.2 CORRIGIDA - SALVAMENTO DA TRIAGEM
-CORRIGIDO O FORMULÁRIO PARA ENVIAR AO ENDPOINT /triagem/salvar E AJUSTADA A LEITURA DOS CAMPOS MRS/VLI. ADICIONADO CAMPO DE DATA DO TURNO.
-
-
-V2.3 - FECHAMENTO APRIMORADO
-DATA EXIBIDA NO PADRAO BRASILEIRO DD/MM/AAAA.
-ADICIONADO BOTAO COPIAR TURNO NO FECHAMENTO.
-ADICIONADO BOTAO DE IMPRESSAO.
-RELATORIO DE FECHAMENTO COM VISUAL OPERACIONAL E CORES DE STATUS.
-
-
-V2.3 CORRIGIDA - FECHAMENTO
-CORRIGIDO O NAMEERROR NA ROTA /FECHAMENTO: AGORA OS REGISTROS DO TURNO SÃO CARREGADOS DO SQLITE ANTES DA RENDERIZAÇÃO. DATA EXIBIDA COMO DD/MM/AAAA.
-
-
-V2.3 FINAL - CORRECAO DO FECHAMENTO
-CORRIGIDA A AUSENCIA DA FUNCAO GET_DB E O NOME DA TABELA TRIAGENS NA CONSULTA DO FECHAMENTO. APP.PY VALIDADO COM PY_COMPILE.
-
-V2.4 - FECHAMENTO POR CIDADE
-CADA CIDADE AGORA APARECE COMO BLOCO PROPRIO, COM O SUBTITULO DISPONIBILIDADE E OS MOTORISTAS LISTADOS ABAIXO, SEM REPETIR A CIDADE EM CADA LINHA.
-
-
-V2.5 - FECHAMENTO APRIMORADO
-TITULO PRINCIPAL ALTERADO PARA DISPONIBILIDADE.
-COPIAR TURNO AGORA ESCREVE TEXT/HTML NO CLIPBOARD PARA PRESERVAR FORMATACAO AO COLAR NO TEAMS QUANDO SUPORTADO.
-ADICIONADO BOTAO VOLTAR AO INICIO.
-
-
-V2.6 - HISTORICO, OUTLOOK E IDENTIDADE
-HISTORICO ORGANIZADO EM PASTAS CLICAVEIS POR DATA.
-BOTAO OUTLOOK ABRE O OUTLOOK WEB EM NOVA ABA.
-MARCA D'AGUA DISCRETA GIO NO RODAPE.
-HOSTNAME LOCAL AMIGAVEL: http://trocadeturnoautonomoz.localhost:5000
-ATALHO: ABRIR_TROCA_DE_TURNO.BAT
-
-
-=== PROTOTIPO ONLINE (CAMINHO A) ===
-Este pacote está preparado para Render.
-Build: pip install -r requirements.txt
-Start: gunicorn app:app
-Variáveis: APP_USER, APP_PASSWORD, SECRET_KEY
-Observação: o SQLite é adequado apenas para teste; em hospedagem gratuita o armazenamento local pode não ser permanente.
-
-
-V2.8: operadores da madrugada no login, dashboard personalizado por operador e triagem com seleção de malha MRS/VLI antes das cidades.
+Execução local: ABRIR_TROCA_DE_TURNO.bat
+Execução online: gunicorn app:app

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set title="Triagem · Rumo" %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Cliente · Disponibilidade</div>
+      <h1>TRIAGEM RUMO</h1>
+      <div class="subtitle">Escolha a mesa para acessar somente as cidades críticas solicitadas.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('triagem') }}">← ESCOLHER CLIENTE</a>
+  </div>
+
+  <div class="rumo-critical-note reveal">
+    <span>●</span>
+    <div><strong>CIDADES — APENAS CIDADES CRÍTICAS SOLICITADAS</strong><small>A base geral da Rumo não é exibida aqui. O acompanhamento é restrito às cidades críticas definidas para cada mesa.</small></div>
+  </div>
+
+  <div class="rumo-mesa-grid reveal delay-1">
+    {% for item in mesas %}
+    <a class="rumo-mesa-card" href="{{ url_for('triagem_rumo_mesa', mesa=item.mesa|replace(' ','_')) }}">
+      <div class="rumo-card-kicker">RUMO</div>
+      <h2>{{ item.mesa }}</h2>
+      <div class="rumo-card-stats"><span>{{ item.cities }} CIDADES CRÍTICAS</span><span>{{ item.drivers }} MOTORISTAS</span></div>
+      <div class="rumo-card-arrow">ABRIR MESA →</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

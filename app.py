@@ -32,6 +32,143 @@ MRS_DRIVERS = {
     "Barra do Piraí/RJ": ["Islene Evangelista Eleuterio", "Magno da Silva Fernandes", "Carlos Vinicius Sá Dos Santos"],
 }
 
+# RUMO — base mestre de motoristas e cidades críticas solicitadas.
+# A disponibilidade Online/Offline nunca é armazenada como dado permanente.
+RUMO_CITIES = {
+    "MESA 1": {
+        "PAULISTA": ["São José do Rio Preto/SP", "Santa Fé do Sul/SP"],
+        "CENTRAL": ["Gurupi/TO", "Porangatu/GO", "Uruaçu/GO", "Anápolis/GO", "Rio Verde/GO", "Pires do Rio/GO", "Indiara/GO", "São Simão/GO"],
+        "NORTE": ["Inocência/MS", "Chapadão do Sul/MS", "Alto Taquari/MT", "Alto Araguaia/MT", "Itiquira/MT", "Rondonópolis/MT"],
+    },
+    "MESA 2": {
+        "PAULISTA": ["Campinas/SP", "Itu/SP", "Embu-Guaçu/SP", "Mairinque/SP", "Araraquara/SP"],
+        "MALHA SUL": ["Reserva/PR", "Cruz Alta/RS", "Paranaguá/PR", "Cascavel/PR", "Ponta Grossa/PR"],
+    },
+}
+
+RUMO_DRIVER_SEED = [
+    # Mesa 1 — Paulista
+    ("São José do Rio Preto/SP", "PAULISTA", "Alankenis Feitosa Matos", "(017) 99608-8882", "Volkswagen Virtus", "SUD5B08"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Antonio de Freitas Mendonça Junior", "(017) 98215-4961", "Volkswagen Gol 1.0", "EGI2G88"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Renata Maxismowitz", "(017) 99128-5327", "BYD Song Pro", "UPL8I00"),
+    ("São José do Rio Preto/SP", "PAULISTA", "David Jansen Do Prado Contri", "(017) 99783-9758", "Ford Ka Sedan SE", "FUI8J11"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Marcelo Borges de Lima", "(017) 99644-4664", "Nissan Kicks 1.6 Sense CVT", "UPS4A41"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Andre Luiz Cabello", "(017) 99767-5345", "Toyota Yaris", "CVI3C18"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Antônio Carlos De Oliveira", "(017) 99206-8993", "Toyota Corolla GLi 2.0", "UEM2E91"),
+    ("São José do Rio Preto/SP", "PAULISTA", "Victor Marcelo Monteiro de Souza", "(017) 99707-5146", "Hyundai HB20 1.0 Sense", "GFM4F27"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Ilberto Luiz Pina", "(017) 99743-0885", "", "TIY5D38"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Antonio Carlos Pereira Real", "(017) 99220-8919", "", "URI6H20"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Ronaldo Vianna Bordin", "(017) 98202-3199", "", "TMB6B59"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Eduardo Meleiro De Souza", "(017) 99633-3992", "", "FNM8I73"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Vanderlei...", "(017) 99782-0388", "", "TJO6G99"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Jose Serc...", "(017) 99743-2597", "", "RTE5H43"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Marcus W...", "(017) 98104-5233", "", "SUM4C61"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Géser De Almeida Ponzani", "(017) 99723-0536", "", "BZL3H29"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Lucas Gomes Da Costa", "(017) 99170-0401", "", "FEE3I57"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Alex Sandro Rodrigues Santos", "(017) 99662-0838", "", "CDR2G55"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Silvio Eduardo Begu...", "(017) 97909-9717", "", "CWB0B24"),
+    ("Santa Fé do Sul/SP", "PAULISTA", "Rogerio Molina Gom...", "(017) 99703-0250", "", "CWM0B24"),
+    # Mesa 1 — Norte
+    ("Inocência/MS", "NORTE", "Ivoni Moreira da Silva", "(067) 99963-9576", "Fiat Strada Volcano", "UGY3B52"),
+    ("Inocência/MS", "NORTE", "Caio Aparecido Garcia Nunes Montanaro", "(067) 99833-5378", "Volkswagen Gol 1.0", "ESG8C74"),
+    ("Inocência/MS", "NORTE", "Agda Moreira da Costa", "(067) 98201-5913", "Fiat Fastback 1.0", "UGX4I36"),
+    ("Inocência/MS", "NORTE", "Maicon Neves Ezidio", "(067) 98170-2559", "Fiat Cronos Drive 1.3", "RTD5I50"),
+    ("Chapadão do Sul/MS", "NORTE", "Valdir Antunes dos Santos", "(067) 99826-8933", "Volkswagen Virtus", "QAT1I47"),
+    ("Chapadão do Sul/MS", "NORTE", "John Lennon Dos Santos", "(067) 98156-7399", "Volkswagen Voyage 1.6", "RMN4D75"),
+    ("Chapadão do Sul/MS", "NORTE", "Rozevaldo Mariano Da Silva", "(067) 99609-8584", "Volkswagen Polo Comfortline", "SML2A97"),
+    ("Chapadão do Sul/MS", "NORTE", "Jose Roberto Oliveira da Silva", "(067) 99916-3350", "Volkswagen Voyage 1.6", "PBV3F40"),
+    ("Chapadão do Sul/MS", "NORTE", "Edson Luiz Bonet", "(064) 99994-9698", "Toyota Yaris", "SLX0G67"),
+    ("Chapadão do Sul/MS", "NORTE", "Catiano Silvino", "(067) 99860-1359", "Chevrolet Onix Joy", "QOC6B32"),
+    ("Alto Taquari/MT", "NORTE", "", "", "", ""),
+    ("Alto Araguaia/MT", "NORTE", "Thiago Ferreira Santos", "(098) 98888-2240", "Chevrolet Onix Plus 1.0T LT2", "UFA9F95"),
+    ("Alto Araguaia/MT", "NORTE", "Alex Sandro David do Espirito Santo", "(066) 99909-0359", "Fiat Fastback 1.0", "SPD4F83"),
+    ("Alto Araguaia/MT", "NORTE", "Rosemeire De Almeida Silva", "(066) 99606-7410", "Volkswagen T-Cross Highline", "RHP4I88"),
+    ("Alto Araguaia/MT", "NORTE", "Henrique Alves Barbosa", "(066) 99932-2197", "Volkswagen Voyage MPI", "FPH7I21"),
+    ("Alto Araguaia/MT", "NORTE", "William Da Silva Fernandes", "(066) 99628-5407", "Chevrolet Onix Joy", "QUY1G43"),
+    ("Alto Araguaia/MT", "NORTE", "José Iury Pereira Barros Souza", "(066) 99955-8339", "Volkswagen Voyage MPI", "RUT1C84"),
+    ("Alto Araguaia/MT", "NORTE", "Cristhian Alves de Anicesio", "(065) 99975-6620", "Volkswagen Voyage MPI", "RFX8E95"),
+    ("Alto Araguaia/MT", "NORTE", "Sebastião Barbosa de Souza", "(066) 99987-7914", "Honda HR-V LX", "TGH5A32"),
+    ("Alto Araguaia/MT", "NORTE", "José Antonio David", "(066) 99642-8473", "Volkswagen Voyage 1.0", "GEK4J14"),
+    ("Alto Araguaia/MT", "NORTE", "Fernando Palmeiras Câmara", "(066) 99911-8553", "Volkswagen Gol 1.0", "CFZ0I65"),
+    ("Alto Araguaia/MT", "NORTE", "Jose Carlos Pereira", "(065) 99241-4463", "Volkswagen Voyage 1.0", "GFK7G21"),
+    ("Alto Araguaia/MT", "NORTE", "Cleyton Borges dos Santos", "(066) 99952-4644", "Renault Duster 1.6", "SPH4D99"),
+    ("Alto Araguaia/MT", "NORTE", "Liliane Alves Velasco", "(066) 99911-9926", "Fiat Siena Attractive 1.0", "REG5H75"),
+    ("Alto Araguaia/MT", "NORTE", "Alonso Ferraz Da Costa", "(066) 99986-4616", "Volkswagen Polo", "SDH0A59"),
+    ("Itiquira/MT", "NORTE", "Luiz Antonio Cabral da Costa", "(065) 99934-1920", "Fiat Siena Attractive 1.4", "QCD2J29"),
+    ("Itiquira/MT", "NORTE", "Sebastião Jesus Inacio", "(065) 99628-0159", "Fiat Cronos 1.3", "SCH5D81"),
+    ("Rondonópolis/MT", "NORTE", "Ederson de Sousa", "(066) 99965-9399", "", "SPF4D42"),
+    ("Rondonópolis/MT", "NORTE", "Fábio Da Silva", "(066) 99670-1715", "", "RDF1F74"),
+    ("Rondonópolis/MT", "NORTE", "Jairo Mendes dos Santos", "(066) 99637-373", "", "SPX0J28"),
+    ("Rondonópolis/MT", "NORTE", "Maycon Nerys Alves Da Silva", "(066) 99229-5969", "", "RAY4H54"),
+    ("Rondonópolis/MT", "NORTE", "Gleidson P...", "(066) 99649-9722", "", "SP08J77"),
+    ("Rondonópolis/MT", "NORTE", "Rogerio do...", "(066) 99984-6447", "", "RRQ1I75"),
+    ("Rondonópolis/MT", "NORTE", "Reinaldo Da Silva Magalhães", "(066) 99952-3160", "", "SPS1A77"),
+    # Mesa 1 — Central
+    ("Gurupi/TO", "CENTRAL", "Marcos Antônio do Nascimen...", "(063) 98403-2916", "", "TVB8J69"),
+    ("Gurupi/TO", "CENTRAL", "Marcos Andre do Nascimento", "(063) 98104-3740", "", "RSD4G75"),
+    ("Porangatu/GO", "CENTRAL", "Alex Nogueira Fraga", "(062) 98154-2536", "", "SJG0H84"),
+    ("Porangatu/GO", "CENTRAL", "Lisvânia Melgaço dos Santos...", "(062) 98584-5235", "", "TFK8I15"),
+    ("Uruaçu/GO", "CENTRAL", "DEIVID DE OLIVEIRA PRIMO", "(062) 98142-9653", "", "TGK4F77"),
+    ("Uruaçu/GO", "CENTRAL", "Gledson Peixoto de Moura", "(062) 98129-6652", "", "TFY9E04"),
+    ("Uruaçu/GO", "CENTRAL", "Rafael Oliveira", "(062) 99950-13792", "", "FOC3D92"),
+    ("Anápolis/GO", "CENTRAL", "Josias Batista de Pina", "(62) 99356-7820", "", "RBV2E77"),
+    ("Anápolis/GO", "CENTRAL", "Diego Coelho", "(62) 98559-1979", "", "PRW8H15"),
+    ("Anápolis/GO", "CENTRAL", "Marcus Vinicius Correia", "(62) 99213-7779", "", "SCN4I47"),
+    ("Anápolis/GO", "CENTRAL", "Rogister Candido Tavares Filho", "(62) 98116-5333", "", "TER6J27"),
+    ("Anápolis/GO", "CENTRAL", "Transportes M&M Ltda", "(62) 99239-0101", "", "KCV1O04"),
+    ("Anápolis/GO", "CENTRAL", "WUARLLEY BATISTA DE OLIVE...", "(62) 99379-7807", "", "STP6D01"),
+    ("Rio Verde/GO", "CENTRAL", "Ana Paula Gomes", "(064) 99214-8435", "", "FBU8B21"),
+    ("Rio Verde/GO", "CENTRAL", "Renato Rosa", "(064) 99338-0427", "", "QXM5A15"),
+    ("Rio Verde/GO", "CENTRAL", "Juvenildo Antônio De Jesus", "(064) 99280-1084", "", "RTW5I18"),
+    ("Rio Verde/GO", "CENTRAL", "Luiz Antonio Silva", "(064) 99257-8955", "", "FBU8B21"),
+    ("Rio Verde/GO", "CENTRAL", "Daniel Santos Martins", "(064) 99242-2483", "", "TFP2D04"),
+    ("Rio Verde/GO", "CENTRAL", "Rogério Vaz Vieira", "(064) 99234-7612", "", "RFZ3C49"),
+    ("Rio Verde/GO", "CENTRAL", "Jose Helio", "(064) 99918-9072", "", "TFC0A56"),
+    ("Rio Verde/GO", "CENTRAL", "Gabriel Alves Nascimento", "(064) 99856-40457", "", "SIC4G73"),
+    ("Rio Verde/GO", "CENTRAL", "Lindomar Oliveira S...", "(064) 99344-3368", "", "EQZ1E29"),
+    ("Rio Verde/GO", "CENTRAL", "Francinaldo Dos San...", "(064) 99996-5589", "", "RCH9H83"),
+    ("Rio Verde/GO", "CENTRAL", "Jonathan Arantes Da Silva", "(064) 99613-5073", "", "SCB3A02"),
+    ("São Simão/GO", "CENTRAL", "Ailton Lopes de Araujo", "(064) 98111-0875", "", ""),
+    ("São Simão/GO", "CENTRAL", "Ailton Batista De Carvalho", "(064) 98446-6132", "", ""),
+    ("São Simão/GO", "CENTRAL", "Fernando Luis Pereira", "(064) 99668-2200", "", ""),
+    ("São Simão/GO", "CENTRAL", "Jonathas Rodrigues Almeida...", "(064) 98435-0082", "", ""),
+    ("São Simão/GO", "CENTRAL", "José Osmar da Silva", "(061) 99986-2438", "", ""),
+    ("São Simão/GO", "CENTRAL", "Meirelucia Alves Rodrigues", "(064) 99664-9073", "", ""),
+    ("São Simão/GO", "CENTRAL", "Perla Silva Souza", "(064) 99999-4615", "", ""),
+    ("São Simão/GO", "CENTRAL", "Ricardo Mendes Moura", "(064) 99922-2515", "", ""),
+    ("São Simão/GO", "CENTRAL", "Ronaldo Pereira de Rezende", "(064) 98432-8581", "", ""),
+    ("São Simão/GO", "CENTRAL", "Darley Jose de O...", "(064) 99966-1198", "", ""),
+    ("São Simão/GO", "CENTRAL", "Euripedes Toma...", "(064) 99966-0255", "", ""),
+    # Mesa 1 — cadastros recebidos fora da lista crítica atual
+    ("Goianésia/GO", "CENTRAL", "Mario Sergio dos Santos", "(062) 98467-1665", "", "PRK2J16"),
+    ("Goianésia/GO", "CENTRAL", "Jorcelino De Sá", "(062) 98438-4877", "", "TFT9G31"),
+    ("Ceres/GO", "CENTRAL", "Marcos Vinicius Neto", "(062) 98470-3553", "", "TLF1E37"),
+    # Mesa 2 — Paulista
+    # Mesa 2 — Malha Sul (primeiro bloco recebido sem cabeçalho, tratado como Reserva)
+    ("Reserva/PR", "MALHA SUL", "Jose Laudenir Cavanheiro", "", "", ""),
+    ("Reserva/PR", "MALHA SUL", "Nelson Beira Sperafico", "", "", ""),
+    ("Reserva/PR", "MALHA SUL", "Luiz Carlos Lacerda", "", "", ""),
+    ("Reserva/PR", "MALHA SUL", "Miguel Rodrigues", "", "", ""),
+    ("Reserva/PR", "MALHA SUL", "José Donivir Dias", "", "", ""),
+    ("Reserva/PR", "MALHA SUL", "Juliana de Souza", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Jean Carlo Gianluppi", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Paulo Sergio Araujo", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Osvaldo Gianluppi", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Thiago Vieira", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Julio Cesar Medeiro", "", "", ""),
+    ("Cruz Alta/RS", "MALHA SUL", "Liliane Rosa Gianluppi", "", "", ""),
+    ("Paranaguá/PR", "MALHA SUL", "Alessandro Terra Santos", "", "", ""),
+    ("Paranaguá/PR", "MALHA SUL", "Francisco Matias Mareco Junior", "", "", ""),
+    ("Paranaguá/PR", "MALHA SUL", "Cintia Guimaraes Nunes", "", "", ""),
+    ("Paranaguá/PR", "MALHA SUL", "Jose Ricardo Klingelfus", "", "", ""),
+    ("Paranaguá/PR", "MALHA SUL", "Marcos Roberto Gomes", "", "", ""),
+    # Cadastro recebido, mas Cacequi não é cidade crítica da lista atual.
+    ("Cacequi/RS", "MALHA SUL", "Cleomar Brum Pereira", "", "", ""),
+    ("Cacequi/RS", "MALHA SUL", "Jandir Murari de Lima", "", "", ""),
+    ("Cacequi/RS", "MALHA SUL", "Ataliba Severo Medeiros", "", "", ""),
+    ("Cacequi/RS", "MALHA SUL", "Rurick Aguiar", "", "", ""),
+]
+
 # Operadores autorizados da madrugada.
 # O nome escolhido no login é gravado na sessão e usado no dashboard.
 OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
@@ -88,14 +225,32 @@ def init_db():
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS questionarios (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, secao TEXT NOT NULL, pergunta TEXT NOT NULL, resposta TEXT NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome));
         """)
 
 
+def seed_rumo_drivers():
+    with sqlite3.connect(DB) as con:
+        for cidade, bloco, nome, telefone, carro, placa in RUMO_DRIVER_SEED:
+            if not nome:
+                continue
+            con.execute(
+                """INSERT INTO motoristas(cliente, mesa, bloco, cidade, nome, telefone, carro, placa)
+                   VALUES ('RUMO', ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(cliente, cidade, nome) DO UPDATE SET
+                     mesa=excluded.mesa, bloco=excluded.bloco, telefone=COALESCE(NULLIF(excluded.telefone,''),motoristas.telefone),
+                     carro=COALESCE(NULLIF(excluded.carro,''),motoristas.carro), placa=COALESCE(NULLIF(excluded.placa,''),motoristas.placa)""",
+                ("MESA 1" if cidade in {c for g in RUMO_CITIES["MESA 1"].values() for c in g} or cidade in {"Goianésia/GO","Ceres/GO"} else "MESA 2", bloco, cidade, nome, telefone, carro, placa),
+            )
+
+
 init_db()
+seed_rumo_drivers()
 
 
 def migrate_db():
     with sqlite3.connect(DB) as con:
+        con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
         cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
         if "malha" not in cols:
             con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
@@ -374,15 +529,55 @@ def questionario_legacy():
 
 @app.route("/triagem")
 def triagem():
-    # Entrada da triagem: primeiro o operador escolhe a malha.
     clients = [
         {"key": "MRS", "name": "MRS", "cities": len(MRS_DRIVERS), "drivers": sum(len(v) for v in MRS_DRIVERS.values())},
         {"key": "VLI", "name": "VLI", "cities": len(VLI_DRIVERS), "drivers": sum(len(v) for v in VLI_DRIVERS.values())},
-        {"key": "RUMO", "name": "RUMO", "cities": 0, "drivers": 0, "soon": True},
+        {"key": "RUMO", "name": "RUMO", "cities": sum(len(v) for m in RUMO_CITIES.values() for v in m.values()), "drivers": sum(1 for r in RUMO_DRIVER_SEED if r[2])},
         {"key": "LORAM", "name": "LORAM", "cities": 0, "drivers": 0, "soon": True},
         {"key": "RAÍZEN", "name": "RAÍZEN", "cities": 0, "drivers": 0, "soon": True},
     ]
     return render_template("triagem_clientes.html", clients=clients)
+
+@app.route("/triagem/RUMO")
+def triagem_rumo():
+    mesas = []
+    conn = get_db()
+    for mesa, blocos in RUMO_CITIES.items():
+        cities = [c for b in blocos.values() for c in b]
+        placeholders = ",".join("?" for _ in cities)
+        count = conn.execute(f"SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND cidade IN ({placeholders})", cities).fetchone()[0] if cities else 0
+        mesas.append({"mesa": mesa, "blocos": list(blocos.keys()), "cities": len(cities), "drivers": count})
+    conn.close()
+    return render_template("triagem_rumo_mesas.html", mesas=mesas)
+
+@app.route("/triagem/RUMO/<mesa>")
+def triagem_rumo_mesa(mesa):
+    mesa = mesa.upper().replace("_", " ")
+    if mesa not in RUMO_CITIES:
+        return redirect(url_for("triagem_rumo"))
+    conn = get_db()
+    blocos = []
+    for bloco, cidades in RUMO_CITIES[mesa].items():
+        city_cards = []
+        for cidade in cidades:
+            total = conn.execute("SELECT COUNT(*) FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1", (mesa, bloco, cidade)).fetchone()[0]
+            city_cards.append({"nome": cidade, "drivers": total})
+        blocos.append({"nome": bloco, "cidades": city_cards})
+    conn.close()
+    return render_template("triagem_rumo_mesa.html", mesa=mesa, blocos=blocos)
+
+@app.route("/triagem/RUMO/<mesa>/<path:cidade>")
+def triagem_rumo_cidade(mesa, cidade):
+    mesa = mesa.upper().replace("_", " ")
+    cidade = cidade.strip()
+    if mesa not in RUMO_CITIES or not any(cidade == c for cities in RUMO_CITIES[mesa].values() for c in cities):
+        return redirect(url_for("triagem_rumo"))
+    bloco = next(b for b,cities in RUMO_CITIES[mesa].items() if cidade in cities)
+    conn = get_db()
+    rows = conn.execute("SELECT nome, telefone, carro, placa FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1 ORDER BY nome", (mesa, bloco, cidade)).fetchall()
+    conn.close()
+    drivers = [dict(r) for r in rows]
+    return render_template("triagem_rumo_cidade.html", mesa=mesa, bloco=bloco, cidade=cidade, drivers=drivers, data_default=datetime.now().strftime("%Y-%m-%d"))
 
 @app.route("/triagem/<malha>")
 def triagem_malha(malha):
@@ -393,13 +588,7 @@ def triagem_malha(malha):
         drivers = VLI_DRIVERS
     else:
         return redirect(url_for("triagem"))
-
-    return render_template(
-        "triagem_malha.html",
-        malha=malha,
-        drivers=drivers,
-        data_default=datetime.now().strftime("%Y-%m-%d"),
-    )
+    return render_template("triagem_malha.html", malha=malha, drivers=drivers, data_default=datetime.now().strftime("%Y-%m-%d"))
 
 
 @app.post("/triagem/salvar")
@@ -407,7 +596,7 @@ def salvar_triagem():
     data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
     now = datetime.now().isoformat(timespec="seconds")
     malha = request.form.get("malha", "MRS").upper()
-    if malha not in {"MRS", "VLI"}:
+    if malha not in {"MRS", "VLI"} and not malha.startswith("RUMO - MESA "):
         return redirect(url_for("triagem"))
 
     base = MRS_DRIVERS if malha == "MRS" else VLI_DRIVERS
@@ -428,9 +617,19 @@ def salvar_triagem():
             )
 
         con.execute("DELETE FROM triagens WHERE turno_id=? AND malha=?", (turno_id, malha))
-        for city, drivers in base.items():
-            for idx, driver in enumerate(drivers):
-                form_key = f"{malha}__{city}__{idx}"
+        if malha.startswith("RUMO - MESA "):
+            mesa = malha.replace("RUMO - ", "", 1)
+            cidade_atual = request.form.get("cidade", "").strip()
+            # Cada cidade é salva independentemente, para que o operador possa
+            # fazer a triagem de várias cidades sem apagar as anteriores.
+            con.execute("DELETE FROM triagens WHERE turno_id=? AND malha=? AND cidade=?", (turno_id, malha, cidade_atual))
+            selected = request.form.getlist("driver_key")
+            for key in selected:
+                parts = key.split("|||", 2)
+                if len(parts) != 3:
+                    continue
+                city, driver, idx = parts
+                form_key = f"RUMO__{mesa}__{city}__{idx}"
                 jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
                 status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
                 mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
@@ -440,6 +639,20 @@ def salvar_triagem():
                        VALUES (?,?,?,?,?,?,?,?)""",
                     (turno_id, city, driver, malha, jornada, status, mostrar, now),
                 )
+        else:
+            # MRS/VLI preservam o comportamento anterior: uma gravação por malha.
+            for city, drivers in base.items():
+                for idx, driver in enumerate(drivers):
+                    form_key = f"{malha}__{city}__{idx}"
+                    jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
+                    status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
+                    mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
+                    con.execute(
+                        """INSERT INTO triagens
+                           (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
+                           VALUES (?,?,?,?,?,?,?,?)""",
+                        (turno_id, city, driver, malha, jornada, status, mostrar, now),
+                    )
     return redirect(url_for("fechamento", turno_id=turno_id))
 
 
@@ -504,7 +717,7 @@ def fechamento():
     if not turno:
         conn.close()
         return redirect(url_for("triagem"))
-    rows = conn.execute("""SELECT malha, cidade, motorista, status, jornada FROM triagens WHERE turno_id = ? AND mostrar = 1 ORDER BY CASE malha WHEN 'MRS' THEN 1 WHEN 'VLI' THEN 2 ELSE 3 END, cidade, motorista""", (turno["id"],)).fetchall()
+    rows = conn.execute("""SELECT malha, cidade, motorista, status, jornada FROM triagens WHERE turno_id = ? AND mostrar = 1 ORDER BY CASE WHEN malha='MRS' THEN 1 WHEN malha='VLI' THEN 2 WHEN malha LIKE 'RUMO - %' THEN 3 ELSE 4 END, malha, cidade, motorista""", (turno["id"],)).fetchall()
     deslocados_rows = conn.execute("SELECT motorista, origem, destino FROM deslocados WHERE turno_id = ? ORDER BY id", (turno["id"],)).fetchall()
     deslocados = [f"{d['motorista']} — {d['origem']} → {d['destino']}" for d in deslocados_rows]
     obs_row = conn.execute("SELECT texto FROM observacoes WHERE turno_id = ? ORDER BY id DESC LIMIT 1", (turno["id"],)).fetchone()

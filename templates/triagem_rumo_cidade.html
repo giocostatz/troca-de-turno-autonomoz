@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set title="Triagem · Rumo · " ~ cidade %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Rumo · {{ mesa }} · {{ bloco }}</div>
+      <h1>{{ cidade }}</h1>
+      <div class="subtitle">Atualize a situação do turno. Online/Offline do portal é apenas momentâneo e não faz parte do cadastro permanente.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('triagem_rumo_mesa', mesa=mesa|replace(' ','_')) }}">← CIDADES</a>
+  </div>
+
+  <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1">
+    <input type="hidden" name="malha" value="RUMO - {{ mesa }}">
+    <input type="hidden" name="data" value="{{ data_default }}">
+    <input type="hidden" name="cidade" value="{{ cidade }}">
+
+    <div class="triage-head rumo-city-head">
+      <div><div class="panel-kicker">CIDADE CRÍTICA</div><h2>{{ cidade }}</h2><div class="rumo-head-meta">{{ drivers|length }} MOTORISTAS CADASTRADOS</div></div>
+      <div class="triage-tools"><button type="button" class="btn secondary" onclick="document.querySelectorAll('.driver-select').forEach(x=>x.checked=true)">SELECIONAR TODOS</button><button type="button" class="btn secondary" onclick="document.querySelectorAll('.driver-select').forEach(x=>x.checked=false)">DESMARCAR TODOS</button></div>
+    </div>
+
+    {% if drivers %}
+    <div class="rumo-driver-list">
+      {% for d in drivers %}
+      <article class="rumo-driver-card">
+        <div class="rumo-driver-main">
+          <label class="rumo-driver-check"><input class="driver-select" type="checkbox" name="driver_key" value="{{ cidade }}|||{{ d.nome }}|||{{ loop.index0 }}" checked><span></span></label>
+          <div class="rumo-driver-info"><strong>{{ d.nome }}</strong><div>{% if d.telefone %}{{ d.telefone }}{% else %}TELEFONE NÃO INFORMADO{% endif %} · {% if d.carro %}{{ d.carro }}{% else %}CARRO NÃO INFORMADO{% endif %}{% if d.placa %} · {{ d.placa }}{% endif %}</div></div>
+        </div>
+        <div class="rumo-driver-fields">
+          <label>JORNADA RESTANTE<input type="text" name="jornada_RUMO__{{ mesa }}__{{ cidade }}__{{ loop.index0 }}" placeholder="EX.: 08:32" inputmode="numeric"></label>
+          <label>STATUS<select name="status_RUMO__{{ mesa }}__{{ cidade }}__{{ loop.index0 }}"><option>DISPONÍVEL</option><option>INDISPONÍVEL</option><option>NÃO RESPONDEU</option><option>JORNADA CHEIA</option><option>BLOQUEADO</option><option>DESLOCADO</option></select></label>
+        </div>
+        <label class="show-report"><input type="checkbox" name="mostrar_RUMO__{{ mesa }}__{{ cidade }}__{{ loop.index0 }}" checked><span>MOSTRAR NO RELATÓRIO</span></label>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="rumo-empty-driver">NENHUM MOTORISTA CADASTRADO NESTA CIDADE.</div>
+    {% endif %}
+
+    <div class="questionnaire-actions"><a class="btn secondary" href="{{ url_for('triagem_rumo_mesa', mesa=mesa|replace(' ','_')) }}">← VOLTAR</a><button class="btn primary" type="submit">SALVAR CIDADE →</button></div>
+  </form>
+</div>
+{% endblock %}

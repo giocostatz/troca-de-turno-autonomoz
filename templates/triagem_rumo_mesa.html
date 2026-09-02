@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set title="Triagem · Rumo · " ~ mesa %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Rumo · {{ mesa }}</div>
+      <h1>{{ mesa }}</h1>
+      <div class="subtitle">Selecione uma cidade crítica para abrir a base de motoristas.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('triagem_rumo') }}">← MESAS RUMO</a>
+  </div>
+
+  <div class="rumo-critical-note reveal">
+    <span>●</span>
+    <div><strong>CIDADES — APENAS CIDADES CRÍTICAS SOLICITADAS</strong><small>Use a busca para localizar rapidamente uma cidade ou escolha diretamente um dos cards abaixo.</small></div>
+  </div>
+
+  <div class="rumo-search reveal delay-1">
+    <label for="cidadeBusca">PROCURAR CIDADE</label>
+    <input id="cidadeBusca" type="search" placeholder="DIGITE O NOME DA CIDADE..." autocomplete="off">
+  </div>
+
+  <div class="rumo-blocks reveal delay-2">
+    {% for bloco in blocos %}
+    <section class="rumo-block" data-block>
+      <div class="rumo-block-head"><div><div class="panel-kicker">RUMO · {{ mesa }}</div><h2>{{ bloco.nome }}</h2></div><span>{{ bloco.cidades|length }} CIDADES</span></div>
+      <div class="rumo-city-grid">
+        {% for cidade in bloco.cidades %}
+        <a class="rumo-city-card" data-city-card data-city="{{ cidade.nome|lower }}" href="{{ url_for('triagem_rumo_cidade', mesa=mesa|replace(' ','_'), cidade=cidade.nome) }}">
+          <div class="rumo-city-dot"></div>
+          <strong>{{ cidade.nome }}</strong>
+          <small>{{ cidade.drivers }} MOTORISTAS CADASTRADOS</small>
+          <span>ABRIR →</span>
+        </a>
+        {% endfor %}
+      </div>
+      <div class="rumo-no-results" data-no-results>NENHUMA CIDADE ENCONTRADA NESTE BLOCO.</div>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const busca=document.getElementById('cidadeBusca');
+if(busca){busca.addEventListener('input',()=>{const q=busca.value.trim().toLowerCase();document.querySelectorAll('[data-block]').forEach(block=>{let visible=0;block.querySelectorAll('[data-city-card]').forEach(card=>{const ok=!q||card.dataset.city.includes(q);card.style.display=ok?'block':'none';if(ok)visible++;});const empty=block.querySelector('[data-no-results]');empty.style.display=visible?'none':'block';block.style.display=visible?'block':'none';});});}
+</script>{% endblock %}
