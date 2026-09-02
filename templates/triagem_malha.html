@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set title="Triagem · " ~ malha %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Operação · Disponibilidade</div>
+      <h1>TRIAGEM {{ malha }}</h1>
+      <div class="subtitle">Atualize a disponibilidade dos motoristas desta malha e defina quem deve aparecer no relatório.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('triagem') }}">← ESCOLHER MALHA</a>
+  </div>
+
+  <form method="post" action="{{ url_for('triagem_salvar') }}" class="triage-form reveal delay-1">
+    <input type="hidden" name="malha" value="{{ malha }}">
+    <input type="hidden" name="data" value="{{ data_default }}">
+
+    <div class="triage-head">
+      <div>
+        <div class="panel-kicker">CLIENTE SELECIONADO</div>
+        <h2>{{ malha }}</h2>
+      </div>
+      <div class="triage-tools">
+        <button type="button" class="btn secondary" onclick="document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=true)">SELECIONAR TODOS</button>
+        <button type="button" class="btn secondary" onclick="document.querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false)">DESMARCAR TODOS</button>
+      </div>
+    </div>
+
+    {% for cidade, nomes in drivers.items() %}
+    <section class="city-block">
+      <div class="city-title">{{ cidade }}</div>
+      <div class="driver-grid">
+        {% for nome in nomes %}
+        <article class="driver-card">
+          <div class="driver-name">{{ nome }}</div>
+          <div class="driver-fields">
+            <label>JORNADA RESTANTE
+              <select name="jornada_{{ nome|replace(' ','_')|replace('.','') }}">
+                <option>12H00</option><option>10H00</option><option>08H00</option><option>06H00</option><option>04H00</option><option>02H00</option><option>00H00</option>
+              </select>
+            </label>
+            <label>STATUS
+              <select name="status_{{ nome|replace(' ','_')|replace('.','') }}">
+                <option>DISPONÍVEL</option><option>INDISPONÍVEL</option><option>NÃO RESPONDEU</option><option>JORNADA CHEIA</option><option>BLOQUEADO</option><option>DESLOCADO</option>
+              </select>
+            </label>
+          </div>
+          <label class="show-report">
+            <input type="checkbox" name="mostrar_{{ nome|replace(' ','_')|replace('.','') }}" checked>
+            <span>MOSTRAR NO RELATÓRIO</span>
+          </label>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+
+    <div class="questionnaire-actions">
+      <a class="btn secondary" href="{{ url_for('triagem') }}">← CANCELAR</a>
+      <button class="btn primary" type="submit">SALVAR TRIAGEM →</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

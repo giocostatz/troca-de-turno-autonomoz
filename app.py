@@ -34,53 +34,15 @@ MRS_DRIVERS = {
 
 # Operadores autorizados da madrugada.
 # O nome escolhido no login é gravado na sessão e usado no dashboard.
-OPERATORS = ["Carlos", "Eduardo", "Bárbara", "Fábio", "Alisson", "Gil", "Silveira", "Nohana", "Dionísio"]
+OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
 OPERATOR_NAMES = {}
 
 
 def get_operator_name():
-    # No ambiente online, o navegador não expõe o usuário do Windows ao servidor.
-    # Por isso, usamos o operador autenticado. Em ambiente local, mantemos fallback
-    # para o usuário do Windows quando ainda não houver sessão.
-    session_name = session.get("operator_name")
-    if session_name:
-        return session_name
-    login = os.environ.get("USERNAME") or os.environ.get("USER")
-    if not login:
-        try:
-            login = getpass.getuser()
-        except Exception:
-            login = "OPERADOR"
-    return OPERATOR_NAMES.get(login.lower(), login).upper()
-
-
-QUESTIONNAIRE = {
-    "OCORRÊNCIAS": [
-        "Acidentes",
-        "E-mail de conduta de motoristas realizados",
-        "Problemas relatados pelos clientes tomadores",
-        "Chamados de Bug abertos",
-        "Locais onde houve dificuldades de alinhamento",
-    ],
-    "MAPEAMENTO DE REGIÕES CRÍTICAS": [
-        "Cidade",
-        "Motoristas e situação",
-        "Manter acompanhamento",
-        "Cidades com alta demanda",
-        "Locais onde o acesso está impossibilitado ou com situações anômalas",
-        "Motoristas com viagens que podem comprometer o ciclo",
-        "Engrenos que estão em andamento",
-    ],
-    "PENDÊNCIAS": [
-        "Planos Suportes que estão em andamento e precisam ser fechados",
-        "Conversas no Octa que não finalizou o atendimento por algum motivo",
-        "Acompanhar um agendamento — necessidade de algum deslocamento",
-    ],
-}
-
-QUESTION_OPTIONS = ["NÃO SE APLICA", "SIM", "NÃO", "EM ANDAMENTO"]
-
-
+    # No ambiente online, o navegador não expõe o usuário do Windows.
+    # Por isso usamos o operador autenticado no login como identificação
+    # da pessoa que está usando o sistema.
+    return session.get("operator_name") or session.get("login_user") or "Operador"
 
 def init_db():
     with sqlite3.connect(DB) as con:
@@ -162,7 +124,7 @@ def dashboard():
         total_os = con.execute("SELECT COUNT(*) n FROM os_sla").fetchone()["n"]
         total_triagem = con.execute("SELECT COUNT(*) n FROM triagens").fetchone()["n"]
         total_deslocados = con.execute("SELECT COUNT(*) n FROM deslocados").fetchone()["n"]
-    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados)
+    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados, operator_name=get_operator_name())
 
 
 @app.route("/sla")
@@ -212,45 +174,32 @@ def questionario_legacy():
 
 @app.route("/triagem")
 def triagem():
-    return render_template("triagem.html", mrs=MRS_DRIVERS, vli=VLI_DRIVERS)
+    # Entrada da triagem: primeiro o operador escolhe a malha.
+    clients = [
+        {"key": "MRS", "name": "MRS", "cities": len(MRS_DRIVERS), "drivers": sum(len(v) for v in MRS_DRIVERS.values())},
+        {"key": "VLI", "name": "VLI", "cities": len(VLI_DRIVERS), "drivers": sum(len(v) for v in VLI_DRIVERS.values())},
+        {"key": "RUMO", "name": "RUMO", "cities": 0, "drivers": 0, "soon": True},
+        {"key": "LORAM", "name": "LORAM", "cities": 0, "drivers": 0, "soon": True},
+        {"key": "RAÍZEN", "name": "RAÍZEN", "cities": 0, "drivers": 0, "soon": True},
+    ]
+    return render_template("triagem_clientes.html", clients=clients)
 
+@app.route("/triagem/<malha>")
+def triagem_malha(malha):
+    malha = malha.upper()
+    if malha == "MRS":
+        drivers = MRS_DRIVERS
+    elif malha == "VLI":
+        drivers = VLI_DRIVERS
+    else:
+        return redirect(url_for("triagem"))
 
-@app.post("/triagem/salvar")
-def salvar_triagem():
-    data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
-    now = datetime.now().isoformat(timespec="seconds")
-    with sqlite3.connect(DB) as con:
-        turno_id = session.get("turno_id")
-        exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
-        if not exists:
-            cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
-                (data, now, get_operator_name()),
-            )
-            turno_id = cur.lastrowid
-            session["turno_id"] = turno_id
-        else:
-            con.execute(
-                "UPDATE turnos SET data=?, operador=? WHERE id=?",
-                (data, get_operator_name(), turno_id),
-            )
-
-        # Regravar a triagem do mesmo turno evita duplicar o turno criado pelo questionário.
-        con.execute("DELETE FROM triagens WHERE turno_id=?", (turno_id,))
-        for malha, base in (("MRS", MRS_DRIVERS), ("VLI", VLI_DRIVERS)):
-            for city, drivers in base.items():
-                for idx, driver in enumerate(drivers):
-                    form_key = f"{malha}__{city}__{idx}"
-                    jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
-                    status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
-                    mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
-                    con.execute(
-                        """INSERT INTO triagens
-                           (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
-                           VALUES (?,?,?,?,?,?,?,?)""",
-                        (turno_id, city, driver, malha, jornada, status, mostrar, now),
-                    )
-    return redirect(url_for("fechamento", data=data, turno_id=turno_id))
+    return render_template(
+        "triagem_malha.html",
+        malha=malha,
+        drivers=drivers,
+        data_default=datetime.now().strftime("%Y-%m-%d"),
+    )
 
 
 @app.route("/troca-de-turno/revisao")

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set title="Triagem · Escolha a malha" %}
+{% block content %}
+<div class="mesh-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Operação · Disponibilidade</div>
+      <h1>ESCOLHA A SUA MALHA</h1>
+      <div class="subtitle">Selecione o cliente para abrir somente as cidades correspondentes à sua operação.</div>
+    </div>
+  </div>
+
+  <div class="client-grid reveal delay-1">
+    {% for client in clients %}
+    {% if client.soon %}
+      <div class="client-card client-card-soon">
+        <div class="client-kicker">CLIENTE</div>
+        <div class="client-name">{{ client.name }}</div>
+        <div class="client-meta">EM PREPARAÇÃO</div>
+      </div>
+    {% else %}
+      <a class="client-card" href="{{ url_for('triagem_malha', malha=client.key) }}">
+        <div class="client-kicker">CLIENTE</div>
+        <div class="client-name">{{ client.name }}</div>
+        <div class="client-meta">{{ client.cities }} CIDADES · {{ client.drivers }} MOTORISTAS</div>
+        <div class="client-arrow">ABRIR TRIAGEM →</div>
+      </a>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="mesh-note reveal delay-2">
+    <span class="mesh-note-icon">✓</span>
+    <div>
+      <strong>TRIAGEM ORGANIZADA POR MALHA</strong>
+      <p>MRS e VLI já estão disponíveis. Rumo, Loram e Raízen serão adicionadas conforme as respectivas bases forem cadastradas.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
