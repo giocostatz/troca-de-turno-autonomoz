@@ -102,6 +102,13 @@ def migrate_db():
         cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
         if "malha" not in cols:
             con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
+        turn_cols = [r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()]
+        if "operador" not in turn_cols:
+            con.execute("ALTER TABLE turnos ADD COLUMN operador TEXT")
+        q_cols = [r[1] for r in con.execute("PRAGMA table_info(questionarios)").fetchall()]
+        if "criado_em" not in q_cols:
+            con.execute("ALTER TABLE questionarios ADD COLUMN criado_em TEXT")
+            con.execute("UPDATE questionarios SET criado_em = COALESCE(criado_em, datetime('now'))")
 
 
 migrate_db()
@@ -133,13 +140,13 @@ def login():
         usuario = request.form.get("usuario", "").strip()
         senha = request.form.get("senha", "")
         if usuario in OPERATORS and senha == APP_PASSWORD:
+            session.clear()
             session["logged_in"] = True
             session["login_user"] = usuario
-            session["operator_name"] = usuario.upper()
+            session["operator_name"] = usuario
             return redirect(url_for("dashboard"))
-        error = "Selecione um operador e informe a senha correta."
+        error = "Usuário ou senha incorretos."
     return render_template("login.html", error=error, operators=OPERATORS)
-
 
 @app.route("/logout")
 def logout():
@@ -170,24 +177,41 @@ def questionario():
         data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
         now = datetime.now().isoformat(timespec="seconds")
         with sqlite3.connect(DB) as con:
-            cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
-                (data, now, get_operator_name())
-            )
-            turno_id = cur.lastrowid
+            turno_id = session.get("turno_id")
+            if turno_id:
+                exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone()
+            else:
+                exists = None
+
+            if not exists:
+                cur = con.execute(
+                    "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                    (data, now, get_operator_name()),
+                )
+                turno_id = cur.lastrowid
+                session["turno_id"] = turno_id
+            else:
+                con.execute(
+                    "UPDATE turnos SET data=?, operador=? WHERE id=?",
+                    (data, get_operator_name(), turno_id),
+                )
+
+            con.execute("DELETE FROM questionarios WHERE turno_id=?", (turno_id,))
+            pergunta_idx = 0
             for secao, perguntas in QUESTIONNAIRE.items():
-                for i, pergunta in enumerate(perguntas):
+                for pergunta in perguntas:
                     resposta = request.form.get(
-                        f"q_{i}_{secao}", "NÃO SE APLICA"
+                        f"question_{pergunta_idx}", "NÃO SE APLICA"
                     )
                     con.execute(
                         """INSERT INTO questionarios
                            (turno_id, secao, pergunta, resposta, criado_em)
                            VALUES (?,?,?,?,?)""",
-                        (turno_id, secao, pergunta, resposta, now)
+                        (turno_id, secao, pergunta, resposta, now),
                     )
-        session["turno_id"] = turno_id
+                    pergunta_idx += 1
         return redirect(url_for("triagem"))
+
     return render_template(
         "questionario.html",
         questionnaire=QUESTIONNAIRE,
@@ -204,8 +228,23 @@ def salvar_triagem():
     data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
     now = datetime.now().isoformat(timespec="seconds")
     with sqlite3.connect(DB) as con:
-        cur = con.execute("INSERT INTO turnos(data, criado_em) VALUES (?,?)", (data, now))
-        turno_id = cur.lastrowid
+        turno_id = session.get("turno_id")
+        exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+        if not exists:
+            cur = con.execute(
+                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                (data, now, get_operator_name()),
+            )
+            turno_id = cur.lastrowid
+            session["turno_id"] = turno_id
+        else:
+            con.execute(
+                "UPDATE turnos SET data=?, operador=? WHERE id=?",
+                (data, get_operator_name(), turno_id),
+            )
+
+        # Regravar a triagem do mesmo turno evita duplicar o turno criado pelo questionário.
+        con.execute("DELETE FROM triagens WHERE turno_id=?", (turno_id,))
         for malha, base in (("MRS", MRS_DRIVERS), ("VLI", VLI_DRIVERS)):
             for city, drivers in base.items():
                 for idx, driver in enumerate(drivers):
@@ -213,13 +252,22 @@ def salvar_triagem():
                     jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
                     status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
                     mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
-                    con.execute("""INSERT INTO triagens (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em) VALUES (?,?,?,?,?,?,?,?)""", (turno_id, city, driver, malha, jornada, status, mostrar, now))
+                    con.execute(
+                        """INSERT INTO triagens
+                           (turno_id,cidade,motorista,malha,jornada,status,mostrar,criado_em)
+                           VALUES (?,?,?,?,?,?,?,?)""",
+                        (turno_id, city, driver, malha, jornada, status, mostrar, now),
+                    )
     return redirect(url_for("fechamento", data=data, turno_id=turno_id))
 
 
 @app.route("/troca-de-turno")
 def troca_de_turno():
-    return render_template("troca_de_turno.html")
+    return render_template(
+        "questionario.html",
+        questionnaire=QUESTIONNAIRE,
+        options=QUESTION_OPTIONS,
+    )
 
 
 @app.route("/deslocados")
@@ -260,8 +308,21 @@ def fechamento():
     deslocados = [f"{d['motorista']} — {d['origem']} → {d['destino']}" for d in deslocados_rows]
     obs_row = conn.execute("SELECT texto FROM observacoes WHERE turno_id = ? ORDER BY id DESC LIMIT 1", (turno["id"],)).fetchone()
     observacoes = obs_row["texto"] if obs_row else ""
+    qrows = conn.execute(
+        "SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id = ? ORDER BY id",
+        (turno["id"],),
+    ).fetchall()
+    questionario_respostas = [dict(r) for r in qrows if r["resposta"] != "NÃO SE APLICA"]
     conn.close()
-    return render_template("fechamento.html", turno=turno, rows=rows, deslocados=deslocados, observacoes=observacoes, data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}")
+    return render_template(
+        "fechamento.html",
+        turno=turno,
+        rows=rows,
+        deslocados=deslocados,
+        observacoes=observacoes,
+        questionario_respostas=questionario_respostas,
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+    )
 
 
 if __name__ == "__main__":

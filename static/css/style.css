@@ -69,3 +69,6 @@
 .choice input:checked + span{border-color:rgba(74,167,255,.58);background:rgba(44,120,184,.18);color:var(--text);box-shadow:0 0 0 2px rgba(74,167,255,.06)}
 .questionnaire-actions{display:flex;justify-content:space-between;gap:12px;margin-top:4px}
 @media(max-width:680px){.question-section-head{align-items:flex-start;gap:10px}.choice-grid{display:grid;grid-template-columns:1fr 1fr}.questionnaire-actions{flex-direction:column}.questionnaire-actions .btn{width:100%}}
+
+.questionnaire-report .report-subsection{margin:13px 0 5px;font-size:10px;letter-spacing:.9px;color:#4b8fc4;text-transform:uppercase}
+.questionnaire-report .line strong{font-weight:800}

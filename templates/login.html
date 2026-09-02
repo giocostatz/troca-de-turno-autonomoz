@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Login · Troca de Turno</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autonomoz · Troca de Turno</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="login-page">
-<div class="login-watermark" aria-hidden="true"><img src="{{ url_for('static', filename='images/autonomoz_logo.png') }}" alt=""></div>
+<div class="login-watermark" aria-hidden="true">
+  <img src="{{ url_for('static', filename='images/autonomoz_logo.png') }}" alt="">
+</div>
 <section class="login-card">
   <div class="login-brand">
     <img class="login-logo" src="{{ url_for('static', filename='images/autonomoz_logo.png') }}" alt="Autonomoz">
@@ -14,8 +17,9 @@
   <div class="login-kicker">CONTROLE OPERACIONAL</div>
   <h1>TROCA DE TURNO</h1>
   <p>Selecione seu usuário e informe a senha de acesso.</p>
+
   <form method="post" autocomplete="off">
-    <label>OPERADOR
+    <label>USUÁRIO
       <select name="usuario" required autofocus>
         <option value="" selected disabled>SELECIONE SEU NOME</option>
         {% for operator in operators %}
@@ -23,10 +27,16 @@
         {% endfor %}
       </select>
     </label>
-    <label>SENHA<input name="senha" type="password" autocomplete="current-password" required></label>
+
+    <label>SENHA
+      <input name="senha" type="password" placeholder="Digite sua senha" autocomplete="current-password" required>
+    </label>
+
     {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+
     <button class="btn primary login-btn" type="submit">ENTRAR <span>→</span></button>
   </form>
+
   <small>Autonomoz · Desenvolvido por Gio</small>
 </section>
 </body>

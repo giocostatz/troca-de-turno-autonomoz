@@ -11,6 +11,7 @@
 <div class="line">{% if status=='DISPONÍVEL' %}<span class="dot">🟢</span>{% elif status in ['INDISPONÍVEL','JORNADA CHEIA'] %}<span class="dot">🔴</span>{% elif status=='NÃO RESPONDEU' %}<span class="dot">🟡</span>{% elif status=='BLOQUEADO' %}<span class="dot">⛔</span>{% elif status=='DESLOCADO' %}<span class="dot">🔵</span>{% else %}<span class="dot">⚪</span>{% endif %}<strong>{{ motorista }}</strong> — {{ status }}{% if jornada %} — JORNADA: {{ jornada }}{% endif %}</div>
 {% else %}<div class="empty">NENHUM REGISTRO MARCADO PARA O RELATÓRIO.</div>{% endfor %}{% if rows %}{% if ns.last_cidade != '' %}</div>{% endif %}{% if ns.last_malha != '' %}</div>{% endif %}{% endif %}
 {% if deslocados %}<div class="section"><h2>MOTORISTAS DESLOCADOS</h2>{% for d in deslocados %}<div class="line"><span class="dot">🔵</span>{{ d }}</div>{% endfor %}</div>{% endif %}
+{% if questionario_respostas %}<div class="section questionnaire-report"><h2>OCORRÊNCIAS E PENDÊNCIAS</h2>{% set nsq=namespace(secao='') %}{% for q in questionario_respostas %}{% if nsq.secao != q.secao %}<div class="report-subsection"><strong>{{ q.secao }}</strong></div>{% set nsq.secao=q.secao %}{% endif %}<div class="line"><span class="dot">•</span><strong>{{ q.pergunta }}:</strong> {{ q.resposta }}</div>{% endfor %}</div>{% endif %}
 {% if observacoes %}<div class="section"><h2>OBSERVAÇÕES</h2><div class="line note">{{ observacoes }}</div></div>{% endif %}
 </div></div></div></div>
 <div class="toast" id="toast">TURNO COPIADO!</div>

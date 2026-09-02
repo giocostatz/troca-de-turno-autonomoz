@@ -1,19 +1,26 @@
 {% extends "base.html" %}
-{% set title="Questionário" %}
+{% set title="Troca de Turno" %}
 {% block content %}
 <div class="questionnaire-wrap">
   <div class="top reveal">
     <div>
-      <div class="eyebrow">Troca de Turno · Registro</div>
-      <h1>Questionário do turno</h1>
-      <div class="subtitle">Marque a situação de cada item. As respostas serão usadas para montar automaticamente a troca de turno.</div>
+      <div class="eyebrow">Operação · E-mail</div>
+      <h1>Troca de Turno</h1>
+      <div class="subtitle">Preencha as informações da madrugada. Ao finalizar, o sistema transforma as respostas em um resumo pronto para conferência.</div>
     </div>
-    <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+    <a class="btn secondary" href="{{ url_for('dashboard') }}">← Início</a>
+  </div>
+
+  <div class="stepper reveal delay-1">
+    <div class="step active"><span>01</span><div><b>Preenchimento</b><small>Informações do turno</small></div></div>
+    <div class="step"><span>02</span><div><b>Revisão</b><small>Conferência do resumo</small></div></div>
+    <div class="step"><span>03</span><div><b>Envio</b><small>Copiar ou abrir Outlook</small></div></div>
   </div>
 
   <form method="post" class="questionnaire-form">
-    <input type="hidden" name="data" value="{{ request.args.get('data','') }}">
+    <input type="hidden" name="data" id="turnoData">
 
+    {% set ns = namespace(idx=0) %}
     {% for secao, perguntas in questionnaire.items() %}
     <section class="question-section reveal">
       <div class="question-section-head">
@@ -26,18 +33,18 @@
 
       <div class="question-list">
       {% for pergunta in perguntas %}
-        {% set qidx = loop.index0 %}
         <div class="question-card">
           <div class="question-text">{{ pergunta }}</div>
           <div class="choice-grid">
             {% for option in options %}
             <label class="choice">
-              <input type="radio" name="q_{{ qidx }}_{{ secao }}" value="{{ option }}" {% if option == "NÃO SE APLICA" %}checked{% endif %}>
+              <input type="radio" name="question_{{ ns.idx }}" value="{{ option }}" {% if option == "NÃO SE APLICA" %}checked{% endif %}>
               <span>{{ option }}</span>
             </label>
             {% endfor %}
           </div>
         </div>
+        {% set ns.idx = ns.idx + 1 %}
       {% endfor %}
       </div>
     </section>
@@ -49,4 +56,14 @@
     </div>
   </form>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const d=document.getElementById('turnoData');
+  const now=new Date();
+  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
+  d.value=local.toISOString().slice(0,10);
+});
+</script>
 {% endblock %}
