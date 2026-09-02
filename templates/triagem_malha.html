@@ -11,7 +11,7 @@
     <a class="btn secondary" href="{{ url_for('triagem') }}">← ESCOLHER MALHA</a>
   </div>
 
-  <form method="post" action="{{ url_for('triagem_salvar') }}" class="triage-form reveal delay-1">
+  <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1">
     <input type="hidden" name="malha" value="{{ malha }}">
     <input type="hidden" name="data" value="{{ data_default }}">
 
