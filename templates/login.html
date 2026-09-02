@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login · Troca de Turno</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+<div class="login-watermark"><img src="{{ url_for('static', filename='images/autonomoz_logo.jpeg') }}" alt=""></div>
+<section class="login-card">
+  <img class="login-logo" src="{{ url_for('static', filename='images/autonomoz_logo.jpeg') }}" alt="Autonomoz">
+  <div class="login-kicker">CONTROLE OPERACIONAL</div>
+  <h1>TROCA DE TURNO</h1>
+  <p>Acesse o protótipo online.</p>
+  <form method="post" autocomplete="off">
+    <label>USUÁRIO<input name="usuario" type="text" autocomplete="username" required autofocus></label>
+    <label>SENHA<input name="senha" type="password" autocomplete="current-password" required></label>
+    {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+    <button class="btn primary login-btn" type="submit">ENTRAR <span>→</span></button>
+  </form>
+  <small>Protótipo de teste · Desenvolvido por Gio</small>
+</section>
+</body>
+</html>

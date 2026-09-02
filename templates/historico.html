@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% set title="Histórico" %}{% block content %}
+<div class="top">
+  <div>
+    <div class="eyebrow">ARQUIVO OPERACIONAL</div>
+    <h1>HISTÓRICO DE DISPONIBILIDADE</h1>
+    <div class="subtitle">TURNOS DOCUMENTADOS EM PASTAS POR DATA.</div>
+  </div>
+  <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
+</div>
+
+<div class="history-grid">
+{% for pasta in pastas %}
+  <a class="history-folder" href="{{ url_for('historico_data', data=pasta.data) }}">
+    <div class="folder-icon">
+      <span></span>
+    </div>
+    <div class="folder-main">
+      <div class="folder-date">{{ pasta.data[8:10] }}/{{ pasta.data[5:7] }}/{{ pasta.data[0:4] }}</div>
+      <div class="folder-label">DISPONIBILIDADE DO TURNO</div>
+    </div>
+    <div class="folder-count">{{ pasta.quantidade }} TURNO{% if pasta.quantidade != 1 %}S{% endif %} ›</div>
+  </a>
+{% else %}
+  <div class="panel empty-history">
+    <div class="big-icon">▱</div>
+    <h2>NENHUM HISTÓRICO AINDA</h2>
+    <p class="subtitle">OS TURNOS SALVOS APARECERÃO AQUI ORGANIZADOS POR DATA.</p>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

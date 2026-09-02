@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% set title="Histórico" %}{% block content %}
+<div class="top">
+  <div>
+    <div class="eyebrow">ARQUIVO OPERACIONAL / PASTA</div>
+    <h1>DISPONIBILIDADE — {{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}</h1>
+    <div class="subtitle">TURNOS REGISTRADOS NESTA DATA.</div>
+  </div>
+  <a class="btn secondary" href="{{ url_for('historico') }}">← HISTÓRICO</a>
+</div>
+
+<div class="panel">
+  <div class="folder-detail-head">
+    <div class="folder-icon large"><span></span></div>
+    <div><h2>PASTA {{ data[8:10] }}.{{ data[5:7] }}.{{ data[0:4] }}</h2><div class="subtitle">{{ turnos|length }} REGISTRO(S) DOCUMENTADO(S)</div></div>
+  </div>
+</div>
+
+{% for x in turnos %}
+<div class="panel history-turn">
+  <div>
+    <div class="eyebrow">REGISTRO #{{ x.id }}</div>
+    <h2>DISPONIBILIDADE — {{ x.data[8:10] }}/{{ x.data[5:7] }}/{{ x.data[0:4] }}</h2>
+    <div class="history-meta">
+      <span>{{ x.total_triagem }} MOTORISTA(S) NO RELATÓRIO</span>
+      <span>{{ x.total_os }} OS</span>
+      <span>{{ x.total_deslocados }} DESLOCAMENTO(S)</span>
+    </div>
+  </div>
+  <a class="btn" href="{{ url_for('fechamento', turno_id=x.id) }}">ABRIR TURNO</a>
+</div>
+{% else %}
+<div class="panel"><div class="subtitle">NENHUM REGISTRO ENCONTRADO.</div></div>
+{% endfor %}
+{% endblock %}

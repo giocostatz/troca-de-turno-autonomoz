@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title or "Troca de Turno" }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <div class="brand-watermark" aria-hidden="true"><img src="{{ url_for('static', filename='images/autonomoz_logo.jpeg') }}"></div>
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='images/autonomoz_logo.jpeg') }}" alt="Autonomoz">
+      <div><strong>Troca de Turno</strong><span>Controle Operacional</span></div>
+    </a>
+    <div class="nav-title">OPERAÇÃO</div>
+    <nav class="nav">
+      <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon">⌂</span>Dashboard</a>
+      <a class="nav-link" href="{{ url_for('troca_de_turno') }}"><span class="nav-icon">✦</span>Troca de Turno</a>
+      <a class="nav-link" href="{{ url_for('sla') }}"><span class="nav-icon">◇</span>Controle de SLA</a>
+      <a class="nav-link" href="{{ url_for('triagem') }}"><span class="nav-icon">◉</span>Triagem</a>
+      <a class="nav-link" href="{{ url_for('deslocados') }}"><span class="nav-icon">↗</span>Deslocados</a>
+    </nav>
+    <a class="nav-outlook" href="https://outlook.office.com/mail/" target="_blank" rel="noopener" title="ABRIR OUTLOOK">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h11.5A2.5 2.5 0 0 1 17 8v8a2.5 2.5 0 0 1-2.5 2.5H3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.2 7.2 4.55 3.55L13.3 7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 8.3h3.3v10.2h-5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>OUTLOOK</span>
+    </a>
+    <div class="nav-title">RELATÓRIOS</div>
+    <nav class="nav">
+      <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">▣</span>Histórico</a>
+      <a class="nav-link" href="{{ url_for('fechamento') }}"><span class="nav-icon">▤</span>Fechamento</a>
+    </nav>
+    <div class="user"><b>{{ operator_name }}</b><small>Usuário do Windows</small><small>Desenvolvido por Gio · {{ current_year }}</small><a class="logout-link" href="{{ url_for('logout') }}">SAIR</a></div>
+  </aside>
+  <main class="main">
+    <div class="page-content">{% block content %}{% endblock %}</div>
+    <div class="footer"><span class="watermark">GIO</span><div>TROCA DE TURNO AUTOMÁTICA · AUTONOMOZ</div><small>DESENVOLVIDO POR GIO · {{ current_year }}</small></div>
+  </main>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('ready'));
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

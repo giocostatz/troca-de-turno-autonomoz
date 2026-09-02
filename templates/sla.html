@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% set title="Controle de SLA" %}{% block content %}
+<div class="top"><div><div class="eyebrow">Operação</div><h1>Controle de SLA</h1><div class="subtitle">A tela visual da V2 está pronta para receber as regras completas da calculadora.</div></div></div>
+<div class="panel"><h2>Nova análise</h2><div class="grid2">
+<div><label>Cliente</label><select><option>MRS</option><option>VLI</option><option>LORAM</option></select></div>
+<div><label>Tipo</label><select><option>Eventual</option><option>Agendada</option></select></div>
+<div><label>Número da OS</label><input placeholder="Ex.: 1413200"></div>
+<div><label>Cidade</label><input placeholder="Ex.: Itaguaí/RJ"></div>
+<div><label>Disparo automático</label><input placeholder="03:01:55"></div>
+<div><label>Agendamento</label><input placeholder="04:30:00"></div>
+<div><label>Aceite</label><input placeholder="03:09:18"></div>
+<div><label>Chegada nas proximidades</label><input placeholder="03:28:16"></div>
+</div><div class="actions"><button type="button">Calcular SLA</button><a class="btn secondary" href="{{ url_for('historico') }}">Ver histórico</a></div></div>
+<div class="panel"><h2>Resultado</h2><div class="card"><div class="label">Aguardando análise</div><div class="value">—</div><div class="hint">O motor de cálculo será conectado nesta etapa da V2.</div></div></div>
+{% endblock %}
