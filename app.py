@@ -37,12 +37,11 @@ MRS_DRIVERS = {
 RUMO_CITIES = {
     "MESA 1": {
         "PAULISTA": ["São José do Rio Preto/SP", "Santa Fé do Sul/SP"],
-        "CENTRAL": ["Gurupi/TO", "Porangatu/GO", "Uruaçu/GO", "Anápolis/GO", "Rio Verde/GO", "Pires do Rio/GO", "Indiara/GO", "São Simão/GO"],
-        "NORTE": ["Inocência/MS", "Chapadão do Sul/MS", "Alto Taquari/MT", "Alto Araguaia/MT", "Itiquira/MT", "Rondonópolis/MT"],
+        "CENTRAL": ["Gurupi/TO", "Porangatu/GO", "Uruaçu/GO", "Anápolis/GO", "Rio Verde/GO", "São Simão/GO"],
+        "NORTE": ["Inocência/MS", "Chapadão do Sul/MS", "Alto Araguaia/MT", "Itiquira/MT", "Rondonópolis/MT"],
     },
     "MESA 2": {
-        "PAULISTA": ["Campinas/SP", "Itu/SP", "Embu-Guaçu/SP", "Mairinque/SP", "Araraquara/SP"],
-        "MALHA SUL": ["Reserva/PR", "Cruz Alta/RS", "Paranaguá/PR", "Cascavel/PR", "Ponta Grossa/PR"],
+        "MALHA SUL": ["Reserva/PR", "Cruz Alta/RS", "Paranaguá/PR", "Ponta Grossa/PR", "Corupá/SC"],
     },
 }
 
@@ -162,6 +161,12 @@ RUMO_DRIVER_SEED = [
     ("Paranaguá/PR", "MALHA SUL", "Cintia Guimaraes Nunes", "", "", ""),
     ("Paranaguá/PR", "MALHA SUL", "Jose Ricardo Klingelfus", "", "", ""),
     ("Paranaguá/PR", "MALHA SUL", "Marcos Roberto Gomes", "", "", ""),
+    # Mesa 2 — Malha Sul — Corupá
+    ("Corupá/SC", "MALHA SUL", "Marcia Regina Gessner", "", "", ""),
+    ("Corupá/SC", "MALHA SUL", "Cristian Levy Romao Franca", "", "", ""),
+    ("Corupá/SC", "MALHA SUL", "Monica Stratmann Cieply", "", "", ""),
+    ("Corupá/SC", "MALHA SUL", "Jose Osnildo Henning", "", "", ""),
+    ("Corupá/SC", "MALHA SUL", "Antonio Carlos Cieply", "", "", ""),
     # Cadastro recebido, mas Cacequi não é cidade crítica da lista atual.
     ("Cacequi/RS", "MALHA SUL", "Cleomar Brum Pereira", "", "", ""),
     ("Cacequi/RS", "MALHA SUL", "Jandir Murari de Lima", "", "", ""),
