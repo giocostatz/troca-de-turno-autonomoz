@@ -90,6 +90,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS questionarios (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, secao TEXT NOT NULL, pergunta TEXT NOT NULL, resposta TEXT NOT NULL, criado_em TEXT NOT NULL);
         """)
 
 
@@ -161,6 +162,37 @@ def dashboard():
 def sla():
     return render_template("sla.html")
 
+
+
+@app.route("/questionario", methods=["GET", "POST"])
+def questionario():
+    if request.method == "POST":
+        data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
+        now = datetime.now().isoformat(timespec="seconds")
+        with sqlite3.connect(DB) as con:
+            cur = con.execute(
+                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                (data, now, get_operator_name())
+            )
+            turno_id = cur.lastrowid
+            for secao, perguntas in QUESTIONNAIRE.items():
+                for i, pergunta in enumerate(perguntas):
+                    resposta = request.form.get(
+                        f"q_{i}_{secao}", "NÃO SE APLICA"
+                    )
+                    con.execute(
+                        """INSERT INTO questionarios
+                           (turno_id, secao, pergunta, resposta, criado_em)
+                           VALUES (?,?,?,?,?)""",
+                        (turno_id, secao, pergunta, resposta, now)
+                    )
+        session["turno_id"] = turno_id
+        return redirect(url_for("triagem"))
+    return render_template(
+        "questionario.html",
+        questionnaire=QUESTIONNAIRE,
+        options=QUESTION_OPTIONS,
+    )
 
 @app.route("/triagem")
 def triagem():
