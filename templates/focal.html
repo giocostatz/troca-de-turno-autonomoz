@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% set title="Acompanhamento · Focal" %}
+{% block content %}
+<div class="report-shell focal-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">Liderança · Alisson</div>
+      <h1>ACOMPANHAMENTO</h1>
+      <div class="subtitle">Visão da madrugada para acompanhar quem enviou a troca de turno e quem concluiu a triagem.</div>
+    </div>
+    <form class="focal-date" method="get" action="{{ url_for('focal') }}">
+      <label for="data">DATA DO TURNO</label>
+      <div class="focal-date-row">
+        <input id="data" type="date" name="data" value="{{ selected_date }}">
+        <button class="secondary" type="submit">ATUALIZAR</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="focal-stats reveal delay-1">
+    <div class="focal-stat">
+      <span class="focal-stat-label">TROCAS ENVIADAS</span>
+      <strong>{{ enviadas }}</strong>
+      <small>de {{ monitorados|length }} operadores</small>
+    </div>
+    <div class="focal-stat">
+      <span class="focal-stat-label">PENDÊNCIAS</span>
+      <strong>{{ pendentes }}</strong>
+      <small>trocas ainda não enviadas</small>
+    </div>
+    <div class="focal-stat">
+      <span class="focal-stat-label">TRIAGENS CONCLUÍDAS</span>
+      <strong>{{ triagens_concluidas }}</strong>
+      <small>com MRS e VLI registradas</small>
+    </div>
+    <div class="focal-stat">
+      <span class="focal-stat-label">TRIAGENS PARCIAIS</span>
+      <strong>{{ triagens_parciais }}</strong>
+      <small>uma malha registrada</small>
+    </div>
+  </div>
+
+  <div class="card focal-card reveal delay-2">
+    <div class="report-toolbar">
+      <div>
+        <div class="toolbar-title">STATUS DOS OPERADORES</div>
+        <div class="focal-helper">Acompanhamento do turno de {{ selected_date[8:10] }}/{{ selected_date[5:7] }}/{{ selected_date[0:4] }}</div>
+      </div>
+    </div>
+
+    <div class="focal-table-wrap">
+      <table class="focal-table">
+        <thead>
+          <tr>
+            <th>OPERADOR</th>
+            <th>TROCA DE TURNO</th>
+            <th>MRS</th>
+            <th>VLI</th>
+            <th>TRIAGEM</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in monitorados %}
+          <tr>
+            <td class="focal-operator">
+              <strong>{{ item.nome }}</strong>
+              {% if item.nome == "Alisson" %}<span class="focal-badge">FOCAL</span>{% endif %}
+            </td>
+            <td>
+              {% if item.troca %}
+                <span class="focal-pill ok">● ENVIADA</span>
+              {% else %}
+                <span class="focal-pill pending">● PENDENTE</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.mrs %}<span class="focal-check">✓</span>{% else %}<span class="focal-dash">—</span>{% endif %}
+            </td>
+            <td>
+              {% if item.vli %}<span class="focal-check">✓</span>{% else %}<span class="focal-dash">—</span>{% endif %}
+            </td>
+            <td>
+              {% if item.triagem == "CONCLUÍDA" %}
+                <span class="focal-pill ok">● CONCLUÍDA</span>
+              {% elif item.triagem == "PARCIAL" %}
+                <span class="focal-pill partial">● PARCIAL</span>
+              {% else %}
+                <span class="focal-pill pending">● PENDENTE</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.troca and item.triagem == "CONCLUÍDA" %}
+                <span class="focal-status-ok">OK</span>
+              {% elif item.troca or item.triagem == "PARCIAL" %}
+                <span class="focal-status-attention">ATENÇÃO</span>
+              {% else %}
+                <span class="focal-status-pending">COBRAR</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="focal-note reveal delay-3">
+    <span class="focal-note-icon">!</span>
+    <div><strong>Área exclusiva do focal.</strong> Este painel acompanha os registros do sistema e não altera as trocas já enviadas pelos operadores.</div>
+  </div>
+</div>
+{% endblock %}

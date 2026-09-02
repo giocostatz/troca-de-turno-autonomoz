@@ -29,6 +29,16 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h11.5A2.5 2.5 0 0 1 17 8v8a2.5 2.5 0 0 1-2.5 2.5H3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.2 7.2 4.55 3.55L13.3 7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 8.3h3.3v10.2h-5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
       <span>OUTLOOK</span>
     </a>
+    {% if operator_name == "Alisson" %}
+    <div class="nav-title focal-nav-title">LIDERANÇA</div>
+    <nav class="nav">
+      <a class="nav-link focal-nav-link" href="{{ url_for('focal') }}">
+        <span class="nav-icon focal-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M6 18V9M12 18V5M18 18v-6"/><path d="M4 19h16"/></svg>
+        </span>ACOMPANHAMENTO
+      </a>
+    </nav>
+    {% endif %}
     <div class="nav-title">RELATÓRIOS</div>
     <nav class="nav">
       <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">▣</span>Histórico</a>

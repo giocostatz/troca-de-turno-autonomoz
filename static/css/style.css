@@ -161,3 +161,42 @@ button:focus,
 .btn:focus {
     text-decoration: none !important;
 }
+
+/* V2.13 — Área exclusiva do focal */
+.focal-nav-title{margin-top:22px}
+.focal-nav-link{border:1px solid rgba(74,163,255,.22)}
+.focal-nav-link:hover{border-color:rgba(74,163,255,.5)}
+.focal-nav-icon svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.focal-date{min-width:285px}
+.focal-date label{display:block;font-size:10px;letter-spacing:.08em;font-weight:800;margin-bottom:7px}
+.focal-date-row{display:flex;gap:8px;align-items:center}
+.focal-date input{height:42px;min-width:155px}
+.focal-date-row button{height:42px;white-space:nowrap}
+.focal-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.focal-stat{border:1px solid rgba(92,143,194,.18);background:rgba(13,31,52,.72);border-radius:14px;padding:18px 19px;min-height:108px}
+.focal-stat-label{display:block;font-size:9px;letter-spacing:.1em;font-weight:800;opacity:.72}
+.focal-stat strong{display:block;font-size:29px;line-height:1.1;margin:9px 0 4px}
+.focal-stat small{font-size:10px;opacity:.62}
+.focal-card{overflow:hidden}
+.focal-helper{font-size:10px;opacity:.55;margin-top:4px}
+.focal-table-wrap{overflow-x:auto}
+.focal-table{width:100%;border-collapse:collapse;min-width:760px}
+.focal-table th{font-size:9px;letter-spacing:.08em;text-align:left;opacity:.55;padding:14px 14px;border-bottom:1px solid rgba(92,143,194,.16)}
+.focal-table td{padding:16px 14px;border-bottom:1px solid rgba(92,143,194,.1);font-size:11px}
+.focal-table tbody tr:last-child td{border-bottom:0}
+.focal-operator strong{font-size:12px}
+.focal-badge{display:inline-block;margin-left:7px;padding:3px 6px;border:1px solid rgba(74,163,255,.28);border-radius:5px;font-size:7px;letter-spacing:.08em;color:#69b6ff}
+.focal-pill{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:800;letter-spacing:.04em}
+.focal-pill.ok{color:#72d6a1}
+.focal-pill.pending{color:#f0c36b}
+.focal-pill.partial{color:#70b9ff}
+.focal-check{font-size:15px;font-weight:900}
+.focal-dash{opacity:.35}
+.focal-status-ok,.focal-status-attention,.focal-status-pending{font-size:9px;font-weight:900;letter-spacing:.08em}
+.focal-status-ok{color:#72d6a1}
+.focal-status-attention{color:#70b9ff}
+.focal-status-pending{color:#f0c36b}
+.focal-note{display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 16px;border:1px solid rgba(92,143,194,.13);border-radius:12px;background:rgba(9,24,41,.55);font-size:10px;opacity:.72}
+.focal-note-icon{width:22px;height:22px;border-radius:50%;border:1px solid rgba(112,185,255,.35);display:grid;place-items:center;font-weight:900;color:#70b9ff}
+@media (max-width:900px){.focal-stats{grid-template-columns:repeat(2,1fr)}.top{gap:20px;flex-direction:column;align-items:flex-start}.focal-date{width:100%}}
+@media (max-width:560px){.focal-stats{grid-template-columns:1fr}.focal-date-row{flex-wrap:wrap}}

@@ -82,7 +82,7 @@ def get_operator_name():
 def init_db():
     with sqlite3.connect(DB) as con:
         con.executescript("""
-        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL, operador TEXT, troca_enviada INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS triagens (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, cidade TEXT, motorista TEXT, malha TEXT DEFAULT 'MRS', jornada TEXT, status TEXT, mostrar INTEGER DEFAULT 1, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
@@ -102,6 +102,8 @@ def migrate_db():
         turn_cols = [r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()]
         if "operador" not in turn_cols:
             con.execute("ALTER TABLE turnos ADD COLUMN operador TEXT")
+        if "troca_enviada" not in turn_cols:
+            con.execute("ALTER TABLE turnos ADD COLUMN troca_enviada INTEGER DEFAULT 0")
         q_cols = [r[1] for r in con.execute("PRAGMA table_info(questionarios)").fetchall()]
         if "criado_em" not in q_cols:
             con.execute("ALTER TABLE questionarios ADD COLUMN criado_em TEXT")
@@ -167,6 +169,71 @@ def sla():
     return render_template("sla.html")
 
 
+@app.route("/focal")
+def focal():
+    # Área exclusiva do focal/líder.
+    if get_operator_name() != "Alisson":
+        return redirect(url_for("dashboard"))
+
+    selected_date = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    conn = get_db()
+
+    rows = conn.execute(
+        """
+        SELECT t.id, t.data, t.operador, t.criado_em, t.troca_enviada,
+               COALESCE(SUM(CASE WHEN tr.malha='MRS' THEN 1 ELSE 0 END), 0) AS mrs_rows,
+               COALESCE(SUM(CASE WHEN tr.malha='VLI' THEN 1 ELSE 0 END), 0) AS vli_rows
+        FROM turnos t
+        LEFT JOIN triagens tr ON tr.turno_id = t.id
+        WHERE t.data = ?
+        GROUP BY t.id
+        ORDER BY t.id DESC
+        """,
+        (selected_date,),
+    ).fetchall()
+
+    by_operator = {}
+    for row in rows:
+        operator = row["operador"] or "Operador"
+        # Mantém o registro mais recente do operador naquele dia.
+        if operator not in by_operator:
+            by_operator[operator] = row
+
+    monitorados = []
+    for operator in OPERATORS:
+        row = by_operator.get(operator)
+        troca = bool(row and row["troca_enviada"])
+        mrs = bool(row and row["mrs_rows"] > 0)
+        vli = bool(row and row["vli_rows"] > 0)
+        triagem_status = "CONCLUÍDA" if (mrs and vli) else ("PARCIAL" if (mrs or vli) else "PENDENTE")
+        monitorados.append({
+            "nome": operator,
+            "turno_id": row["id"] if row else None,
+            "troca": troca,
+            "mrs": mrs,
+            "vli": vli,
+            "triagem": triagem_status,
+            "criado_em": row["criado_em"] if row else None,
+        })
+
+    conn.close()
+
+    enviadas = sum(1 for r in monitorados if r["troca"])
+    pendentes = len(monitorados) - enviadas
+    triagens_concluidas = sum(1 for r in monitorados if r["triagem"] == "CONCLUÍDA")
+    triagens_parciais = sum(1 for r in monitorados if r["triagem"] == "PARCIAL")
+
+    return render_template(
+        "focal.html",
+        monitorados=monitorados,
+        selected_date=selected_date,
+        enviadas=enviadas,
+        pendentes=pendentes,
+        triagens_concluidas=triagens_concluidas,
+        triagens_parciais=triagens_parciais,
+    )
+
+
 
 @app.route("/troca-de-turno", methods=["GET", "POST"])
 def troca_de_turno():
@@ -175,7 +242,7 @@ def troca_de_turno():
         now = datetime.now().isoformat(timespec="seconds")
         with sqlite3.connect(DB) as con:
             cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                "INSERT INTO turnos(data, criado_em, operador, troca_enviada) VALUES (?,?,?,1)",
                 (data, now, get_operator_name()),
             )
             turno_id = cur.lastrowid
@@ -251,7 +318,7 @@ def salvar_triagem():
         exists = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
         if not exists:
             cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador) VALUES (?,?,?)",
+                "INSERT INTO turnos(data, criado_em, operador, troca_enviada) VALUES (?,?,?,0)",
                 (data, now, get_operator_name()),
             )
             turno_id = cur.lastrowid
