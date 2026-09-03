@@ -181,9 +181,56 @@ document.addEventListener('DOMContentLoaded',()=>{
       });
     });
   }
+  function showSessionNotice(message, group){
+    document.querySelectorAll('.session-notice').forEach(n=>n.remove());
+    const notice=document.createElement('div');
+    notice.className='session-notice';
+    notice.setAttribute('role','alert');
+    notice.textContent=message;
+    (group || document.querySelector('.turno-builder'))?.prepend(notice);
+    setTimeout(()=>notice.classList.add('visible'),20);
+    setTimeout(()=>{ notice.classList.remove('visible'); setTimeout(()=>notice.remove(),220); },2600);
+  }
+  function validateGroup(group){
+    const chosen=[...group.querySelectorAll('[data-card]')].filter(selected);
+    if(!chosen.length){
+      showSessionNotice('Selecione pelo menos um item nesta sessão antes de continuar.', group);
+      scrollToElement(group);
+      return false;
+    }
+    const displacement=chosen.find(c=>c.dataset.type==='deslocamento');
+    if(displacement){
+      const fields=[...displacement.querySelectorAll('.displacement-form input')];
+      const missing=fields.some(f=>!f.value.trim());
+      if(missing){
+        showSessionNotice('Complete os dados do deslocamento antes de concluir a sessão.', group);
+        scrollToElement(displacement);
+        return false;
+      }
+    }
+    return true;
+  }
+  function allGroupsCompleted(){ return groups.every(g=>g.classList.contains('completed')); }
+  function guardFutureGroup(group,index){
+    if(index===0 || groups[index-1].classList.contains('completed')) return true;
+    const previous=groups[index-1];
+    showSessionNotice('Finalize a sessão anterior antes de continuar.', previous);
+    scrollToElement(previous);
+    return false;
+  }
+  groups.forEach((group,index)=>{
+    group.addEventListener('click',e=>{
+      if(group.classList.contains('completed') || index===0 || groups[index-1].classList.contains('completed')) return;
+      if(!e.target.closest('input, textarea, select, button, label')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      guardFutureGroup(group,index);
+    }, true);
+  });
   document.querySelectorAll('[data-complete-group]').forEach((btn,i)=>btn.addEventListener('click',()=>{
     const group=groups[i];
     if(group.classList.contains('completed')) return;
+    if(!validateGroup(group)) return;
     lockGroup(group,true);
     const next=groups[i+1];
     if(next){ setTimeout(()=>scrollToElement(next),160); }
@@ -200,7 +247,16 @@ document.addEventListener('DOMContentLoaded',()=>{
     const group=e.target.closest('.turno-group.completed');
     if(group && !e.target.closest('[data-edit-group]')) e.preventDefault();
   }, true);
-  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2,'forward')});document.getElementById('backFill').addEventListener('click',()=>show(1,'back'));document.getElementById('goSend').addEventListener('click',()=>show(3,'forward'));document.getElementById('backReview').addEventListener('click',()=>show(2,'back'));updateSessionButtons();sync();
+  document.getElementById('goReview').addEventListener('click',()=>{
+    if(!allGroupsCompleted()){
+      const pending=groups.find(g=>!g.classList.contains('completed'));
+      showSessionNotice('Conclua todas as sessões antes de revisar a troca.', pending);
+      if(pending) scrollToElement(pending);
+      return;
+    }
+    buildReview();show(2,'forward');
+  });
+  document.getElementById('backFill').addEventListener('click',()=>show(1,'back'));document.getElementById('goSend').addEventListener('click',()=>show(3,'forward'));document.getElementById('backReview').addEventListener('click',()=>show(2,'back'));updateSessionButtons();sync();
 });
 </script>
 {% endblock %}
