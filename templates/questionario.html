@@ -37,7 +37,7 @@
           <span class="group-count" data-group-count="{{ loop.index0 }}">0 selecionados</span>
         </div>
         <div class="turno-card-grid">
-          {% for titulo, descricao in group.items %}
+          {% for titulo, descricao in group["items"] %}
             <article class="turno-card" data-card>
               <input class="card-toggle" type="checkbox" name="card_{{ ns.idx }}" value="1" id="card_{{ ns.idx }}">
               <label class="turno-card-main" for="card_{{ ns.idx }}">
