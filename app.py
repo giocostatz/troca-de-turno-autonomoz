@@ -192,28 +192,72 @@ OPERATOR_NAMES = {
     "Dionísio": "assinatura_dionisio.png",
 }
 
-QUESTIONNAIRE = {
-    "OCORRÊNCIAS": [
-        "Acidentes",
-        "E-mail de conduta de motoristas realizados",
-        "Problemas relatados pelos clientes tomadores",
-        "Chamados de Bug abertos",
-        "Locais onde houve dificuldades de alinhamento",
-    ],
-    "MAPEAMENTO DE REGIÕES CRÍTICAS": [
-        "Motoristas e situação",
-        "Manter acompanhamento",
-        "Motoristas com viagens que podem comprometer o ciclo",
-        "Engrenos que estão em andamento",
-    ],
-    "PENDÊNCIAS": [
-        "Planos Suportes que estão em andamento e precisam ser fechados",
-        "Conversas no Octa que não finalizou o atendimento por algum motivo",
-        "Acompanhar um agendamento - Necessidade de algum deslocamento",
-    ],
-}
+TURN_CARDS = [
+    {
+        "section": "ATENÇÃO IMEDIATA",
+        "items": [
+            ("Demanda em aberto", "Há uma demanda ativa que precisa ser assumida pelo próximo turno."),
+            ("Região com baixa cobertura", "A disponibilidade da região está reduzida ou sem cobertura suficiente."),
+            ("SLA em risco", "Existe uma solicitação que exige atenção para evitar impacto no SLA."),
+            ("Cliente / CCO acionado", "Houve acionamento e o retorno ou continuidade precisa ser considerado."),
+        ],
+    },
+    {
+        "section": "ACOMPANHAMENTOS",
+        "items": [
+            ("Região para acompanhar", "A operação está funcionando, mas a região precisa continuar sendo observada."),
+            ("Motorista com jornada limitada", "A jornada restante pode limitar novos atendimentos."),
+            ("Viagem com possível impacto no ciclo", "Uma viagem em andamento pode comprometer a disponibilidade."),
+            ("Aguardando retorno", "Há uma tratativa iniciada que ainda depende de retorno."),
+        ],
+    },
+    {
+        "section": "DESLOCAMENTOS",
+        "items": [
+            ("Motorista deslocado", "Um motorista foi direcionado para apoiar outra região."),
+            ("Apoio solicitado / realizado", "Foi necessário solicitar ou executar apoio entre regiões."),
+        ],
+    },
+    {
+        "section": "DEMANDAS / AGENDAMENTOS",
+        "items": [
+            ("Agendamento próximo", "Existe um agendamento que merece atenção no próximo turno."),
+            ("Demanda prevista", "Há previsão de demanda que pode alterar a cobertura da região."),
+            ("OS pendente de atendimento", "Existe uma OS que ainda precisa de continuidade."),
+        ],
+    },
+    {
+        "section": "RISCOS / ALERTAS",
+        "items": [
+            ("Dificuldade de alinhamento", "Houve dificuldade para conseguir motorista para a demanda."),
+            ("Acesso / local com restrição", "Existe alguma condição de acesso ou local que exige atenção."),
+            ("Bug / instabilidade de sistema", "Foi identificado problema técnico ou instabilidade que afetou a operação."),
+            ("Conduta de motorista", "Houve situação de conduta que precisa permanecer registrada."),
+        ],
+    },
+    {
+        "section": "RESOLVIDO / ENCAMINHADO",
+        "items": [
+            ("Ocorrência tratada", "Uma ocorrência foi resolvida durante o turno."),
+            ("Pendência encaminhada", "A pendência foi direcionada para continuidade."),
+            ("Tratativa com cliente concluída", "O contato com o cliente / CCO foi finalizado ou alinhado."),
+        ],
+    },
+    {
+        "section": "OUTROS",
+        "items": [
+            ("Outro ponto operacional", "Registre qualquer informação relevante que não se encaixe nos cards anteriores."),
+        ],
+    },
+]
 
-QUESTION_OPTIONS = ["NÃO SE APLICA", "SIM", "NÃO", "EM ANDAMENTO"]
+# Mantido para compatibilidade com versões antigas do banco/rotas.
+QUESTIONNAIRE = {
+    "OCORRÊNCIAS": [],
+    "MAPEAMENTO DE REGIÕES CRÍTICAS": [],
+    "PENDÊNCIAS": [],
+}
+QUESTION_OPTIONS = ["SIM", "NÃO"]
 
 
 def get_operator_name():
@@ -543,28 +587,26 @@ def troca_de_turno():
             turno_id = cur.lastrowid
             session["turno_id"] = turno_id
 
-            pergunta_idx = 0
-            for secao, perguntas in QUESTIONNAIRE.items():
-                for pergunta in perguntas:
-                    resposta = request.form.get(
-                        f"question_{pergunta_idx}", "NÃO"
-                    )
-                    detalhe = (request.form.get(f"detail_{pergunta_idx}") or "").strip()
-                    if resposta == "SIM" and detalhe:
-                        resposta = f"SIM — {detalhe}"
-                    con.execute(
-                        """INSERT INTO questionarios
-                           (turno_id, secao, pergunta, resposta, criado_em)
-                           VALUES (?,?,?,?,?)""",
-                        (turno_id, secao, pergunta, resposta, now),
-                    )
-                    pergunta_idx += 1
+            idx = 0
+            for group in TURN_CARDS:
+                for titulo, _descricao in group["items"]:
+                    marcado = request.form.get(f"card_{idx}") == "1"
+                    detalhe = (request.form.get(f"detail_{idx}") or "").strip()
+                    if marcado:
+                        resposta = detalhe if detalhe else "Selecionado para acompanhamento."
+                        con.execute(
+                            """INSERT INTO questionarios
+                               (turno_id, secao, pergunta, resposta, criado_em)
+                               VALUES (?,?,?,?,?)""",
+                            (turno_id, group["section"], titulo, resposta, now),
+                        )
+                    idx += 1
         return redirect(url_for("troca_revisao", turno_id=turno_id))
 
     return render_template(
         "questionario.html",
-        questionnaire=QUESTIONNAIRE,
-        options=QUESTION_OPTIONS,
+        turn_cards=TURN_CARDS,
+        operator_name=get_operator_name(),
     )
 
 # Compatibilidade: links antigos que apontem para /questionario continuam abrindo a troca.

@@ -1,3 +1,7 @@
+Troca de Turno Automática — V2.24
+
+Nova área de TROCA DE TURNO reformulada como passagem operacional por cards interativos.
+
 TROCA DE TURNO AUTOMÁTICA — V2.17 RUMO
 
 Atualização: inclusão da estrutura operacional da Rumo.

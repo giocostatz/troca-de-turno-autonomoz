@@ -1,99 +1,88 @@
 {% extends "base.html" %}
 {% set title="Troca de Turno" %}
 {% block content %}
-<div class="questionnaire-wrap">
+<div class="turno-builder">
   <div class="top reveal">
     <div>
-      <div class="eyebrow">Operação · E-mail</div>
+      <div class="eyebrow">OPERAÇÃO · PASSAGEM</div>
       <h1>TROCA DE TURNO</h1>
-      <div class="subtitle">Registre como foi a madrugada. Revise o conteúdo e só no envio o sistema salvará e formulará a troca.</div>
+      <div class="subtitle">Monte uma passagem objetiva. Marque somente o que o próximo turno realmente precisa saber.</div>
     </div>
-    <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
+    <div class="turno-head-actions">
+      <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+      <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
+    </div>
   </div>
 
-  <div class="stepper reveal delay-1" id="turnStepper">
-    <button type="button" class="step active" data-step="1">
-      <span>01</span><div><b>PREENCHIMENTO</b><small>Informações do turno</small></div>
-    </button>
-    <button type="button" class="step" data-step="2">
-      <span>02</span><div><b>REVISÃO</b><small>Conferência do texto</small></div>
-    </button>
-    <button type="button" class="step" data-step="3">
-      <span>03</span><div><b>ENVIO</b><small>Salvar e formular</small></div>
-    </button>
+  <div class="turno-guide reveal delay-1">
+    <div class="guide-icon">⌁</div>
+    <div>
+      <strong>COMO FUNCIONA</strong>
+      <span>Selecione um card quando houver algo relevante. Ao marcar, a caixa de observação aparece para você registrar o contexto necessário.</span>
+    </div>
+    <div class="selected-counter"><b id="selectedCount">0</b><span>ITENS MARCADOS</span></div>
   </div>
 
-  <form method="post" class="questionnaire-form" id="turnForm">
+  <form method="post" class="turno-form" id="turnForm">
     <input type="hidden" name="data" id="turnoData">
-
     <div class="turn-step-panel active" id="step1">
-      {% set ns = namespace(idx=0) %}
-      {% for secao, perguntas in questionnaire.items() %}
-      <section class="question-section reveal">
-        <div class="question-section-head">
-          <div><div class="panel-kicker">ETAPA {{ loop.index }}</div><h2>{{ secao }}</h2></div>
-          <span class="question-count">{{ perguntas|length }} itens</span>
-        </div>
-        <div class="question-list">
-        {% for pergunta in perguntas %}
-          <div class="question-card">
-            <div class="question-text">{{ pergunta }}</div>
-            {% if secao == "MAPEAMENTO DE REGIÕES CRÍTICAS" %}
-            <textarea
-              name="question_{{ ns.idx }}"
-              class="mapping-editable"
-              rows="3"
-              placeholder="DIGITE A INFORMAÇÃO AQUI..."></textarea>
-            {% elif "DIFICULDADES DE ALINHAMENTO" in pergunta %}
-            <textarea
-              name="question_{{ ns.idx }}"
-              class="mapping-editable"
-              rows="3"
-              placeholder="DESCREVA O LOCAL E A DIFICULDADE ENCONTRADA..."></textarea>
-            {% else %}
-            <div class="choice-grid">
-              <label class="choice">
-                <input type="radio" name="question_{{ ns.idx }}" value="SIM">
-                <span>SIM</span>
-              </label>
-              <label class="choice">
-                <input type="radio" name="question_{{ ns.idx }}" value="NÃO" checked>
-                <span>NÃO</span>
-              </label>
-            </div>
-            <textarea
-              name="detail_{{ ns.idx }}"
-              class="conditional-detail"
-              rows="3"
-              placeholder="DESCREVA A OCORRÊNCIA..."
-              style="display:none;"></textarea>
-            {% endif %}
+    {% set ns = namespace(idx=0) %}
+    {% for group in turn_cards %}
+      <section class="turno-group reveal" style="animation-delay: {{ 0.10 + loop.index0 * 0.045 }}s">
+        <div class="turno-group-head">
+          <div>
+            <span class="group-kicker">{{ "%02d"|format(loop.index) }}</span>
+            <h2>{{ group.section }}</h2>
           </div>
-          {% set ns.idx = ns.idx + 1 %}
-        {% endfor %}
+          <span class="group-count" data-group-count="{{ loop.index0 }}">0 selecionados</span>
+        </div>
+        <div class="turno-card-grid">
+          {% for titulo, descricao in group.items %}
+            <article class="turno-card" data-card>
+              <input class="card-toggle" type="checkbox" name="card_{{ ns.idx }}" value="1" id="card_{{ ns.idx }}">
+              <label class="turno-card-main" for="card_{{ ns.idx }}">
+                <span class="card-check" aria-hidden="true">✓</span>
+                <span class="card-copy">
+                  <strong>{{ titulo }}</strong>
+                  <small>{{ descricao }}</small>
+                </span>
+                <span class="card-arrow">＋</span>
+              </label>
+              <div class="card-observation">
+                <label for="detail_{{ ns.idx }}">OBSERVAÇÃO</label>
+                <textarea name="detail_{{ ns.idx }}" id="detail_{{ ns.idx }}" rows="3" placeholder="REGISTRE O CONTEXTO, LOCAL, MOTORISTA, OS, HORÁRIO OU A AÇÃO TOMADA..."></textarea>
+                <span class="observation-hint">Opcional quando o próprio título já for suficiente.</span>
+              </div>
+            </article>
+            {% set ns.idx = ns.idx + 1 %}
+          {% endfor %}
         </div>
       </section>
-      {% endfor %}
+    {% endfor %}
+
+    <div class="turno-bottom reveal">
+      <div class="turno-bottom-note">
+        <span>✓</span>
+        <div><strong>MENOS TEXTO. MAIS CONTEXTO.</strong><small>A troca final será formada somente com os cards marcados e suas observações.</small></div>
+      </div>
       <div class="questionnaire-actions">
         <a class="btn secondary" href="{{ url_for('dashboard') }}">← CANCELAR</a>
         <button class="btn primary" type="button" id="goReview">REVISAR TROCA →</button>
       </div>
     </div>
 
+    </div>
+
     <div class="turn-step-panel" id="step2">
       <div class="panel review-builder">
         <div class="review-builder-head">
-          <div>
-            <div class="panel-kicker">ETAPA 02</div>
-            <h2>REVISÃO DA TROCA</h2>
-            <p class="subtitle">Confira o que será transformado no e-mail. Nada será salvo nesta etapa.</p>
-          </div>
+          <div><div class="panel-kicker">ETAPA 02</div><h2>REVISÃO DA TROCA</h2><p class="subtitle">Confira exatamente os pontos que serão enviados.</p></div>
           <span class="review-draft">RASCUNHO</span>
         </div>
         <div id="reviewDraft" class="review-draft-body"></div>
       </div>
       <div class="questionnaire-actions">
-        <button class="btn secondary" type="button" id="backFill">← VOLTAR AO PREENCHIMENTO</button>
+        <button class="btn secondary" type="button" id="backFill">← VOLTAR</button>
         <button class="btn primary" type="button" id="goSend">IR PARA ENVIO →</button>
       </div>
     </div>
@@ -103,10 +92,11 @@
         <div class="send-icon">✓</div>
         <div class="panel-kicker">ETAPA 03</div>
         <h2>ENVIO DA TROCA</h2>
-        <p class="subtitle">Tudo conferido. Ao confirmar, o sistema salvará o turno e abrirá a troca formulada, pronta para copiar e enviar pelo Outlook.</p>
+        <p class="subtitle">Ao confirmar, o turno será salvo e a passagem será formulada no formato pronto para copiar.</p>
         <div class="send-summary">
           <div><span>OPERADOR</span><strong>{{ operator_name }}</strong></div>
-          <div><span>DATA DO TURNO</span><strong id="sendDate">—</strong></div>
+          <div><span>DATA</span><strong id="sendDate">—</strong></div>
+          <div><span>ITENS</span><strong id="sendCount">0</strong></div>
           <div><span>STATUS</span><strong>PRONTO PARA FORMULAR</strong></div>
         </div>
       </div>
@@ -122,116 +112,56 @@
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
   const form=document.getElementById('turnForm');
-  const d=document.getElementById('turnoData');
-  const now=new Date();
-  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
-  d.value=local.toISOString().slice(0,10);
-
+  const dateInput=document.getElementById('turnoData');
+  const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000);
+  dateInput.value=local.toISOString().slice(0,10);
+  const cards=[...document.querySelectorAll('[data-card]')];
+  const groups=[...document.querySelectorAll('.turno-group')];
   const panels={1:document.getElementById('step1'),2:document.getElementById('step2'),3:document.getElementById('step3')};
-  const steps=[...document.querySelectorAll('#turnStepper .step')];
+  let current=1;
 
-  // Em perguntas de ocorrência/pendência: SIM abre campo para detalhamento.
-  document.querySelectorAll('.question-card').forEach(card=>{
-    const yes=card.querySelector('input[type="radio"][value="SIM"]');
-    const no=card.querySelector('input[type="radio"][value="NÃO"]');
-    const detail=card.querySelector('.conditional-detail');
-    if(!yes || !no || !detail) return;
-
-    function syncDetail(){
-      const open=yes.checked;
-      detail.style.display=open ? 'block' : 'none';
-      detail.required=false;
-      if(!open) detail.value='';
-    }
-    yes.addEventListener('change',syncDetail);
-    no.addEventListener('change',syncDetail);
-    syncDetail();
-  });
-
-  function formatDate(v){
-    if(!v) return '—';
-    const [y,m,day]=v.split('-');
-    return `${day}/${m}/${y}`;
+  function selected(){return cards.filter(c=>c.querySelector('.card-toggle').checked)}
+  function formatDate(v){if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`}
+  function sync(){
+    cards.forEach(card=>{
+      const input=card.querySelector('.card-toggle');
+      const box=card.querySelector('.card-observation');
+      card.classList.toggle('selected',input.checked);
+      box.classList.toggle('open',input.checked);
+      if(!input.checked) card.querySelector('textarea').value='';
+    });
+    const total=selected().length;
+    document.getElementById('selectedCount').textContent=total;
+    groups.forEach((g,i)=>{const n=g.querySelectorAll('.card-toggle:checked').length;const el=g.querySelector('[data-group-count]');el.textContent=`${n} selecionado${n===1?'':'s'}`;});
+    document.getElementById('sendCount').textContent=total;
   }
-  document.getElementById('sendDate').textContent=formatDate(d.value);
+  cards.forEach(card=>card.querySelector('.card-toggle').addEventListener('change',sync));
 
   function buildReview(){
-    const draft=document.getElementById('reviewDraft');
-    draft.innerHTML='';
-    const sections=[...document.querySelectorAll('#step1 .question-section')];
-
-    sections.forEach(section=>{
-      const title=section.querySelector('h2').textContent.trim();
-      const items=[...section.querySelectorAll('.question-card')].map(card=>{
-        const pergunta=card.querySelector('.question-text').textContent.trim();
-        const checked=card.querySelector('input[type="radio"]:checked');
-        const editable=card.querySelector('textarea.mapping-editable');
-        const detail=card.querySelector('textarea.conditional-detail');
-        let resposta=editable ? editable.value.trim() : (checked ? checked.value : 'NÃO');
-        if(checked && checked.value==='SIM' && detail && detail.value.trim()){
-          resposta='SIM — '+detail.value.trim();
-        }
-        return {pergunta,resposta};
-      }).filter(x=>x.resposta && x.resposta!=='NÃO SE APLICA');
-
-      const box=document.createElement('div');
-      box.className='review-section';
-      const h=document.createElement('h3');
-      h.textContent=title;
-      box.appendChild(h);
-
-      if(!items.length){
-        const empty=document.createElement('div');
-        empty.className='review-empty';
-        empty.textContent='Nenhum ponto relevante registrado nesta seção.';
-        box.appendChild(empty);
-      }else{
-        const ul=document.createElement('ul');
-        items.forEach(item=>{
-          const li=document.createElement('li');
-          li.innerHTML='<strong>'+item.pergunta+':</strong> '+item.resposta.toLowerCase();
-          ul.appendChild(li);
-        });
-        box.appendChild(ul);
-      }
-      draft.appendChild(box);
+    const draft=document.getElementById('reviewDraft'); draft.innerHTML='';
+    groups.forEach(group=>{
+      const chosen=[...group.querySelectorAll('[data-card]')].filter(c=>c.querySelector('.card-toggle').checked);
+      if(!chosen.length)return;
+      const box=document.createElement('div'); box.className='review-section';
+      const h=document.createElement('h3'); h.textContent=group.querySelector('h2').textContent.trim(); box.appendChild(h);
+      const ul=document.createElement('ul');
+      chosen.forEach(card=>{
+        const title=card.querySelector('.card-copy strong').textContent.trim();
+        const note=card.querySelector('textarea').value.trim();
+        const li=document.createElement('li');
+        li.innerHTML='<strong>'+title+':</strong> '+(note||'ponto selecionado para acompanhamento.');
+        ul.appendChild(li);
+      });
+      box.appendChild(ul); draft.appendChild(box);
     });
+    if(!draft.children.length){const empty=document.createElement('div');empty.className='review-empty';empty.textContent='Nenhum ponto marcado. A troca será registrada como turno sem pontos adicionais.';draft.appendChild(empty)}
   }
-
-  function showStep(n){
-    Object.values(panels).forEach(p=>p.classList.remove('active'));
-    panels[n].classList.add('active');
-    steps.forEach(s=>{
-      const sn=Number(s.dataset.step);
-      s.classList.toggle('active',sn===n);
-      s.classList.toggle('done',sn<n);
-    });
-    window.scrollTo({top:0,behavior:'smooth'});
-  }
-
-  document.getElementById('goReview').addEventListener('click',()=>{
-    buildReview();
-    showStep(2);
-  });
-  document.getElementById('backFill').addEventListener('click',()=>showStep(1));
-  document.getElementById('goSend').addEventListener('click',()=>{
-    document.getElementById('sendDate').textContent=formatDate(d.value);
-    showStep(3);
-  });
-  document.getElementById('backReview').addEventListener('click',()=>{
-    buildReview();
-    showStep(2);
-  });
-
-  steps[0].addEventListener('click',()=>showStep(1));
-  steps[1].addEventListener('click',()=>{
-    buildReview();
-    showStep(2);
-  });
-  steps[2].addEventListener('click',()=>{
-    document.getElementById('sendDate').textContent=formatDate(d.value);
-    showStep(3);
-  });
+  function show(n){current=n;Object.values(panels).forEach(p=>p.classList.remove('active'));panels[n].classList.add('active');if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}window.scrollTo({top:0,behavior:'smooth'})}
+  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2)});
+  document.getElementById('backFill').addEventListener('click',()=>show(1));
+  document.getElementById('goSend').addEventListener('click',()=>show(3));
+  document.getElementById('backReview').addEventListener('click',()=>show(2));
+  sync();
 });
 </script>
 {% endblock %}

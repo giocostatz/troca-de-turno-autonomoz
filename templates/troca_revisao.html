@@ -6,14 +6,14 @@
     <div>
       <div class="eyebrow">Troca de Turno Automática</div>
       <h1>REVISÃO DA TROCA</h1>
-      <div class="subtitle">Texto formulado a partir das respostas do questionário.</div>
+      <div class="subtitle">Passagem operacional formulada a partir dos pontos selecionados.</div>
     </div>
     <div class="date">{{ data_display }}</div>
   </div>
 
   <div class="card report-card reveal delay-1">
     <div class="report-toolbar">
-      <div class="toolbar-title">E-MAIL PRONTO PARA ENVIO</div>
+      <div class="toolbar-title">PASSAGEM PRONTA PARA ENVIO</div>
       <div class="actions">
         <button type="button" class="primary" onclick="copiarEmail()">📋 COPIAR E-MAIL</button>
         <button type="button" onclick="window.open('https://outlook.office.com/mail/','_blank','noopener')">✉ OUTLOOK</button>
@@ -24,7 +24,7 @@
     <div class="email-preview" id="emailPreview">
       <div class="email-subject">Assunto: Troca de turno — {{ data_display }}</div>
       <p>Bom dia, equipe!</p>
-      <p>Segue a troca de turno referente à madrugada de <strong>{{ data_display }}</strong>.</p>
+      <p>Segue a passagem operacional referente à madrugada de <strong>{{ data_display }}</strong>.</p>
 
       {% if respostas %}
         {% set ns = namespace(secao='') %}
@@ -39,10 +39,10 @@
         {% endfor %}
         </ul>
       {% else %}
-        <p>Durante a madrugada, <strong>não foram registradas ocorrências, regiões críticas ou pendências relevantes</strong> no formulário.</p>
+        <p>Durante a madrugada, <strong>não foram registrados pontos adicionais para a passagem</strong>.</p>
       {% endif %}
 
-      <p>Os acompanhamentos e informações operacionais seguem conforme a necessidade do próximo turno.</p>
+      <p>Os pontos acima representam as informações que merecem continuidade ou conhecimento do próximo turno.</p>
       <p>Atenciosamente,</p>
       {% if signature_file %}
       <div class="email-signature">
