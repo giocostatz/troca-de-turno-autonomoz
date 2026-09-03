@@ -18,7 +18,7 @@
     <div class="guide-icon">⌁</div>
     <div>
       <strong>COMO FUNCIONA</strong>
-      <span>Selecione um card quando houver algo relevante. Ao marcar, a caixa de observação aparece para você registrar o contexto necessário.</span>
+      <span>Marque somente o que exige atenção. Quando necessário, o card abre os campos para registrar o contexto.</span>
     </div>
     <div class="selected-counter"><b id="selectedCount">0</b><span>ITENS MARCADOS</span></div>
   </div>
@@ -37,22 +37,47 @@
           <span class="group-count" data-group-count="{{ loop.index0 }}">0 selecionados</span>
         </div>
         <div class="turno-card-grid">
-          {% for titulo, descricao in group["items"] %}
-            <article class="turno-card" data-card>
-              <input class="card-toggle" type="checkbox" name="card_{{ ns.idx }}" value="1" id="card_{{ ns.idx }}">
-              <label class="turno-card-main" for="card_{{ ns.idx }}">
-                <span class="card-check" aria-hidden="true">✓</span>
-                <span class="card-copy">
-                  <strong>{{ titulo }}</strong>
-                  <small>{{ descricao }}</small>
-                </span>
-                <span class="card-arrow">＋</span>
-              </label>
-              <div class="card-observation">
-                <label for="detail_{{ ns.idx }}">OBSERVAÇÃO</label>
-                <textarea name="detail_{{ ns.idx }}" id="detail_{{ ns.idx }}" rows="3" placeholder="REGISTRE O CONTEXTO, LOCAL, MOTORISTA, OS, HORÁRIO OU A AÇÃO TOMADA..."></textarea>
-                <span class="observation-hint">Opcional quando o próprio título já for suficiente.</span>
-              </div>
+          {% for item in group["items"] %}
+            {% set idx = ns.idx %}
+            <article class="turno-card {{ 'special-card' if item.tipo != 'normal' else '' }}" data-card data-type="{{ item.tipo }}">
+              {% if item.tipo == 'normal' %}
+                <input class="card-toggle" type="checkbox" name="card_{{ idx }}" value="1" id="card_{{ idx }}">
+                <label class="turno-card-main" for="card_{{ idx }}">
+                  <span class="card-check" aria-hidden="true">✓</span>
+                  <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
+                  <span class="card-arrow">＋</span>
+                </label>
+                <div class="card-observation">
+                  <label for="detail_{{ idx }}">OBSERVAÇÃO</label>
+                  <textarea name="detail_{{ idx }}" id="detail_{{ idx }}" rows="3" placeholder="REGISTRE LOCAL, MOTORISTA, OS, HORÁRIO OU A AÇÃO TOMADA..."></textarea>
+                </div>
+              {% elif item.tipo == 'yesno' %}
+                <div class="turno-card-main special-main">
+                  <span class="card-check static-check">✓</span>
+                  <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
+                  <span class="card-arrow">＋</span>
+                </div>
+                <div class="yesno-row">
+                  <label class="yesno-option"><input type="radio" name="engrenos_{{ idx }}" value="SIM"><span>SIM</span></label>
+                  <label class="yesno-option"><input type="radio" name="engrenos_{{ idx }}" value="NÃO" checked><span>NÃO</span></label>
+                </div>
+                <div class="card-observation yesno-observation">
+                  <label for="detail_{{ idx }}">OBSERVAÇÃO DO ENGRENO</label>
+                  <textarea name="detail_{{ idx }}" id="detail_{{ idx }}" rows="3" placeholder="REGISTRE O QUE ESTÁ EM ANDAMENTO E O QUE O PRÓXIMO TURNO DEVE ACOMPANHAR..."></textarea>
+                </div>
+              {% else %}
+                <div class="turno-card-main special-main displacement-trigger">
+                  <span class="card-check static-check">＋</span>
+                  <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
+                  <span class="card-arrow">＋</span>
+                </div>
+                <div class="displacement-form">
+                  <div class="form-field full"><label for="desloc_motorista_{{ idx }}">MOTORISTA DESLOCADO</label><input type="text" name="desloc_motorista_{{ idx }}" id="desloc_motorista_{{ idx }}" placeholder="NOME DO MOTORISTA"></div>
+                  <div class="form-field"><label for="desloc_os_{{ idx }}">OS DO DESLOCAMENTO</label><input type="text" name="desloc_os_{{ idx }}" id="desloc_os_{{ idx }}" placeholder="NÚMERO DA OS"></div>
+                  <div class="form-field"><label for="desloc_tempo_{{ idx }}">QUANTO TEMPO FICOU LÁ</label><input type="text" name="desloc_tempo_{{ idx }}" id="desloc_tempo_{{ idx }}" placeholder="EX.: 02H30"></div>
+                  <div class="form-field full"><label for="desloc_regiao_{{ idx }}">REGIÃO QUE COBRIU</label><input type="text" name="desloc_regiao_{{ idx }}" id="desloc_regiao_{{ idx }}" placeholder="CIDADE / REGIÃO APOIADA"></div>
+                </div>
+              {% endif %}
             </article>
             {% set ns.idx = ns.idx + 1 %}
           {% endfor %}
@@ -61,49 +86,19 @@
     {% endfor %}
 
     <div class="turno-bottom reveal">
-      <div class="turno-bottom-note">
-        <span>✓</span>
-        <div><strong>MENOS TEXTO. MAIS CONTEXTO.</strong><small>A troca final será formada somente com os cards marcados e suas observações.</small></div>
-      </div>
-      <div class="questionnaire-actions">
-        <a class="btn secondary" href="{{ url_for('dashboard') }}">← CANCELAR</a>
-        <button class="btn primary" type="button" id="goReview">REVISAR TROCA →</button>
-      </div>
+      <div class="turno-bottom-note"><span>✓</span><div><strong>MENOS TEXTO. MAIS CONTEXTO.</strong><small>A troca final será formada somente pelos pontos registrados.</small></div></div>
+      <div class="questionnaire-actions"><a class="btn secondary" href="{{ url_for('dashboard') }}">← CANCELAR</a><button class="btn primary" type="button" id="goReview">REVISAR TROCA →</button></div>
     </div>
-
     </div>
 
     <div class="turn-step-panel" id="step2">
-      <div class="panel review-builder">
-        <div class="review-builder-head">
-          <div><div class="panel-kicker">ETAPA 02</div><h2>REVISÃO DA TROCA</h2><p class="subtitle">Confira exatamente os pontos que serão enviados.</p></div>
-          <span class="review-draft">RASCUNHO</span>
-        </div>
-        <div id="reviewDraft" class="review-draft-body"></div>
-      </div>
-      <div class="questionnaire-actions">
-        <button class="btn secondary" type="button" id="backFill">← VOLTAR</button>
-        <button class="btn primary" type="button" id="goSend">IR PARA ENVIO →</button>
-      </div>
+      <div class="panel review-builder"><div class="review-builder-head"><div><div class="panel-kicker">ETAPA 02</div><h2>REVISÃO DA TROCA</h2><p class="subtitle">Confira exatamente os pontos que serão enviados.</p></div><span class="review-draft">RASCUNHO</span></div><div id="reviewDraft" class="review-draft-body"></div></div>
+      <div class="questionnaire-actions"><button class="btn secondary" type="button" id="backFill">← VOLTAR</button><button class="btn primary" type="button" id="goSend">IR PARA ENVIO →</button></div>
     </div>
 
     <div class="turn-step-panel" id="step3">
-      <div class="panel send-builder">
-        <div class="send-icon">✓</div>
-        <div class="panel-kicker">ETAPA 03</div>
-        <h2>ENVIO DA TROCA</h2>
-        <p class="subtitle">Ao confirmar, o turno será salvo e a passagem será formulada no formato pronto para copiar.</p>
-        <div class="send-summary">
-          <div><span>OPERADOR</span><strong>{{ operator_name }}</strong></div>
-          <div><span>DATA</span><strong id="sendDate">—</strong></div>
-          <div><span>ITENS</span><strong id="sendCount">0</strong></div>
-          <div><span>STATUS</span><strong>PRONTO PARA FORMULAR</strong></div>
-        </div>
-      </div>
-      <div class="questionnaire-actions">
-        <button class="btn secondary" type="button" id="backReview">← VOLTAR À REVISÃO</button>
-        <button class="btn primary" type="submit">SALVAR E FORMULAR TROCA →</button>
-      </div>
+      <div class="panel send-builder"><div class="send-icon">✓</div><div class="panel-kicker">ETAPA 03</div><h2>ENVIO DA TROCA</h2><p class="subtitle">Ao confirmar, o turno será salvo e a passagem será formulada no formato pronto para copiar.</p><div class="send-summary"><div><span>OPERADOR</span><strong>{{ operator_name }}</strong></div><div><span>DATA</span><strong id="sendDate">—</strong></div><div><span>ITENS</span><strong id="sendCount">0</strong></div><div><span>STATUS</span><strong>PRONTO PARA FORMULAR</strong></div></div></div>
+      <div class="questionnaire-actions"><button class="btn secondary" type="button" id="backReview">← VOLTAR À REVISÃO</button><button class="btn primary" type="submit">SALVAR E FORMULAR TROCA →</button></div>
     </div>
   </form>
 </div>
@@ -113,55 +108,48 @@
 document.addEventListener('DOMContentLoaded',()=>{
   const form=document.getElementById('turnForm');
   const dateInput=document.getElementById('turnoData');
-  const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000);
-  dateInput.value=local.toISOString().slice(0,10);
-  const cards=[...document.querySelectorAll('[data-card]')];
-  const groups=[...document.querySelectorAll('.turno-group')];
+  const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000); dateInput.value=local.toISOString().slice(0,10);
+  const cards=[...document.querySelectorAll('[data-card]')]; const groups=[...document.querySelectorAll('.turno-group')];
   const panels={1:document.getElementById('step1'),2:document.getElementById('step2'),3:document.getElementById('step3')};
-  let current=1;
-
-  function selected(){return cards.filter(c=>c.querySelector('.card-toggle').checked)}
+  function normalSelected(card){const input=card.querySelector('.card-toggle');return !!input?.checked}
+  function yesNoSelected(card){return card.dataset.type==='yesno' && card.querySelector('input[type=radio][value="SIM"]')?.checked}
+  function displacementSelected(card){return card.dataset.type==='deslocamento' && [...card.querySelectorAll('input')].some(i=>i.value.trim())}
+  function selected(card){return normalSelected(card)||yesNoSelected(card)||displacementSelected(card)}
   function formatDate(v){if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`}
   function sync(){
     cards.forEach(card=>{
-      const input=card.querySelector('.card-toggle');
-      const box=card.querySelector('.card-observation');
-      card.classList.toggle('selected',input.checked);
-      box.classList.toggle('open',input.checked);
-      if(!input.checked) card.querySelector('textarea').value='';
+      const sel=selected(card); card.classList.toggle('selected',sel);
+      const obs=card.querySelector('.card-observation'); if(obs && card.dataset.type!=='deslocamento') obs.classList.toggle('open',sel);
+      if(card.dataset.type==='deslocamento') card.classList.toggle('expanded',sel || card.classList.contains('expanded'));
+      const input=card.querySelector('.card-toggle'); if(input && !input.checked) { const ta=card.querySelector('textarea'); if(ta) ta.value=''; }
     });
-    const total=selected().length;
-    document.getElementById('selectedCount').textContent=total;
-    groups.forEach((g,i)=>{const n=g.querySelectorAll('.card-toggle:checked').length;const el=g.querySelector('[data-group-count]');el.textContent=`${n} selecionado${n===1?'':'s'}`;});
-    document.getElementById('sendCount').textContent=total;
+    const total=cards.filter(selected).length; document.getElementById('selectedCount').textContent=total; document.getElementById('sendCount').textContent=total;
+    groups.forEach(g=>{const n=[...g.querySelectorAll('[data-card]')].filter(selected).length;g.querySelector('[data-group-count]').textContent=`${n} selecionado${n===1?'':'s'}`});
   }
-  cards.forEach(card=>card.querySelector('.card-toggle').addEventListener('change',sync));
-
+  cards.forEach(card=>{
+    const toggle=card.querySelector('.card-toggle'); if(toggle) toggle.addEventListener('change',sync);
+    card.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{card.classList.toggle('selected',r.value==='SIM');const obs=card.querySelector('.yesno-observation');obs?.classList.toggle('open',r.value==='SIM');sync();}));
+    if(card.dataset.type==='deslocamento') card.querySelector('.displacement-trigger').addEventListener('click',()=>{card.classList.add('selected','expanded');sync()});
+    card.querySelectorAll('.displacement-form input').forEach(i=>i.addEventListener('input',()=>{card.classList.add('selected','expanded');sync()}));
+  });
   function buildReview(){
-    const draft=document.getElementById('reviewDraft'); draft.innerHTML='';
+    const draft=document.getElementById('reviewDraft');draft.innerHTML='';
     groups.forEach(group=>{
-      const chosen=[...group.querySelectorAll('[data-card]')].filter(c=>c.querySelector('.card-toggle').checked);
-      if(!chosen.length)return;
-      const box=document.createElement('div'); box.className='review-section';
-      const h=document.createElement('h3'); h.textContent=group.querySelector('h2').textContent.trim(); box.appendChild(h);
-      const ul=document.createElement('ul');
+      const chosen=[...group.querySelectorAll('[data-card]')].filter(selected); if(!chosen.length)return;
+      const box=document.createElement('div');box.className='review-section';const h=document.createElement('h3');h.textContent=group.querySelector('h2').textContent.trim();box.appendChild(h);const ul=document.createElement('ul');
       chosen.forEach(card=>{
-        const title=card.querySelector('.card-copy strong').textContent.trim();
-        const note=card.querySelector('textarea').value.trim();
-        const li=document.createElement('li');
-        li.innerHTML='<strong>'+title+':</strong> '+(note||'ponto selecionado para acompanhamento.');
-        ul.appendChild(li);
-      });
-      box.appendChild(ul); draft.appendChild(box);
+        const title=card.querySelector('.card-copy strong').textContent.trim();let note='';
+        if(card.dataset.type==='yesno'){note='SIM';const ta=card.querySelector('textarea');if(ta?.value.trim())note+=' — '+ta.value.trim()}
+        else if(card.dataset.type==='deslocamento'){
+          const m=card.querySelector('[name^=desloc_motorista_]')?.value.trim()||'—';const os=card.querySelector('[name^=desloc_os_]')?.value.trim()||'—';const tempo=card.querySelector('[name^=desloc_tempo_]')?.value.trim()||'—';const reg=card.querySelector('[name^=desloc_regiao_]')?.value.trim()||'—';note=`Motorista: ${m} | OS: ${os} | Tempo no apoio: ${tempo} | Região coberta: ${reg}`;
+        } else note=card.querySelector('textarea')?.value.trim()||'Ponto selecionado para acompanhamento.';
+        const li=document.createElement('li');li.innerHTML='<strong>'+title+':</strong> '+note;ul.appendChild(li);
+      });box.appendChild(ul);draft.appendChild(box);
     });
     if(!draft.children.length){const empty=document.createElement('div');empty.className='review-empty';empty.textContent='Nenhum ponto marcado. A troca será registrada como turno sem pontos adicionais.';draft.appendChild(empty)}
   }
-  function show(n){current=n;Object.values(panels).forEach(p=>p.classList.remove('active'));panels[n].classList.add('active');if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}window.scrollTo({top:0,behavior:'smooth'})}
-  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2)});
-  document.getElementById('backFill').addEventListener('click',()=>show(1));
-  document.getElementById('goSend').addEventListener('click',()=>show(3));
-  document.getElementById('backReview').addEventListener('click',()=>show(2));
-  sync();
+  function show(n){Object.values(panels).forEach(p=>p.classList.remove('active'));panels[n].classList.add('active');if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}window.scrollTo({top:0,behavior:'smooth'})}
+  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2)});document.getElementById('backFill').addEventListener('click',()=>show(1));document.getElementById('goSend').addEventListener('click',()=>show(3));document.getElementById('backReview').addEventListener('click',()=>show(2));sync();
 });
 </script>
 {% endblock %}

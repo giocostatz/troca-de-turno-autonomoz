@@ -196,60 +196,26 @@ TURN_CARDS = [
     {
         "section": "ATENÇÃO IMEDIATA",
         "items": [
-            ("Demanda em aberto", "Há uma demanda ativa que precisa ser assumida pelo próximo turno."),
-            ("Região com baixa cobertura", "A disponibilidade da região está reduzida ou sem cobertura suficiente."),
-            ("SLA em risco", "Existe uma solicitação que exige atenção para evitar impacto no SLA."),
-            ("Cliente / CCO acionado", "Houve acionamento e o retorno ou continuidade precisa ser considerado."),
+            {"titulo": "Demanda em aberto", "descricao": "Há uma demanda ativa que precisa ser assumida pelo próximo turno.", "tipo": "normal"},
+            {"titulo": "Região com baixa disponibilidade", "descricao": "A disponibilidade de motoristas na região está reduzida.", "tipo": "normal"},
         ],
     },
     {
         "section": "ACOMPANHAMENTOS",
         "items": [
-            ("Região para acompanhar", "A operação está funcionando, mas a região precisa continuar sendo observada."),
-            ("Motorista com jornada limitada", "A jornada restante pode limitar novos atendimentos."),
-            ("Viagem com possível impacto no ciclo", "Uma viagem em andamento pode comprometer a disponibilidade."),
-            ("Aguardando retorno", "Há uma tratativa iniciada que ainda depende de retorno."),
+            {"titulo": "Motorista com jornada comprometida", "descricao": "A jornada restante pode limitar novos atendimentos ou comprometer a sequência operacional.", "tipo": "normal"},
+            {"titulo": "Engrenos", "descricao": "Existe um engreno em andamento que precisa permanecer no radar do próximo turno.", "tipo": "yesno"},
+            {"titulo": "Aguardando retorno", "descricao": "Há uma tratativa iniciada que ainda depende de retorno.", "tipo": "normal"},
         ],
     },
     {
         "section": "DESLOCAMENTOS",
         "items": [
-            ("Motorista deslocado", "Um motorista foi direcionado para apoiar outra região."),
-            ("Apoio solicitado / realizado", "Foi necessário solicitar ou executar apoio entre regiões."),
-        ],
-    },
-    {
-        "section": "DEMANDAS / AGENDAMENTOS",
-        "items": [
-            ("Agendamento próximo", "Existe um agendamento que merece atenção no próximo turno."),
-            ("Demanda prevista", "Há previsão de demanda que pode alterar a cobertura da região."),
-            ("OS pendente de atendimento", "Existe uma OS que ainda precisa de continuidade."),
-        ],
-    },
-    {
-        "section": "RISCOS / ALERTAS",
-        "items": [
-            ("Dificuldade de alinhamento", "Houve dificuldade para conseguir motorista para a demanda."),
-            ("Acesso / local com restrição", "Existe alguma condição de acesso ou local que exige atenção."),
-            ("Bug / instabilidade de sistema", "Foi identificado problema técnico ou instabilidade que afetou a operação."),
-            ("Conduta de motorista", "Houve situação de conduta que precisa permanecer registrada."),
-        ],
-    },
-    {
-        "section": "RESOLVIDO / ENCAMINHADO",
-        "items": [
-            ("Ocorrência tratada", "Uma ocorrência foi resolvida durante o turno."),
-            ("Pendência encaminhada", "A pendência foi direcionada para continuidade."),
-            ("Tratativa com cliente concluída", "O contato com o cliente / CCO foi finalizado ou alinhado."),
-        ],
-    },
-    {
-        "section": "OUTROS",
-        "items": [
-            ("Outro ponto operacional", "Registre qualquer informação relevante que não se encaixe nos cards anteriores."),
+            {"titulo": "Motorista deslocado", "descricao": "Registre o deslocamento realizado e deixe o contexto completo para o próximo turno.", "tipo": "deslocamento"},
         ],
     },
 ]
+
 
 # Mantido para compatibilidade com versões antigas do banco/rotas.
 QUESTIONNAIRE = {
@@ -589,17 +555,53 @@ def troca_de_turno():
 
             idx = 0
             for group in TURN_CARDS:
-                for titulo, _descricao in group["items"]:
-                    marcado = request.form.get(f"card_{idx}") == "1"
-                    detalhe = (request.form.get(f"detail_{idx}") or "").strip()
-                    if marcado:
-                        resposta = detalhe if detalhe else "Selecionado para acompanhamento."
-                        con.execute(
-                            """INSERT INTO questionarios
-                               (turno_id, secao, pergunta, resposta, criado_em)
-                               VALUES (?,?,?,?,?)""",
-                            (turno_id, group["section"], titulo, resposta, now),
-                        )
+                for item in group["items"]:
+                    titulo = item["titulo"]
+                    tipo = item.get("tipo", "normal")
+                    if tipo == "yesno":
+                        marcado = request.form.get(f"engrenos_{idx}") == "SIM"
+                        detalhe = (request.form.get(f"detail_{idx}") or "").strip()
+                        if marcado:
+                            resposta = "SIM" + (f" — {detalhe}" if detalhe else "")
+                            con.execute(
+                                """INSERT INTO questionarios
+                                   (turno_id, secao, pergunta, resposta, criado_em)
+                                   VALUES (?,?,?,?,?)""",
+                                (turno_id, group["section"], titulo, resposta, now),
+                            )
+                    elif tipo == "deslocamento":
+                        motorista = (request.form.get(f"desloc_motorista_{idx}") or "").strip()
+                        os_num = (request.form.get(f"desloc_os_{idx}") or "").strip()
+                        tempo = (request.form.get(f"desloc_tempo_{idx}") or "").strip()
+                        regiao = (request.form.get(f"desloc_regiao_{idx}") or "").strip()
+                        if motorista or os_num or tempo or regiao:
+                            partes = []
+                            if motorista: partes.append(f"Motorista: {motorista}")
+                            if os_num: partes.append(f"OS: {os_num}")
+                            if tempo: partes.append(f"Tempo no apoio: {tempo}")
+                            if regiao: partes.append(f"Região coberta: {regiao}")
+                            resposta = " | ".join(partes)
+                            con.execute(
+                                """INSERT INTO questionarios
+                                   (turno_id, secao, pergunta, resposta, criado_em)
+                                   VALUES (?,?,?,?,?)""",
+                                (turno_id, group["section"], titulo, resposta, now),
+                            )
+                            con.execute(
+                                "INSERT INTO deslocados(turno_id, motorista, origem, destino, criado_em) VALUES (?,?,?,?,?)",
+                                (turno_id, motorista, "", regiao, now),
+                            )
+                    else:
+                        marcado = request.form.get(f"card_{idx}") == "1"
+                        detalhe = (request.form.get(f"detail_{idx}") or "").strip()
+                        if marcado:
+                            resposta = detalhe if detalhe else "Selecionado para acompanhamento."
+                            con.execute(
+                                """INSERT INTO questionarios
+                                   (turno_id, secao, pergunta, resposta, criado_em)
+                                   VALUES (?,?,?,?,?)""",
+                                (turno_id, group["section"], titulo, resposta, now),
+                            )
                     idx += 1
         return redirect(url_for("troca_revisao", turno_id=turno_id))
 
