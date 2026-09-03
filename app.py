@@ -548,8 +548,11 @@ def troca_de_turno():
             for secao, perguntas in QUESTIONNAIRE.items():
                 for pergunta in perguntas:
                     resposta = request.form.get(
-                        f"question_{pergunta_idx}", "NÃO SE APLICA"
+                        f"question_{pergunta_idx}", "NÃO"
                     )
+                    detalhe = (request.form.get(f"detail_{pergunta_idx}") or "").strip()
+                    if resposta == "SIM" and detalhe:
+                        resposta = f"SIM — {detalhe}"
                     con.execute(
                         """INSERT INTO questionarios
                            (turno_id, secao, pergunta, resposta, criado_em)

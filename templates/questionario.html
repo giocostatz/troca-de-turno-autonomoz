@@ -44,15 +44,29 @@
               class="mapping-editable"
               rows="3"
               placeholder="DIGITE A INFORMAÇÃO AQUI..."></textarea>
+            {% elif pergunta == "LOCAIS ONDE HOUVE DIFICULDADES DE ALINHAMENTO" %}
+            <textarea
+              name="question_{{ ns.idx }}"
+              class="mapping-editable"
+              rows="3"
+              placeholder="DESCREVA O LOCAL E A DIFICULDADE ENCONTRADA..."></textarea>
             {% else %}
             <div class="choice-grid">
-              {% for option in options %}
               <label class="choice">
-                <input type="radio" name="question_{{ ns.idx }}" value="{{ option }}" {% if option == "NÃO SE APLICA" %}checked{% endif %}>
-                <span>{{ option }}</span>
+                <input type="radio" name="question_{{ ns.idx }}" value="SIM">
+                <span>SIM</span>
               </label>
-              {% endfor %}
+              <label class="choice">
+                <input type="radio" name="question_{{ ns.idx }}" value="NÃO" checked>
+                <span>NÃO</span>
+              </label>
             </div>
+            <textarea
+              name="detail_{{ ns.idx }}"
+              class="conditional-detail"
+              rows="3"
+              placeholder="DESCREVA A OCORRÊNCIA..."
+              style="display:none;"></textarea>
             {% endif %}
           </div>
           {% set ns.idx = ns.idx + 1 %}
@@ -116,6 +130,24 @@ document.addEventListener('DOMContentLoaded',()=>{
   const panels={1:document.getElementById('step1'),2:document.getElementById('step2'),3:document.getElementById('step3')};
   const steps=[...document.querySelectorAll('#turnStepper .step')];
 
+  // Em perguntas de ocorrência/pendência: SIM abre campo para detalhamento.
+  document.querySelectorAll('.question-card').forEach(card=>{
+    const yes=card.querySelector('input[type="radio"][value="SIM"]');
+    const no=card.querySelector('input[type="radio"][value="NÃO"]');
+    const detail=card.querySelector('.conditional-detail');
+    if(!yes || !no || !detail) return;
+
+    function syncDetail(){
+      const open=yes.checked;
+      detail.style.display=open ? 'block' : 'none';
+      detail.required=false;
+      if(!open) detail.value='';
+    }
+    yes.addEventListener('change',syncDetail);
+    no.addEventListener('change',syncDetail);
+    syncDetail();
+  });
+
   function formatDate(v){
     if(!v) return '—';
     const [y,m,day]=v.split('-');
@@ -133,8 +165,12 @@ document.addEventListener('DOMContentLoaded',()=>{
       const items=[...section.querySelectorAll('.question-card')].map(card=>{
         const pergunta=card.querySelector('.question-text').textContent.trim();
         const checked=card.querySelector('input[type="radio"]:checked');
-        const editable=card.querySelector('textarea');
-        const resposta=editable ? editable.value.trim() : (checked ? checked.value : 'NÃO SE APLICA');
+        const editable=card.querySelector('textarea.mapping-editable');
+        const detail=card.querySelector('textarea.conditional-detail');
+        let resposta=editable ? editable.value.trim() : (checked ? checked.value : 'NÃO');
+        if(checked && checked.value==='SIM' && detail && detail.value.trim()){
+          resposta='SIM — '+detail.value.trim();
+        }
         return {pergunta,resposta};
       }).filter(x=>x.resposta && x.resposta!=='NÃO SE APLICA');
 
