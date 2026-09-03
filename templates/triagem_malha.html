@@ -11,7 +11,8 @@
     <a class="btn secondary" href="{{ url_for('triagem') }}">← ESCOLHER MALHA</a>
   </div>
 
-  <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1">
+  <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1" id="triageForm">
+    <div class="triage-progress"><div><span>PROGRESSO DA TRIAGEM</span><strong id="triageProgressText">0 / {{ drivers|length }} CIDADES</strong></div><div class="triage-progress-track"><i id="triageProgressBar"></i></div></div>
     <input type="hidden" name="malha" value="{{ malha }}">
     <input type="hidden" name="data" value="{{ data_default }}">
 
@@ -27,8 +28,8 @@
     </div>
 
     {% for cidade, nomes in drivers.items() %}
-    <section class="city-block">
-      <div class="city-title">{{ cidade }}</div>
+    <section class="city-block triage-city-session" data-city-session>
+      <div class="city-title-row"><div class="city-title">{{ cidade }}</div><span class="city-session-state">PENDENTE</span></div>
       <div class="driver-grid">
         {% for nome in nomes %}
         <article class="driver-card">
@@ -52,13 +53,31 @@
         </article>
         {% endfor %}
       </div>
+      <div class="city-session-action"><button type="button" class="city-complete-btn" data-complete-city>FINALIZAR CIDADE →</button></div>
     </section>
     {% endfor %}
 
-    <div class="questionnaire-actions">
+    <div class="questionnaire-actions triage-final-actions">
       <a class="btn secondary" href="{{ url_for('triagem') }}">← CANCELAR</a>
-      <button class="btn primary" type="submit">SALVAR TRIAGEM →</button>
+      <button class="btn primary" type="submit" id="saveTriageBtn">SALVAR TRIAGEM →</button>
     </div>
   </form>
 </div>
 {% endblock %}
+
+{% block scripts %}<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const cities=[...document.querySelectorAll('[data-city-session]')];
+  const bar=document.getElementById('triageProgressBar'); const text=document.getElementById('triageProgressText');
+  const save=document.getElementById('saveTriageBtn');
+  function scrollToCity(el){if(!el)return; const y=el.getBoundingClientRect().top+window.scrollY-105; window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+  function update(){
+    const done=cities.filter(x=>x.classList.contains('completed')).length;
+    text.textContent=`${done} / ${cities.length} CIDADES`; bar.style.width=(cities.length?done/cities.length*100:0)+'%';
+    cities.forEach((city,i)=>{const b=city.querySelector('[data-complete-city]'); const st=city.querySelector('.city-session-state'); if(b)b.textContent=i===cities.length-1?'FINALIZAR TRIAGEM →':'FINALIZAR CIDADE →'; if(st)st.textContent=city.classList.contains('completed')?'CONCLUÍDA':'PENDENTE';});
+    save.textContent=done===cities.length?'SALVAR TRIAGEM →':'SALVAR TRIAGEM →';
+  }
+  cities.forEach((city,i)=>{city.querySelector('[data-complete-city]')?.addEventListener('click',()=>{city.classList.add('completed'); update(); const next=cities[i+1]; if(next)setTimeout(()=>scrollToCity(next),100); else setTimeout(()=>scrollToCity(document.querySelector('.triage-final-actions')),120);});});
+  update();
+});
+</script>{% endblock %}
