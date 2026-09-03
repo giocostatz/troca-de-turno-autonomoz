@@ -972,22 +972,80 @@ def deslocados():
 
 @app.route("/historico")
 def historico():
-    with sqlite3.connect(DB) as con:
-        con.row_factory = sqlite3.Row
-        turnos = con.execute("""SELECT t.*, (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem, (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os, (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados FROM turnos t ORDER BY t.data DESC, t.id DESC LIMIT 200""").fetchall()
-    agrupado = {}
-    for t in turnos:
-        agrupado.setdefault(t["data"], []).append(t)
-    pastas = [{"data": data, "turnos": itens, "quantidade": len(itens)} for data, itens in agrupado.items()]
-    return render_template("historico.html", pastas=pastas)
+    """Central do histórico: acesso imediato aos dois arquivos operacionais."""
+    with get_db() as con:
+        troca_count = con.execute(
+            "SELECT COUNT(*) FROM turnos WHERE troca_enviada=1"
+        ).fetchone()[0]
+        triagem_count = con.execute(
+            "SELECT COUNT(DISTINCT turno_id) FROM triagens WHERE turno_id IS NOT NULL"
+        ).fetchone()[0]
+    return render_template(
+        "historico.html",
+        troca_count=troca_count,
+        triagem_count=triagem_count,
+        hoje=datetime.now().strftime("%Y-%m-%d"),
+    )
 
 
+@app.route("/historico/troca")
+def historico_troca():
+    data = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    with get_db() as con:
+        turnos = con.execute(
+            """SELECT t.*,
+                      (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_itens,
+                      (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem,
+                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os,
+                      (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados
+               FROM turnos t
+               WHERE t.data=? AND t.troca_enviada=1
+               ORDER BY t.id DESC""",
+            (data,),
+        ).fetchall()
+    return render_template("historico_troca.html", data=data, turnos=turnos)
+
+
+@app.route("/historico/triagem")
+def historico_triagem():
+    data = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    with get_db() as con:
+        grupos = con.execute(
+            """SELECT t.id, t.data, t.criado_em, t.operador,
+                      COUNT(tr.id) AS total_registros,
+                      COUNT(DISTINCT tr.malha) AS total_malhas,
+                      COUNT(DISTINCT tr.cidade) AS total_cidades
+               FROM turnos t
+               JOIN triagens tr ON tr.turno_id=t.id
+               WHERE t.data=?
+               GROUP BY t.id
+               ORDER BY t.id DESC""",
+            (data,),
+        ).fetchall()
+
+        detalhes = {}
+        for g in grupos:
+            detalhes[g["id"]] = con.execute(
+                """SELECT malha, cidade, motorista, jornada, status, mostrar
+                   FROM triagens
+                   WHERE turno_id=?
+                   ORDER BY CASE WHEN malha='MRS' THEN 1 WHEN malha='VLI' THEN 2 WHEN malha LIKE 'RUMO - %' THEN 3 ELSE 4 END,
+                            malha, cidade, motorista""",
+                (g["id"],),
+            ).fetchall()
+
+    return render_template(
+        "historico_triagem.html",
+        data=data,
+        grupos=grupos,
+        detalhes=detalhes,
+    )
+
+
+# Compatibilidade com o histórico antigo por data.
 @app.route("/historico/<data>")
 def historico_data(data):
-    with sqlite3.connect(DB) as con:
-        con.row_factory = sqlite3.Row
-        turnos = con.execute("""SELECT t.*, (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem, (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os, (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados FROM turnos t WHERE t.data=? ORDER BY t.id DESC""", (data,)).fetchall()
-    return render_template("historico_data.html", data=data, turnos=turnos)
+    return redirect(url_for("historico_troca", data=data))
 
 
 @app.route("/fechamento")

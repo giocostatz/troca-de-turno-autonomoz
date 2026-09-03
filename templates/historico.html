@@ -1,31 +1,41 @@
 {% extends "base.html" %}{% set title="Histórico" %}{% block content %}
-<div class="top">
+<div class="top history-home-top">
   <div>
     <div class="eyebrow">ARQUIVO OPERACIONAL</div>
-    <h1>HISTÓRICO DE DISPONIBILIDADE</h1>
-    <div class="subtitle">TURNOS DOCUMENTADOS EM PASTAS POR DATA.</div>
+    <h1>HISTÓRICO</h1>
+    <div class="subtitle">CONSULTE RAPIDAMENTE AS PASSAGENS DE TURNO E AS TRIAGENS REGISTRADAS.</div>
   </div>
   <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
 </div>
 
-<div class="history-grid">
-{% for pasta in pastas %}
-  <a class="history-folder" href="{{ url_for('historico_data', data=pasta.data) }}">
-    <div class="folder-icon">
-      <span></span>
+<div class="history-home-grid">
+  <a class="history-main-card history-main-card-turno" href="{{ url_for('historico_troca') }}">
+    <div class="history-card-icon">↔</div>
+    <div class="history-main-copy">
+      <span class="history-card-kicker">ARQUIVO 01</span>
+      <h2>TROCA DE TURNO</h2>
+      <p>Veja as passagens enviadas, organizadas por data, operador e conteúdo registrado.</p>
     </div>
-    <div class="folder-main">
-      <div class="folder-date">{{ pasta.data[8:10] }}/{{ pasta.data[5:7] }}/{{ pasta.data[0:4] }}</div>
-      <div class="folder-label">DISPONIBILIDADE DO TURNO</div>
+    <div class="history-card-footer">
+      <strong>{{ troca_count }}</strong><span>PASSAGENS REGISTRADAS</span><b>→</b>
     </div>
-    <div class="folder-count">{{ pasta.quantidade }} TURNO{% if pasta.quantidade != 1 %}S{% endif %} ›</div>
   </a>
-{% else %}
-  <div class="panel empty-history">
-    <div class="big-icon">▱</div>
-    <h2>NENHUM HISTÓRICO AINDA</h2>
-    <p class="subtitle">OS TURNOS SALVOS APARECERÃO AQUI ORGANIZADOS POR DATA.</p>
-  </div>
-{% endfor %}
+
+  <a class="history-main-card history-main-card-triagem" href="{{ url_for('historico_triagem') }}">
+    <div class="history-card-icon">◉</div>
+    <div class="history-main-copy">
+      <span class="history-card-kicker">ARQUIVO 02</span>
+      <h2>TRIAGEM</h2>
+      <p>Consulte os registros de disponibilidade feitos em cada turno, por malha e cidade.</p>
+    </div>
+    <div class="history-card-footer">
+      <strong>{{ triagem_count }}</strong><span>REGISTROS DE TURNOS</span><b>→</b>
+    </div>
+  </a>
+</div>
+
+<div class="history-home-note">
+  <span>⌕</span>
+  <div><strong>CONSULTA POR DATA</strong><small>Ao entrar em qualquer arquivo, use o calendário no topo para localizar rapidamente o dia desejado.</small></div>
 </div>
 {% endblock %}

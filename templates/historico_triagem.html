@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% set title="Histórico · Triagem" %}{% block content %}
+<div class="top history-list-top">
+  <div>
+    <div class="eyebrow">HISTÓRICO / TRIAGEM</div>
+    <h1>TRIAGEM</h1>
+    <div class="subtitle">REGISTROS DE DISPONIBILIDADE PARA A DATA SELECIONADA.</div>
+  </div>
+  <a class="btn secondary" href="{{ url_for('historico') }}">← HISTÓRICO</a>
+</div>
+
+<div class="history-date-bar">
+  <div class="history-date-title"><span>▣</span><div><strong>CONSULTAR DATA</strong><small>Selecione um dia para carregar as triagens.</small></div></div>
+  <form class="history-date-form" method="get" action="{{ url_for('historico_triagem') }}">
+    <input type="date" name="data" value="{{ data }}" aria-label="Data da triagem">
+    <button class="btn" type="submit">BUSCAR DATA</button>
+  </form>
+</div>
+
+<div class="history-results-head"><div><span class="eyebrow">RESULTADOS</span><h2>{{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}</h2></div><span class="history-result-count">{{ grupos|length }} TURNO{% if grupos|length != 1 %}S{% endif %}</span></div>
+
+<div class="triagem-history-list">
+{% for g in grupos %}
+  <details class="triagem-history-card" {% if loop.first %}open{% endif %}>
+    <summary>
+      <div class="triagem-history-mark">◉</div>
+      <div class="triagem-history-copy"><span>REGISTRO #{{ g.id }}</span><h3>TRIAGEM DO TURNO</h3><small>OPERADOR: {{ g.operador or '—' }}{% if g.criado_em and 'T' in g.criado_em %} · {{ g.criado_em[11:16] }}{% endif %}</small></div>
+      <div class="triagem-history-stats"><b>{{ g.total_registros }}</b><span>REGISTROS</span><b>{{ g.total_cidades }}</b><span>CIDADES</span><b>{{ g.total_malhas }}</b><span>MALHAS</span></div>
+      <div class="triagem-history-chevron">⌄</div>
+    </summary>
+    <div class="triagem-history-body">
+      {% for r in detalhes[g.id] %}
+      <div class="triagem-history-row">
+        <div><span class="history-mini-label">MALHA</span><strong>{{ r.malha }}</strong></div>
+        <div><span class="history-mini-label">CIDADE</span><strong>{{ r.cidade }}</strong></div>
+        <div><span class="history-mini-label">MOTORISTA</span><strong>{{ r.motorista }}</strong></div>
+        <div><span class="history-mini-label">JORNADA</span><strong>{{ r.jornada or '—' }}</strong></div>
+        <div><span class="history-mini-label">STATUS</span><strong class="triagem-status">{{ r.status or '—' }}</strong></div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+{% else %}
+  <div class="history-empty-state"><div>◌</div><strong>NENHUMA TRIAGEM NESTA DATA</strong><span>Escolha outra data no calendário acima para consultar os registros.</span></div>
+{% endfor %}
+</div>
+{% endblock %}

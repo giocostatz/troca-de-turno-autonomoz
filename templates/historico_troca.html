@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% set title="Histórico · Troca de Turno" %}{% block content %}
+<div class="top history-list-top">
+  <div>
+    <div class="eyebrow">HISTÓRICO / TROCA DE TURNO</div>
+    <h1>TROCA DE TURNO</h1>
+    <div class="subtitle">PASSAGENS REGISTRADAS PARA A DATA SELECIONADA.</div>
+  </div>
+  <a class="btn secondary" href="{{ url_for('historico') }}">← HISTÓRICO</a>
+</div>
+
+<div class="history-date-bar">
+  <div class="history-date-title"><span>▣</span><div><strong>CONSULTAR DATA</strong><small>Selecione um dia para carregar os registros.</small></div></div>
+  <form class="history-date-form" method="get" action="{{ url_for('historico_troca') }}">
+    <input type="date" name="data" value="{{ data }}" aria-label="Data do histórico">
+    <button class="btn" type="submit">BUSCAR DATA</button>
+  </form>
+</div>
+
+<div class="history-results-head"><div><span class="eyebrow">RESULTADOS</span><h2>{{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}</h2></div><span class="history-result-count">{{ turnos|length }} REGISTRO{% if turnos|length != 1 %}S{% endif %}</span></div>
+
+<div class="history-record-list">
+{% for x in turnos %}
+  <div class="history-record-card">
+    <div class="history-record-main">
+      <div class="history-record-mark">↔</div>
+      <div class="history-record-copy">
+        <span class="history-record-kicker">REGISTRO #{{ x.id }}</span>
+        <h3>PASSAGEM DE TURNO</h3>
+        <div class="history-record-meta"><span>OPERADOR: <b>{{ x.operador or '—' }}</b></span><span>{{ x.criado_em[11:16] if x.criado_em and 'T' in x.criado_em else '' }}</span></div>
+      </div>
+    </div>
+    <div class="history-record-stats">
+      <span><b>{{ x.total_itens }}</b> ITENS</span>
+      <span><b>{{ x.total_triagem }}</b> TRIAGEM</span>
+      <span><b>{{ x.total_os }}</b> OS</span>
+      <span><b>{{ x.total_deslocados }}</b> DESLOC.</span>
+    </div>
+    <a class="btn" href="{{ url_for('fechamento', turno_id=x.id) }}">ABRIR REGISTRO →</a>
+  </div>
+{% else %}
+  <div class="history-empty-state"><div>◌</div><strong>NENHUM REGISTRO NESTA DATA</strong><span>Escolha outra data no calendário acima para consultar o histórico.</span></div>
+{% endfor %}
+</div>
+{% endblock %}
