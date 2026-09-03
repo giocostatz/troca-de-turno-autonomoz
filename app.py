@@ -201,7 +201,6 @@ QUESTIONNAIRE = {
         "Locais onde houve dificuldades de alinhamento",
     ],
     "MAPEAMENTO DE REGIÕES CRÍTICAS": [
-        "Cidade",
         "Motoristas e situação",
         "Manter acompanhamento",
         "Motoristas com viagens que podem comprometer o ciclo",
