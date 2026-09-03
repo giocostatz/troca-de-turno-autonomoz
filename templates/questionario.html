@@ -164,7 +164,23 @@ document.addEventListener('DOMContentLoaded',()=>{
     group.querySelectorAll('input, textarea, select').forEach(el=>el.classList.toggle('session-locked-field', locked));
     updateSessionButtons();
   }
-  function show(n){Object.values(panels).forEach(p=>p.classList.remove('active'));panels[n].classList.add('active');if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}window.scrollTo({top:0,behavior:'smooth'})}
+  function show(n,direction='forward'){
+    Object.values(panels).forEach(p=>p.classList.remove('active'));
+    panels[n].classList.add('active');
+    if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>{
+        const panel=panels[n];
+        let target=null;
+        if(direction==='forward'){
+          target=panel.querySelector('.questionnaire-actions') || panel;
+        }else{
+          target=panel;
+        }
+        if(target) scrollToElement(target);
+      });
+    });
+  }
   document.querySelectorAll('[data-complete-group]').forEach((btn,i)=>btn.addEventListener('click',()=>{
     const group=groups[i];
     if(group.classList.contains('completed')) return;
@@ -184,7 +200,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const group=e.target.closest('.turno-group.completed');
     if(group && !e.target.closest('[data-edit-group]')) e.preventDefault();
   }, true);
-  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2)});document.getElementById('backFill').addEventListener('click',()=>show(1));document.getElementById('goSend').addEventListener('click',()=>show(3));document.getElementById('backReview').addEventListener('click',()=>show(2));updateSessionButtons();sync();
+  document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2,'forward')});document.getElementById('backFill').addEventListener('click',()=>show(1,'back'));document.getElementById('goSend').addEventListener('click',()=>show(3,'forward'));document.getElementById('backReview').addEventListener('click',()=>show(2,'back'));updateSessionButtons();sync();
 });
 </script>
 {% endblock %}
