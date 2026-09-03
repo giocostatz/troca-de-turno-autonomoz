@@ -397,3 +397,19 @@ input[type="password"]{
 @keyframes ambientDrift{from{transform:translate3d(-10px,-8px,0) scale(.92);opacity:.55}to{transform:translate3d(26px,18px,0) scale(1.08);opacity:.9}}
 @media(max-width:680px){.triage-progress{align-items:flex-start;flex-direction:column}.triage-progress-track{width:100%}.turno-session-action,.city-session-action{justify-content:stretch}.session-complete-btn,.city-complete-btn{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.turno-builder:before,.triage-form:before{animation:none}.turno-card,.city-block,.driver-card,.triage-progress-track i{transition:none}}
+
+/* V2.27 — sessões travadas e edição controlada */
+.turno-session-action,.city-session-action{align-items:center;gap:8px}
+.session-edit-btn,.city-edit-btn{background:rgba(74,167,255,.07);border:1px solid rgba(112,185,255,.16);color:#7fb9e7;padding:9px 13px;font-size:8px;letter-spacing:.7px;box-shadow:0 8px 20px rgba(0,0,0,.10)}
+.session-edit-btn:hover,.city-edit-btn:hover{background:rgba(74,167,255,.13);border-color:rgba(112,185,255,.34);color:#b8dbf7}
+.turno-group.completed{opacity:.52;filter:saturate(.62);transition:opacity .35s ease,filter .35s ease}
+.turno-group.completed .turno-card{pointer-events:none;transform:none;box-shadow:0 9px 24px rgba(0,0,0,.12)}
+.turno-group.completed .turno-card.selected{background:linear-gradient(145deg,rgba(91,62,36,.42),rgba(28,27,25,.82));border-color:rgba(255,181,92,.25)}
+.turno-group.completed .turno-session-action{opacity:1;filter:none}
+.turno-group.completed .session-complete-btn{pointer-events:none}
+.city-block.completed{opacity:.52;filter:saturate(.62);transition:opacity .35s ease,filter .35s ease}
+.city-block.completed .driver-grid,.city-block.completed .show-report{pointer-events:none}
+.city-block.completed .city-session-action{opacity:1;filter:none}
+.triage-final-actions button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.25);transform:none;box-shadow:none}
+.turno-card.selected{background:linear-gradient(145deg,rgba(128,74,29,.78),rgba(45,31,23,.98));border-color:rgba(255,181,92,.78);box-shadow:0 22px 52px rgba(0,0,0,.30),0 0 0 1px rgba(255,181,92,.12),0 0 40px rgba(255,157,63,.12),inset 0 1px 0 rgba(255,220,170,.10)}
+@media(prefers-reduced-motion:reduce){.turno-group.completed,.city-block.completed{transition:none}}

@@ -53,13 +53,13 @@
         </article>
         {% endfor %}
       </div>
-      <div class="city-session-action"><button type="button" class="city-complete-btn" data-complete-city>FINALIZAR CIDADE →</button></div>
+      <div class="city-session-action"><button type="button" class="city-complete-btn" data-complete-city>FINALIZAR CIDADE →</button><button type="button" class="city-edit-btn" data-edit-city hidden>EDITAR</button></div>
     </section>
     {% endfor %}
 
     <div class="questionnaire-actions triage-final-actions">
       <a class="btn secondary" href="{{ url_for('triagem') }}">← CANCELAR</a>
-      <button class="btn primary" type="submit" id="saveTriageBtn">SALVAR TRIAGEM →</button>
+      <button class="btn primary" type="submit" id="saveTriageBtn" disabled>SALVAR TRIAGEM →</button>
     </div>
   </form>
 </div>
@@ -68,16 +68,53 @@
 {% block scripts %}<script>
 document.addEventListener('DOMContentLoaded',()=>{
   const cities=[...document.querySelectorAll('[data-city-session]')];
-  const bar=document.getElementById('triageProgressBar'); const text=document.getElementById('triageProgressText');
+  const bar=document.getElementById('triageProgressBar');
+  const text=document.getElementById('triageProgressText');
   const save=document.getElementById('saveTriageBtn');
-  function scrollToCity(el){if(!el)return; const y=el.getBoundingClientRect().top+window.scrollY-105; window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+
+  function scrollToCity(el){
+    if(!el)return;
+    const y=el.getBoundingClientRect().top+window.scrollY-105;
+    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+  }
+
   function update(){
     const done=cities.filter(x=>x.classList.contains('completed')).length;
-    text.textContent=`${done} / ${cities.length} CIDADES`; bar.style.width=(cities.length?done/cities.length*100:0)+'%';
-    cities.forEach((city,i)=>{const b=city.querySelector('[data-complete-city]'); const st=city.querySelector('.city-session-state'); if(b)b.textContent=i===cities.length-1?'FINALIZAR TRIAGEM →':'FINALIZAR CIDADE →'; if(st)st.textContent=city.classList.contains('completed')?'CONCLUÍDA':'PENDENTE';});
-    save.textContent=done===cities.length?'SALVAR TRIAGEM →':'SALVAR TRIAGEM →';
+    text.textContent=`${done} / ${cities.length} CIDADES`;
+    bar.style.width=(cities.length?done/cities.length*100:0)+'%';
+    save.disabled=done!==cities.length;
+    cities.forEach((city,i)=>{
+      const b=city.querySelector('[data-complete-city]');
+      const edit=city.querySelector('[data-edit-city]');
+      const st=city.querySelector('.city-session-state');
+      const complete=city.classList.contains('completed');
+      if(b) b.textContent=complete?'CIDADE CONCLUÍDA ✓':(i===cities.length-1?'FINALIZAR TRIAGEM →':'FINALIZAR CIDADE →');
+      if(edit) edit.hidden=!complete;
+      if(st) st.textContent=complete?'CONCLUÍDA':'PENDENTE';
+    });
   }
-  cities.forEach((city,i)=>{city.querySelector('[data-complete-city]')?.addEventListener('click',()=>{city.classList.add('completed'); update(); const next=cities[i+1]; if(next)setTimeout(()=>scrollToCity(next),100); else setTimeout(()=>scrollToCity(document.querySelector('.triage-final-actions')),120);});});
+
+  cities.forEach((city,i)=>{
+    city.querySelector('[data-complete-city]')?.addEventListener('click',()=>{
+      if(city.classList.contains('completed')) return;
+      city.classList.add('completed');
+      update();
+      const next=cities[i+1];
+      if(next) setTimeout(()=>scrollToCity(next),160);
+      else setTimeout(()=>scrollToCity(document.querySelector('.triage-final-actions')),180);
+    });
+    city.querySelector('[data-edit-city]')?.addEventListener('click',()=>{
+      city.classList.remove('completed');
+      update();
+      setTimeout(()=>scrollToCity(city),80);
+    });
+  });
+
+  document.addEventListener('click',e=>{
+    const city=e.target.closest('.triage-city-session.completed');
+    if(city && !e.target.closest('[data-edit-city]')) e.preventDefault();
+  },true);
+
   update();
 });
 </script>{% endblock %}

@@ -83,7 +83,7 @@
           {% endfor %}
         </div>
       </section>
-      <div class="turno-session-action"><button type="button" class="session-complete-btn" data-complete-group>CONCLUIR SESSÃO →</button></div>
+      <div class="turno-session-action"><button type="button" class="session-complete-btn" data-complete-group>CONCLUIR SESSÃO →</button><button type="button" class="session-edit-btn" data-edit-group>EDITAR</button></div>
     {% endfor %}
 
     <div class="turno-bottom reveal">
@@ -150,14 +150,40 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!draft.children.length){const empty=document.createElement('div');empty.className='review-empty';empty.textContent='Nenhum ponto marcado. A troca será registrada como turno sem pontos adicionais.';draft.appendChild(empty)}
   }
   function scrollToElement(el){ if(!el) return; const y=el.getBoundingClientRect().top + window.scrollY - 105; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }
-  function updateSessionButtons(){ groups.forEach((g,i)=>{ const b=g.querySelector('[data-complete-group]'); if(b) b.textContent=(i===groups.length-1?'FINALIZAR PREENCHIMENTO →':'CONCLUIR SESSÃO →'); }); }
+  function updateSessionButtons(){
+    groups.forEach((g,i)=>{
+      const b=g.querySelector('[data-complete-group]');
+      const edit=g.querySelector('[data-edit-group]');
+      const done=g.classList.contains('completed');
+      if(b){ b.textContent=done ? 'SESSÃO CONCLUÍDA ✓' : (i===groups.length-1?'FINALIZAR PREENCHIMENTO →':'CONCLUIR SESSÃO →'); b.setAttribute('aria-disabled', done ? 'true':'false'); }
+      if(edit) edit.hidden=!done;
+    });
+  }
+  function lockGroup(group, locked){
+    group.classList.toggle('completed', locked);
+    group.querySelectorAll('input, textarea, select').forEach(el=>el.classList.toggle('session-locked-field', locked));
+    updateSessionButtons();
+  }
   function show(n){Object.values(panels).forEach(p=>p.classList.remove('active'));panels[n].classList.add('active');if(n===3){document.getElementById('sendDate').textContent=formatDate(dateInput.value);sync()}window.scrollTo({top:0,behavior:'smooth'})}
   document.querySelectorAll('[data-complete-group]').forEach((btn,i)=>btn.addEventListener('click',()=>{
-    const group=groups[i]; group.classList.add('completed');
+    const group=groups[i];
+    if(group.classList.contains('completed')) return;
+    lockGroup(group,true);
     const next=groups[i+1];
-    if(next){ setTimeout(()=>scrollToElement(next),90); }
+    if(next){ setTimeout(()=>scrollToElement(next),160); }
     else { buildReview(); show(2); }
   }));
+  document.querySelectorAll('[data-edit-group]').forEach((btn,i)=>btn.addEventListener('click',()=>{
+    const group=groups[i];
+    lockGroup(group,false);
+    setTimeout(()=>scrollToElement(group),80);
+  }));
+  // Cards já concluídos ficam protegidos sem desabilitar os campos do formulário;
+  // assim os valores continuam sendo enviados normalmente ao servidor.
+  document.addEventListener('click',e=>{
+    const group=e.target.closest('.turno-group.completed');
+    if(group && !e.target.closest('[data-edit-group]')) e.preventDefault();
+  }, true);
   document.getElementById('goReview').addEventListener('click',()=>{buildReview();show(2)});document.getElementById('backFill').addEventListener('click',()=>show(1));document.getElementById('goSend').addEventListener('click',()=>show(3));document.getElementById('backReview').addEventListener('click',()=>show(2));updateSessionButtons();sync();
 });
 </script>
