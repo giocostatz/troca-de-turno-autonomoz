@@ -60,15 +60,12 @@
 <script>
 function toast(msg){
   const t=document.getElementById('toast');
-  if(!t) return;
   t.textContent=msg;
   t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2800);
 }
-
 function richEmailHtml(){
   const source=document.getElementById('emailPreview');
-  if(!source) return '';
   const clone=source.cloneNode(true);
   clone.querySelectorAll('.email-signature').forEach(el=>el.remove());
   clone.style.cssText='font-family:Arial,sans-serif;background:#ffffff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
@@ -80,97 +77,46 @@ function richEmailHtml(){
   clone.querySelectorAll('strong').forEach(el=>el.style.fontWeight='700');
   return clone.outerHTML;
 }
-
 async function copiarEmail(){
   const el=document.getElementById('emailPreview');
-  if(!el) return;
   const text=el.innerText.trim();
   const html=richEmailHtml();
-  const fallback=()=>{
-    const ta=document.createElement('textarea');
-    ta.value=text;
-    ta.style.position='fixed';
-    ta.style.left='-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-    toast('E-MAIL COPIADO!');
-  };
-  if(navigator.clipboard && window.ClipboardItem){
-    try{
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'text/plain':new Blob([text],{type:'text/plain'}),
-          'text/html':new Blob([html],{type:'text/html'})
-        })
-      ]);
-      toast('E-MAIL COPIADO COM FORMATAÇÃO!');
-    }catch(e){ fallback(); }
-  }else{
-    fallback();
-  }
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('E-MAIL COPIADO!')};
+  if(navigator.clipboard&&window.ClipboardItem){
+    try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);toast('E-MAIL COPIADO COM FORMATAÇÃO!');}
+    catch(e){fallback()}
+  }else fallback();
 }
+async function enviarOutlook(){
+  const preview = document.getElementById('emailPreview');
+  if(!preview){
+    toast('NÃO FOI POSSÍVEL MONTAR O E-MAIL');
+    return;
+  }
 
-function enviarOutlook(){
-  // Open a tab synchronously from the button click so the browser does not
-  // classify it as a blocked popup after the async Microsoft request.
-  const outlookWindow=window.open('about:blank','_blank');
-  if(!outlookWindow){
+  // Outlook Web compose deeplink: opens the user's already-authenticated
+  // mailbox with subject and plain-text body prefilled.
+  const subject = 'Troca de turno — {{ data_display }}';
+  const body = preview.innerText
+    .replace(/\u00a0/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const url =
+    'https://outlook.office.com/mail/deeplink/compose?' +
+    new URLSearchParams({
+      subject: subject,
+      body: body
+    }).toString();
+
+  const win = window.open(url, '_blank');
+  if(!win){
     toast('PERMITA POP-UPS DESTE SITE PARA ABRIR O OUTLOOK');
     return;
   }
 
-  const preview=document.getElementById('emailPreview');
-  const htmlBody=preview ? preview.innerHTML : '';
-  const subject='Troca de turno — {{ data_display }}';
-
-  const form=new FormData();
-  form.append('subject',subject);
-  form.append(
-    'html_body',
-    '<div style="font-family:Segoe UI,Arial,sans-serif;font-size:11pt;color:#17233f;line-height:1.5">'+
-    htmlBody+
-    '</div>'
-  );
-
-  outlookWindow.document.title='Abrindo Outlook…';
-  outlookWindow.document.body.innerHTML='<p style="font-family:Segoe UI,Arial,sans-serif;padding:30px">Conectando ao Outlook…</p>';
-
-  fetch('{{ url_for("outlook_draft", turno_id=turno["id"]) }}',{
-    method:'POST',
-    body:form,
-    credentials:'same-origin'
-  })
-  .then(async response=>{
-    let data={};
-    try{ data=await response.json(); }catch(e){}
-    if(!response.ok && !data.auth_required){
-      throw new Error(data.error || 'Falha ao criar rascunho');
-    }
-    return data;
-  })
-  .then(data=>{
-    if(data.auth_required && data.login_url){
-      outlookWindow.location.href=data.login_url;
-      toast('AUTORIZAÇÃO MICROSOFT NECESSÁRIA');
-      return;
-    }
-
-    if(data.ok && data.webLink){
-      outlookWindow.location.href=data.webLink;
-      toast('RASCUNHO CRIADO NO OUTLOOK');
-      return;
-    }
-
-    outlookWindow.close();
-    toast('NÃO FOI POSSÍVEL CRIAR O RASCUNHO NO OUTLOOK');
-  })
-  .catch(err=>{
-    outlookWindow.close();
-    console.error(err);
-    toast('ERRO AO CONECTAR AO OUTLOOK');
-  });
+  toast('OUTLOOK ABERTO · REVISE E ENVIE');
 }
 </script>
 {% endblock %}
