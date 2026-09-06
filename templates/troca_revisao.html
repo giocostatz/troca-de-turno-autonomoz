@@ -47,7 +47,7 @@
       <strong>TRIAGEM OPERACIONAL</strong>
       <small>A passagem foi registrada. Agora finalize a disponibilidade dos motoristas para concluir este turno.</small>
     </div>
-    <a class="btn primary" href="{{ url_for('triagem') }}">IR PARA TRIAGEM →</a>
+    <a class="btn primary" href="{{ url_for('triagem', turno_id=turno.id if turno is defined else active_turn.id) }}">IR PARA TRIAGEM →</a>
   </div>
 </div>
 {% endblock %}

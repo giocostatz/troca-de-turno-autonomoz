@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set title="Turnos" %}
+{% block content %}
+<div class="report-shell turnos-page">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">PORTAL DE OPERAÇÕES · CONTINUIDADE</div>
+      <h1>TURNOS</h1>
+      <div class="subtitle">Todas as passagens disponibilizadas para a operação, organizadas por mesa.</div>
+    </div>
+    <div class="date">{{ now_local().strftime("%d/%m/%Y") if now_local is defined else "" }}</div>
+  </div>
+
+  <div class="turnos-info reveal delay-1">
+    <div class="turnos-info-icon">↔</div>
+    <div>
+      <strong>ASSUNÇÃO DE TURNO</strong>
+      <small>Qualquer operador pode abrir uma passagem disponível e confirmar o recebimento. A confirmação fica registrada no próprio turno.</small>
+    </div>
+  </div>
+
+  <div class="mesa-turnos-grid reveal delay-2">
+    {% for mesa, items in mesas.items() %}
+    <section class="mesa-turnos-card">
+      <div class="mesa-turnos-head">
+        <div><span>MESA</span><h2>{{ mesa }}</h2></div>
+        <b>{{ items|length }} REGISTRO{{ '' if items|length == 1 else 'S' }}</b>
+      </div>
+
+      {% if items %}
+      <div class="mesa-turnos-list">
+        {% for t in items %}
+        <a class="turno-publicado-card" href="{{ url_for('passagem_recebimento', turno_id=t.id) }}">
+          <div class="turno-publicado-main">
+            <div class="turno-publicado-top">
+              <span>{{ t.periodo }}</span>
+              <span>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }}</span>
+            </div>
+            <strong>{{ t.operador }}</strong>
+            <small>
+              {% if t.recebido_por %}
+                Recebido por {{ t.recebido_por }} · {{ t.recebido_em[11:16] if t.recebido_em else '—' }}
+              {% else %}
+                Entregue às {{ t.entregue_em[11:16] if t.entregue_em else '—' }} · aguardando assunção
+              {% endif %}
+            </small>
+          </div>
+          <div class="turno-publicado-status {% if t.recebido_por %}received{% endif %}">
+            {% if t.recebido_por %}🟢 RECEBIDA{% else %}🟠 AGUARDANDO RECEBIMENTO{% endif %}
+          </div>
+          <div class="turno-publicado-arrow">→</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mesa-turnos-empty">Nenhuma passagem disponibilizada para esta mesa.</div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

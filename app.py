@@ -197,9 +197,7 @@ def require_admin():
     return None
 
 def turno_business_date(now, shift):
-    """Data operacional do turno. O 3º turno pertence à data em que começou."""
-    if shift and shift["code"] == "3º TURNO" and now.hour * 60 + now.minute < 400:
-        return (now.date() - timedelta(days=1)).isoformat()
+    """Data exibida/registrada para o turno: data corrente do calendário."""
     return now.date().isoformat()
 
 def previous_shift_for(shift_code):
@@ -1420,6 +1418,30 @@ def assumir_passagem(turno_id):
             (get_operator_name(), now, turno_id),
         )
     return redirect(url_for("dashboard"))
+
+
+@app.route("/turnos")
+def turnos_operacao():
+    with get_db() as con:
+        turnos = con.execute(
+            """SELECT t.*,
+                      (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_passagem,
+                      (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id) AS total_triagem,
+                      (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
+                      (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias
+               FROM turnos t
+               WHERE t.turno_status IN ('AGUARDANDO_RECEBIMENTO','RECEBIDA')
+                  OR t.triagem_finalizada_em IS NOT NULL
+               ORDER BY
+                  CASE t.mesa
+                    WHEN 'MESA 1' THEN 1 WHEN 'MESA 2' THEN 2 WHEN 'MESA 3' THEN 3
+                    WHEN 'MESA 4' THEN 4 WHEN 'MESA 5' THEN 5 ELSE 9 END,
+                  t.data DESC, t.id DESC"""
+        ).fetchall()
+    mesas = {f"MESA {i}": [] for i in range(1, 6)}
+    for t in turnos:
+        mesas.setdefault(t["mesa"] or "SEM MESA", []).append(t)
+    return render_template("turnos.html", mesas=mesas)
 
 @app.route("/registros")
 def registros():
