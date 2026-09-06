@@ -102,7 +102,11 @@ async function enviarOutlook(){
   // O deeplink do Outlook aceita o corpo como texto simples. Preenchemos
   // automaticamente o corpo e, ao mesmo tempo, deixamos a versão HTML rica
   // na área de transferência para quem quiser aplicar a identidade visual com Ctrl+V.
-  const bodyText=text.replace(/^Assunto:[^\\n]*\\n?/i,'').trim()+'\\r\\n';
+  let bodyText=text.replace(/^Assunto:[^\\n]*\\n?/i,'').trim();
+  // Deixe os rótulos mais legíveis no corpo simples do Outlook; a versão HTML
+  // continua disponível via Ctrl+V para preservar cores e negrito reais.
+  bodyText=bodyText.replace(/^(DEMANDA EM ABERTO|REGIÃO COM BAIXA DISPONIBILIDADE|MOTORISTA COM JORNADA COMPROMETIDA|AGUARDANDO RETORNO|MOTORISTA DESLOCADO)(:)/gmi,'$1$2');
+  bodyText += '\\r\\n';
   const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(bodyText);
   window.open(compose,'_blank','noopener');
   toast(copied ? 'OUTLOOK ABERTO · TEXTO PREENCHIDO · HTML DISPONÍVEL NO CTRL+V' : 'OUTLOOK ABERTO · TEXTO PREENCHIDO');
