@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% set title="Ocorrências" %}
+{% block content %}
+<div class="top reveal">
+  <div>
+    <div class="eyebrow">Registro Operacional</div>
+    <h1>Ocorrências</h1>
+    <div class="subtitle">Registre incidentes relevantes durante o turno e deixe o contexto pronto para continuidade operacional.</div>
+  </div>
+</div>
+
+{% if salvo %}
+<div class="occ-success reveal">✓ Ocorrência registrada com sucesso.</div>
+{% endif %}
+
+<div class="occurrence-grid reveal delay-1">
+  <button type="button" class="occ-card" data-category="ACIDENTE">
+    <span class="occ-icon accident">!</span>
+    <span class="occ-card-text"><b>ACIDENTE</b><small>Registre a ocorrência com base nas evidências disponíveis no momento.</small></span>
+    <span class="occ-arrow">＋</span>
+  </button>
+
+  <button type="button" class="occ-card" data-category="REGIAO_SEM_ACESSO">
+    <span class="occ-icon access">⌁</span>
+    <span class="occ-card-text"><b>REGIÃO INTERDITADA / SEM ACESSO</b><small>Informe o local e o impacto operacional identificado.</small></span>
+    <span class="occ-arrow">＋</span>
+  </button>
+
+  <button type="button" class="occ-card" data-category="OUTRO_INCIDENTE">
+    <span class="occ-icon other">◇</span>
+    <span class="occ-card-text"><b>OUTRO INCIDENTE</b><small>Alagamentos, bloqueios, condições adversas e demais ocorrências.</small></span>
+    <span class="occ-arrow">＋</span>
+  </button>
+</div>
+
+<div id="occurrence-form-wrap" class="occurrence-form-wrap" hidden>
+  <div class="panel occurrence-form-panel">
+    <div class="occ-form-head">
+      <div>
+        <div class="panel-kicker">NOVO REGISTRO</div>
+        <h2 id="occ-title">Ocorrência</h2>
+        <p id="occ-subtitle" class="subtitle"></p>
+      </div>
+      <button type="button" class="btn secondary" id="occ-cancel">Cancelar</button>
+    </div>
+
+    <form method="post" id="occ-form">
+      <input type="hidden" name="categoria" id="occ-category">
+
+      <div id="accident-fields" class="occ-fields" hidden>
+        <div class="occ-section-title">Classificação inicial</div>
+        <div class="occ-help">Se ater às evidências conseguidas no momento da ocorrência.</div>
+
+        <div class="form-grid-2">
+          <label>Classificação inicial
+            <select name="classificacao">
+              <option value="">Selecione</option>
+              <option>Acidente de trânsito</option>
+              <option>Incidente com passageiro</option>
+              <option>Incidente com motorista</option>
+              <option>Outro</option>
+            </select>
+          </label>
+          <label>Identificação da O.S.
+            <input name="os" placeholder="Número da OS">
+          </label>
+          <label>Data da ocorrência
+            <input type="date" name="data_ocorrencia" value="{{ data_default }}">
+          </label>
+          <label>Horário da ocorrência
+            <input type="time" name="horario_ocorrencia">
+          </label>
+          <label>Município e local
+            <input name="municipio_local" placeholder="Município / local">
+          </label>
+          <label>Origem e destino da corrida
+            <input name="origem_destino" placeholder="Origem → destino">
+          </label>
+          <label>Jornada de uso do motorista
+            <input name="jornada_uso" placeholder="Ex.: 04:35 restantes">
+          </label>
+          <label>Quantidade de corridas realizadas
+            <input name="quantidade_corridas" placeholder="Quantidade">
+          </label>
+        </div>
+
+        <label>Descrição do evento
+          <textarea name="descricao" rows="4" placeholder="Descreva objetivamente o que ocorreu, usando apenas as informações disponíveis no momento."></textarea>
+        </label>
+
+        <label>Fotos, vídeos, arquivos e demais evidências disponíveis
+          <textarea name="evidencias" rows="3" placeholder="Registre quais evidências estão disponíveis e onde foram disponibilizadas. Ex.: fotos no grupo do CCO, vídeo recebido pelo motorista..."></textarea>
+        </label>
+      </div>
+
+      <div id="access-fields" class="occ-fields" hidden>
+        <div class="occ-section-title">Região sem acesso</div>
+        <div class="occ-help">Informe a região afetada e o que foi identificado durante o turno.</div>
+        <div class="form-grid-2">
+          <label>Região
+            <input name="regiao" placeholder="Cidade / região / trecho afetado">
+          </label>
+          <label>Data e horário
+            <input type="datetime-local" name="data_ocorrencia">
+          </label>
+        </div>
+        <label>Descrição / impacto operacional
+          <textarea name="descricao" rows="4" placeholder="Informe o motivo do bloqueio, ponto afetado e impacto percebido na operação."></textarea>
+        </label>
+        <label>Evidências disponíveis
+          <textarea name="evidencias" rows="3" placeholder="Fotos, vídeos, avisos, relatos ou outras evidências disponíveis."></textarea>
+        </label>
+      </div>
+
+      <div id="other-fields" class="occ-fields" hidden>
+        <div class="occ-section-title">Demais incidentes</div>
+        <div class="occ-help">Use para alagamentos, bloqueios, condições adversas e outros eventos que mereçam continuidade.</div>
+        <div class="form-grid-2">
+          <label>Tipo de incidente
+            <select name="tipo_incidente">
+              <option value="">Selecione</option>
+              <option>Alagamento</option>
+              <option>Bloqueio de via</option>
+              <option>Condição climática</option>
+              <option>Interdição</option>
+              <option>Outro</option>
+            </select>
+          </label>
+          <label>Região / local
+            <input name="regiao" placeholder="Cidade / região / local">
+          </label>
+          <label>Data e horário
+            <input type="datetime-local" name="data_ocorrencia">
+          </label>
+        </div>
+        <label>Descrição / impacto operacional
+          <textarea name="descricao" rows="4" placeholder="Descreva o incidente e o impacto na operação."></textarea>
+        </label>
+        <label>Evidências disponíveis
+          <textarea name="evidencias" rows="3" placeholder="Registre fotos, vídeos, relatos, avisos ou outras evidências."></textarea>
+        </label>
+      </div>
+
+      <div class="occ-form-actions">
+        <button type="button" class="btn secondary" id="occ-cancel-2">Cancelar</button>
+        <button type="submit" class="btn primary">Registrar ocorrência →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="panel occurrence-history reveal delay-2">
+  <div class="panel-kicker">ÚLTIMOS REGISTROS</div>
+  <h2>Ocorrências recentes</h2>
+  {% if registros %}
+  <div class="occ-history-list">
+    {% for r in registros %}
+    <div class="occ-history-item">
+      <span class="occ-mini {{ r['categoria']|lower }}">{{ "ACIDENTE" if r['categoria']=="ACIDENTE" else "REGIÃO SEM ACESSO" if r['categoria']=="REGIAO_SEM_ACESSO" else "OUTRO INCIDENTE" }}</span>
+      <div><b>{{ r['municipio_local'] or r['regiao'] or r['tipo_incidente'] or "Registro operacional" }}</b><small>{{ r['operador'] or "Operador" }} · {{ r['criado_em']|replace("T"," ") }}</small></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="subtitle">Nenhuma ocorrência registrada ainda.</p>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const wrap=document.getElementById('occurrence-form-wrap');
+  const form=document.getElementById('occ-form');
+  const cat=document.getElementById('occ-category');
+  const title=document.getElementById('occ-title');
+  const subtitle=document.getElementById('occ-subtitle');
+  const sections={
+    ACIDENTE:document.getElementById('accident-fields'),
+    REGIAO_SEM_ACESSO:document.getElementById('access-fields'),
+    OUTRO_INCIDENTE:document.getElementById('other-fields')
+  };
+  const cards=[...document.querySelectorAll('.occ-card')];
+
+  function openForm(category){
+    cards.forEach(c=>c.classList.toggle('selected', c.dataset.category===category));
+    Object.values(sections).forEach(s=>s.hidden=true);
+    sections[category].hidden=false;
+    cat.value=category;
+    const meta={
+      ACIDENTE:['Registro de acidente','Preencha somente com as evidências disponíveis no momento.'],
+      REGIAO_SEM_ACESSO:['Região interditada / sem acesso','Registre o local e o impacto para o próximo turno.'],
+      OUTRO_INCIDENTE:['Outro incidente','Registre o evento e deixe o contexto pronto para continuidade.']
+    }[category];
+    title.textContent=meta[0];
+    subtitle.textContent=meta[1];
+    wrap.hidden=false;
+    wrap.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function closeForm(){
+    wrap.hidden=true;
+    cards.forEach(c=>c.classList.remove('selected'));
+  }
+  cards.forEach(c=>c.addEventListener('click',()=>openForm(c.dataset.category)));
+  document.getElementById('occ-cancel').addEventListener('click',closeForm);
+  document.getElementById('occ-cancel-2').addEventListener('click',closeForm);
+
+  form.addEventListener('submit', function(e){
+    const visible=Object.values(sections).find(s=>!s.hidden);
+    const requiredInputs=[...visible.querySelectorAll('input,select,textarea')];
+    const meaningful=requiredInputs.some(el=>el.value.trim());
+    if(!meaningful){
+      e.preventDefault();
+      alert('Preencha pelo menos uma informação antes de registrar a ocorrência.');
+    }
+  });
+})();
+</script>
+{% endblock %}

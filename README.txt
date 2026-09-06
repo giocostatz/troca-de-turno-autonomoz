@@ -28,3 +28,5 @@ Observação: Goianésia, Ceres e Cacequi foram preservadas como cadastros receb
 
 Execução local: ABRIR_TROCA_DE_TURNO.bat
 Execução online: gunicorn app:app
+
+V2.33: adicionada a opção OUTRAS para MRS, com SLA fixo de 30 minutos.

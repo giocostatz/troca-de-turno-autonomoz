@@ -240,6 +240,25 @@ def init_db():
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS ocorrencias (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            turno_id INTEGER,
+            operador TEXT,
+            categoria TEXT NOT NULL,
+            classificacao TEXT,
+            os TEXT,
+            data_ocorrencia TEXT,
+            horario_ocorrencia TEXT,
+            municipio_local TEXT,
+            descricao TEXT,
+            origem_destino TEXT,
+            jornada_uso TEXT,
+            quantidade_corridas TEXT,
+            regiao TEXT,
+            tipo_incidente TEXT,
+            evidencias TEXT,
+            criado_em TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS questionarios (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, secao TEXT NOT NULL, pergunta TEXT NOT NULL, resposta TEXT NOT NULL, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome));
         CREATE TABLE IF NOT EXISTS rumo_draft_cities (
@@ -1043,6 +1062,56 @@ def troca_revisao():
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
     )
 
+
+
+@app.route("/ocorrencias", methods=["GET", "POST"])
+def ocorrencias():
+    if request.method == "POST":
+        categoria = request.form.get("categoria", "").strip().upper()
+        if categoria not in {"ACIDENTE", "REGIAO_SEM_ACESSO", "OUTRO_INCIDENTE"}:
+            return redirect(url_for("ocorrencias"))
+
+        agora = datetime.now().isoformat(timespec="seconds")
+        with get_db() as con:
+            con.execute(
+                """INSERT INTO ocorrencias(
+                    turno_id, operador, categoria, classificacao, os,
+                    data_ocorrencia, horario_ocorrencia, municipio_local,
+                    descricao, origem_destino, jornada_uso, quantidade_corridas,
+                    regiao, tipo_incidente, evidencias, criado_em
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    session.get("turno_id"),
+                    get_operator_name(),
+                    categoria,
+                    request.form.get("classificacao", "").strip(),
+                    request.form.get("os", "").strip(),
+                    request.form.get("data_ocorrencia", "").strip(),
+                    request.form.get("horario_ocorrencia", "").strip(),
+                    request.form.get("municipio_local", "").strip(),
+                    request.form.get("descricao", "").strip(),
+                    request.form.get("origem_destino", "").strip(),
+                    request.form.get("jornada_uso", "").strip(),
+                    request.form.get("quantidade_corridas", "").strip(),
+                    request.form.get("regiao", "").strip(),
+                    request.form.get("tipo_incidente", "").strip(),
+                    request.form.get("evidencias", "").strip(),
+                    agora,
+                ),
+            )
+        return redirect(url_for("ocorrencias", salvo=1))
+
+    with get_db() as con:
+        registros = con.execute(
+            """SELECT * FROM ocorrencias
+               ORDER BY id DESC LIMIT 12"""
+        ).fetchall()
+    return render_template(
+        "ocorrencias.html",
+        registros=registros,
+        salvo=request.args.get("salvo") == "1",
+        data_default=datetime.now().strftime("%Y-%m-%d"),
+    )
 
 @app.route("/deslocados")
 def deslocados():
