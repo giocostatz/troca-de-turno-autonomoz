@@ -16,7 +16,7 @@
       <div class="toolbar-title">PASSAGEM PRONTA PARA ENVIO</div>
       <div class="actions">
         <button type="button" class="primary" onclick="copiarEmail()">📋 COPIAR E-MAIL</button>
-        <a class="btn outlook-send" href="{{ url_for('fechamento_outlook', turno_id=turno['id']) }}" target="_blank" rel="noopener">✉ ENVIAR NO OUTLOOK</a>
+        <button type="button" class="outlook-send" onclick="enviarOutlook()">✉ ENVIAR NO OUTLOOK</button>
         <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
       </div>
     </div>
@@ -58,17 +58,52 @@
 {% endblock %}
 {% block scripts %}
 <script>
-function copiarEmail(){
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function richEmailHtml(){
+  const source=document.getElementById('emailPreview');
+  const clone=source.cloneNode(true);
+  clone.querySelectorAll('.email-signature').forEach(el=>el.remove());
+  clone.style.cssText='font-family:Arial,sans-serif;background:#ffffff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
+  clone.querySelectorAll('.email-subject').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:18px;font-weight:700;color:#17365d;border-bottom:2px solid #d7e3ef;padding:0 0 14px;margin:0 0 24px;');
+  clone.querySelectorAll('p').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:10px 0;');
+  clone.querySelectorAll('h3').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;letter-spacing:.6px;text-transform:uppercase;margin:24px 0 8px;padding:8px 0 8px;border-bottom:2px solid #c8f000;color:#1266a3;');
+  clone.querySelectorAll('ul').forEach(el=>el.style.cssText='margin:5px 0 16px;padding-left:24px;');
+  clone.querySelectorAll('li').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:5px 0;');
+  clone.querySelectorAll('strong').forEach(el=>el.style.fontWeight='700');
+  return clone.outerHTML;
+}
+async function copiarEmail(){
   const el=document.getElementById('emailPreview');
   const text=el.innerText.trim();
-  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();sucesso()};
-  const sucesso=()=>{const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};
-  if(navigator.clipboard && window.ClipboardItem){
-    navigator.clipboard.write([new ClipboardItem({
-      'text/plain':new Blob([text],{type:'text/plain'}),
-      'text/html':new Blob([el.outerHTML],{type:'text/html'})
-    })]).then(sucesso).catch(fallback);
+  const html=richEmailHtml();
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('E-MAIL COPIADO!')};
+  if(navigator.clipboard&&window.ClipboardItem){
+    try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);toast('E-MAIL COPIADO COM FORMATAÇÃO!');}
+    catch(e){fallback()}
   }else fallback();
+}
+async function enviarOutlook(){
+  const source=document.getElementById('emailPreview');
+  const text=source.innerText.trim();
+  const html=richEmailHtml();
+  let copied=false;
+  if(navigator.clipboard&&window.ClipboardItem){
+    try{
+      await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);
+      copied=true;
+    }catch(e){}
+  }
+  const subject='Troca de turno — {{ data_display }}';
+  // Outlook deeplink accepts the body as plain text. The rich HTML is copied to the clipboard
+  // first so the operator can paste it directly into the new message with Ctrl+V.
+  const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject);
+  window.open(compose,'_blank','noopener');
+  toast(copied ? 'OUTLOOK ABERTO · COLE O E-MAIL FORMATADO COM CTRL+V' : 'OUTLOOK ABERTO · USE COPIAR E-MAIL PARA FORMATAR');
 }
 </script>
 {% endblock %}

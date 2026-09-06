@@ -1,30 +1,32 @@
-Troca de Turno Automática — V2.35.1
+Troca de Turno Automática — V2.24
 
-Atualização: envio da passagem operacional diretamente pelo Outlook Web.
+Nova área de TROCA DE TURNO reformulada como passagem operacional por cards interativos.
 
-OUTLOOK
-- Novo botão "ENVIAR NO OUTLOOK" na tela de Fechamento.
-- Abre uma nova mensagem no Outlook Web já autenticado na conta do usuário.
-- Assunto da troca é preenchido automaticamente.
-- Corpo da mensagem é montado automaticamente a partir do relatório do turno.
-- O conteúdo é enviado como texto simples no deeplink do Outlook, preservando o fluxo seguro de conferência antes do envio.
-- O sistema NÃO envia o e-mail sozinho: o usuário revisa a mensagem e clica em Enviar no Outlook.
-- O destinatário não é fixado no sistema nesta versão, permitindo que o usuário escolha a pessoa/equipe no próprio Outlook.
+TROCA DE TURNO AUTOMÁTICA — V2.17 RUMO
 
-DEMAIS RECURSOS MANTIDOS
-- Dashboard Autonomoz.
-- Troca de Turno por sessões interativas.
-- Triagem MRS, VLI e Rumo.
-- Controle de SLA Eventual e Agendada.
-- Motoristas deslocados.
-- Registro de ocorrências.
-- Histórico e Fechamento.
-- Login por operador.
+Atualização: inclusão da estrutura operacional da Rumo.
+
+RUMO
+- Entrada por cliente > Rumo > Mesa 1 / Mesa 2.
+- Mesa 1 separada em Paulista, Central e Norte.
+- Mesa 2 separada em Paulista e Malha Sul.
+- Exibição restrita às cidades críticas solicitadas.
+- Busca por cidade dentro de cada mesa.
+- Cadastro mestre de motoristas em SQLite, com nome, telefone, carro, placa, cidade, mesa e bloco.
+- Online/Offline não é armazenado como característica permanente.
+- Triagem por cidade, com jornada restante, status e Mostrar no relatório.
+- Cada cidade da Rumo é salva independentemente, sem apagar as cidades já triadas no mesmo turno.
+
+CIDADES CRÍTICAS CONFIGURADAS
+MESA 1 — PAULISTA: São José do Rio Preto/SP; Santa Fé do Sul/SP.
+MESA 1 — CENTRAL: Gurupi/TO; Porangatu/GO; Uruaçu/GO; Anápolis/GO; Rio Verde/GO; Pires do Rio/GO; Indiara/GO; São Simão/GO.
+MESA 1 — NORTE: Inocência/MS; Chapadão do Sul/MS; Alto Taquari/MT; Alto Araguaia/MT; Itiquira/MT; Rondonópolis/MT.
+MESA 2 — PAULISTA: Campinas/SP; Itu/SP; Embu-Guaçu/SP; Mairinque/SP; Araraquara/SP.
+MESA 2 — MALHA SUL: Reserva/PR; Cruz Alta/RS; Paranaguá/PR; Cascavel/PR; Ponta Grossa/PR.
+
+Observação: Goianésia, Ceres e Cacequi foram preservadas como cadastros recebidos na base mestre, mas não aparecem como cidades críticas na navegação atual.
 
 Execução local: ABRIR_TROCA_DE_TURNO.bat
 Execução online: gunicorn app:app
 
-
-CORREÇÃO V2.35.1
-- A tela REVISÃO DA TROCA agora também exibe o botão ENVIAR NO OUTLOOK.
-- O botão usa o mesmo deeplink do fechamento, abrindo uma nova mensagem com assunto e corpo preenchidos.
+V2.33: adicionada a opção OUTRAS para MRS, com SLA fixo de 30 minutos.

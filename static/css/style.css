@@ -457,12 +457,6 @@ input[type="password"]{
 .occ-mini{font-size:8px;font-weight:900;padding:6px 8px;border-radius:7px;background:rgba(255,166,67,.12);color:#ffc27e;border:1px solid rgba(255,166,67,.22);white-space:nowrap}
 @media(max-width:900px){.occurrence-grid{grid-template-columns:1fr}.form-grid-2{grid-template-columns:1fr}}
 
-/* V2.35 — ação de envio da passagem diretamente no Outlook Web */
-.outlook-send {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  text-decoration: none;
-  cursor: pointer;
-}
+/* V2.35.2 — envio Outlook */
+.outlook-send{background:linear-gradient(135deg,#17365d,#245a8e)!important;border-color:rgba(200,240,0,.55)!important;box-shadow:0 8px 24px rgba(23,54,93,.18)}
+.outlook-send:hover{border-color:#c8f000!important}

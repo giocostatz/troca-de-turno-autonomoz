@@ -2,7 +2,7 @@
 <div class="report-shell">
 <div class="top reveal"><div><div class="eyebrow">Troca de Turno Automática</div><h1>Disponibilidade</h1><div class="subtitle">Relatório pronto para conferência e envio.</div></div><div class="date">{{ data_display }}</div></div>
 <div class="card report-card reveal delay-1">
-<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><a class="btn outlook-send" href="{{ url_for('fechamento_outlook', turno_id=turno['id']) }}" target="_blank" rel="noopener">✉ Enviar no Outlook</a><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
+<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><button type="button" class="outlook-send" onclick="enviarOutlook()">✉ Enviar no Outlook</button><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
 <div class="report" id="relatorio"><div class="report-title">DISPONIBILIDADE — {{ data_display }}</div>
 {% set ns=namespace(last_malha='',last_cidade='') %}
 {% for row in rows %}{% set malha=row.malha %}{% set cidade=row.cidade %}{% set motorista=row.motorista %}{% set status=row.status %}{% set jornada=row.jornada %}
@@ -17,5 +17,30 @@
 <div class="toast" id="toast">TURNO COPIADO!</div>
 {% endblock %}
 {% block scripts %}<script>
-function copiarTurno(){const report=document.getElementById('relatorio');const text=report.innerText.trim();if(!text)return;const clone=report.cloneNode(true);clone.querySelectorAll('.report-title').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:16px;font-weight:700;margin:0 0 18px;color:#172033;');clone.querySelectorAll('.section').forEach(el=>el.style.cssText='margin:18px 0 0;padding:0;');clone.querySelectorAll('.section h2').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;font-weight:700;margin:0 0 7px;padding:0 0 7px;border-bottom:1px solid #cbd5e1;color:#172033;');clone.querySelectorAll('.line').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:12px;line-height:1.8;color:#172033;margin:0;');clone.style.cssText='font-family:Arial,sans-serif;background:#fff;color:#172033;padding:4px 0;';const htmlContent=clone.outerHTML;const sucesso=()=>{const t=document.getElementById('toast');t.textContent='TURNO COPIADO COM FORMATAÇÃO!';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);sucesso()};if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([htmlContent],{type:'text/html'})})]).then(sucesso).catch(fallback)}else fallback()}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+function richTurnoHtml(){
+ const report=document.getElementById('relatorio');
+ const clone=report.cloneNode(true);
+ clone.style.cssText='font-family:Arial,sans-serif;background:#fff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
+ clone.querySelectorAll('.report-title').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:18px;font-weight:700;margin:0 0 24px;color:#17365d;border-bottom:2px solid #d7e3ef;padding-bottom:14px;');
+ clone.querySelectorAll('.section').forEach(el=>el.style.cssText='margin:24px 0 0;padding:0;');
+ clone.querySelectorAll('.section h2').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;font-weight:700;margin:0 0 9px;padding:8px 0 8px;border-bottom:2px solid #c8f000;color:#1266a3;letter-spacing:.6px;');
+ clone.querySelectorAll('.report-subsection').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#1266a3;margin:13px 0 5px;');
+ clone.querySelectorAll('.line').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.75;color:#243447;margin:4px 0;');
+ clone.querySelectorAll('.dot').forEach(el=>el.style.cssText='display:inline-block;margin-right:7px;');
+ return clone.outerHTML;
+}
+async function copiarTurno(){
+ const report=document.getElementById('relatorio');const text=report.innerText.trim();if(!text)return;const htmlContent=richTurnoHtml();
+ const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('TURNO COPIADO!')};
+ if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([htmlContent],{type:'text/html'})})]);toast('TURNO COPIADO COM FORMATAÇÃO!')}catch(e){fallback()}}else fallback();
+}
+async function enviarOutlook(){
+ const report=document.getElementById('relatorio');const text=report.innerText.trim();const html=richTurnoHtml();let copied=false;
+ if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);copied=true}catch(e){}}
+ const subject='Troca de turno — {{ data_display }}';
+ const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject);
+ window.open(compose,'_blank','noopener');
+ toast(copied?'OUTLOOK ABERTO · COLE O RELATÓRIO FORMATADO COM CTRL+V':'OUTLOOK ABERTO · USE COPIAR TURNO PARA FORMATAR');
+}
 </script>{% endblock %}
