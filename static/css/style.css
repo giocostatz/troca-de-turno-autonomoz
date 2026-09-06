@@ -758,3 +758,20 @@ input[type="password"]{
 .receipt-self-block strong{font-size:12px}
 .receipt-self-block small{font-size:9px;opacity:.58}
 @media(max-width:650px){.receipt-self-block{align-items:flex-start}}
+
+/* V3.2.9 — cópia da passagem antes da disponibilização */
+.copy-passage-row{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 18px 18px;
+  border-top:1px solid rgba(88,161,220,.08);
+}
+.copy-passage-status{
+  font-size:9px;
+  color:#72d6a1;
+  opacity:.85;
+}
+@media(max-width:650px){
+  .copy-passage-row{align-items:flex-start;flex-direction:column}
+}

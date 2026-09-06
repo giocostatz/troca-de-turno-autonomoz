@@ -38,6 +38,11 @@
         <div class="review-empty">Nenhum ponto adicional foi registrado nesta passagem.</div>
       {% endif %}
     </div>
+
+    <div class="copy-passage-row">
+      <button type="button" class="btn secondary" id="copyPassagemBtn">▣ COPIAR PASSAGEM COMPLETA</button>
+      <span id="copyPassagemStatus" class="copy-passage-status" aria-live="polite"></span>
+    </div>
   </div>
 
   <div class="triage-next-step reveal delay-2">
@@ -50,4 +55,63 @@
     <a class="btn primary" href="{{ url_for('triagem', turno_id=turno.id if turno is defined else active_turn.id) }}">IR PARA TRIAGEM →</a>
   </div>
 </div>
+
+<script>
+(function(){
+  const btn = document.getElementById("copyPassagemBtn");
+  const status = document.getElementById("copyPassagemStatus");
+  const preview = document.querySelector(".portal-passagem-preview");
+  if(!btn || !preview) return;
+
+  function plainText(){
+    return preview.innerText.trim();
+  }
+
+  async function copyPassagem(){
+    const html = preview.outerHTML;
+    const plain = plainText();
+
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        const item = new ClipboardItem({
+          "text/plain": new Blob([plain], {type:"text/plain"}),
+          "text/html": new Blob([html], {type:"text/html"})
+        });
+        await navigator.clipboard.write([item]);
+      } else if(navigator.clipboard){
+        await navigator.clipboard.writeText(plain);
+      } else {
+        throw new Error("clipboard indisponível");
+      }
+
+      btn.textContent = "✓ PASSAGEM COPIADA";
+      status.textContent = "A passagem completa foi copiada.";
+      setTimeout(function(){
+        btn.textContent = "▣ COPIAR PASSAGEM COMPLETA";
+        status.textContent = "";
+      }, 2200);
+    } catch(e){
+      const area = document.createElement("textarea");
+      area.value = plain;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try{
+        document.execCommand("copy");
+        btn.textContent = "✓ PASSAGEM COPIADA";
+        status.textContent = "A passagem completa foi copiada.";
+      } finally {
+        area.remove();
+        setTimeout(function(){
+          btn.textContent = "▣ COPIAR PASSAGEM COMPLETA";
+          status.textContent = "";
+        }, 2200);
+      }
+    }
+  }
+
+  btn.addEventListener("click", copyPassagem);
+})();
+</script>
 {% endblock %}
