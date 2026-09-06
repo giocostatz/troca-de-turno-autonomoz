@@ -1,6 +1,4 @@
-Troca de Turno Automática — V3.2.3
-Correção definitiva do Dashboard visual.
-Marca: ATZ TURNO.
-Eyebrow: CCO. Tagline removida.
-Card TURNO ATUAL removido.
-Botão INICIAR/CONTINUAR PASSAGEM posicionado imediatamente acima dos cards de turno, alinhado à direita.
+Troca de Turno Automática — V3.2.4
+Correção do Dashboard: CCO, sem tagline, marca ATZ TURNO, sem card TURNO ATUAL.
+Botão INICIAR/CONTINUAR PASSAGEM fica acima dos cards de 1º/2º/3º turno.
+VISIBILIDADE permanece abaixo dos turnos.

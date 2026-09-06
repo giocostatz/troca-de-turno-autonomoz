@@ -1,49 +1,95 @@
 {% extends "base.html" %}{% set title="Dashboard" %}{% block content %}
 <div class="dashboard-only-shifts">
-<div class="top reveal"><div><div class="eyebrow">CCO</div><h1>Bom dia, {{ operator_name }}.</h1></div></div>
-<div class="shift-section reveal delay-1"><div class="section-heading"><div><div class="eyebrow">CONTROLE DE TURNOS</div><h2>Turnos de operação</h2></div><div class="live-clock" id="liveClock">{{ now_clock or "--:--:--" }}</div></div><div class="shift-grid"><div class="dashboard-current-action reveal delay-2">
-  {% if active_turn %}
-    <a class="btn primary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">CONTINUAR PASSAGEM →</a>
-  {% else %}
-    <a class="btn primary" href="{{ url_for('troca_de_turno') }}">+ INICIAR PASSAGEM DE TURNO</a>
-  {% endif %}
-</div>
-{% for sh in shift_cards %}<a class="shift-card {% if sh.is_current %}current{% endif %}" href="{% if sh.row %}{{ url_for('questionario', turno_id=sh.row.id) }}{% else %}{{ url_for('troca_de_turno') }}{% endif %}"><div class="shift-top"><span>{{ sh.code }}</span>{% if sh.is_current %}<b>● ATUAL</b>{% endif %}</div><strong>{{ sh.label }}</strong><div class="shift-time">{{ sh.start }} — {{ sh.end }}</div><div class="shift-status">{% if sh.row %}🟢 {{ sh.row.operador or 'Operador' }} · {{ sh.row.mesa or 'Mesa não selecionada' }}{% elif sh.is_current %}🟡 Pronto para iniciar{% else %}⚪ Aguardando{% endif %}</div><div class="shift-arrow">→</div></a>{% endfor %}</div></div>
-<div class="visibilidade-dashboard-card reveal delay-1">
-  <div class="visibilidade-card-copy">
-    <span>CONTINUIDADE OPERACIONAL</span>
-    <strong>VISIBILIDADE</strong>
-    <small>Consulte as passagens disponíveis por mesa e acompanhe quem já assumiu o próximo turno.</small>
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CCO</div>
+      <h1>BOM DIA, {{ operator_name }}.</h1>
+    </div>
   </div>
-  <a class="visibilidade-card-action" href="{{ url_for('turnos_operacao') }}">
-    <span>ABRIR</span><b>→</b>
-  </a>
-</div>
 
-</div>
-{% endif %}
-{% if pending_passages %}
-<div class="pending-handover reveal delay-3">
-  <div class="panel-kicker">CONTINUIDADE DO PRÓXIMO TURNO</div>
-  <h2>PASSAGENS AGUARDANDO RECEBIMENTO</h2>
-  <div class="pending-handover-grid">
-  {% for p in pending_passages %}
-    <a class="pending-handover-card" href="{{ url_for('passagem_recebimento', turno_id=p.id) }}">
-      <div><span>{{ p.periodo }} · {{ p.mesa }}</span><strong>{{ p.operador }}</strong><small>Entregue em {{ p.entregue_em[11:16] if p.entregue_em else '—' }}</small></div>
-      <b>ABRIR E ASSUMIR →</b>
-    </a>
-  {% endfor %}
+  <div class="shift-section reveal delay-1">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">CONTROLE DE TURNOS</div>
+        <h2>TURNOS DE OPERAÇÃO</h2>
+      </div>
+      <div class="live-clock" id="liveClock">{{ now_clock or "--:--:--" }}</div>
+    </div>
+
+    <div class="dashboard-current-action reveal delay-2">
+      {% if active_turn %}
+        <a class="btn primary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">CONTINUAR PASSAGEM →</a>
+      {% else %}
+        <a class="btn primary" href="{{ url_for('troca_de_turno') }}">+ INICIAR PASSAGEM DE TURNO</a>
+      {% endif %}
+    </div>
+
+    <div class="shift-grid">
+      {% for sh in shift_cards %}
+      <a class="shift-card {% if sh.is_current %}current{% endif %}"
+         href="{% if sh.row %}{{ url_for('questionario', turno_id=sh.row.id) }}{% else %}{{ url_for('troca_de_turno') }}{% endif %}">
+        <div class="shift-top">
+          <span>{{ sh.code }}</span>
+          {% if sh.is_current %}<b>● ATUAL</b>{% endif %}
+        </div>
+        <strong>{{ sh.label }}</strong>
+        <div class="shift-time">{{ sh.start }} — {{ sh.end }}</div>
+        <div class="shift-status">
+          {% if sh.row %}
+            🟢 {{ sh.row.operador or 'Operador' }} · {{ sh.row.mesa or 'Mesa não selecionada' }}
+          {% elif sh.is_current %}
+            🟡 PRONTO PARA INICIAR
+          {% else %}
+            ⚪ AGUARDANDO
+          {% endif %}
+        </div>
+        <div class="shift-arrow">→</div>
+      </a>
+      {% endfor %}
+    </div>
   </div>
-</div>
-{% endif %}
-<script>
-function updateClock(){
-  const e=document.getElementById("liveClock");
-  if(!e)return;
-  e.textContent=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date());
-}
-updateClock();
-setInterval(updateClock,1000);
-</script>
+
+  <div class="visibilidade-dashboard-card reveal delay-2">
+    <div class="visibilidade-card-copy">
+      <span>CONTINUIDADE OPERACIONAL</span>
+      <strong>VISIBILIDADE</strong>
+      <small>Consulte as passagens disponíveis por mesa e acompanhe quem já assumiu o próximo turno.</small>
+    </div>
+    <a class="visibilidade-card-action" href="{{ url_for('turnos_operacao') }}">
+      <span>ABRIR</span><b>→</b>
+    </a>
+  </div>
+
+  {% if pending_passages %}
+  <div class="pending-handover reveal delay-3">
+    <div class="panel-kicker">CONTINUIDADE DO PRÓXIMO TURNO</div>
+    <h2>PASSAGENS AGUARDANDO RECEBIMENTO</h2>
+    <div class="pending-handover-grid">
+      {% for p in pending_passages %}
+      <a class="pending-handover-card" href="{{ url_for('passagem_recebimento', turno_id=p.id) }}">
+        <div>
+          <span>{{ p.periodo }} · {{ p.mesa }}</span>
+          <strong>{{ p.operador }}</strong>
+          <small>Entregue em {{ p.entregue_em[11:16] if p.entregue_em else '—' }}</small>
+        </div>
+        <b>ABRIR E ASSUMIR →</b>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <script>
+  function updateClock(){
+    const e=document.getElementById("liveClock");
+    if(!e)return;
+    e.textContent=new Intl.DateTimeFormat("pt-BR",{
+      timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",
+      second:"2-digit",hour12:false
+    }).format(new Date());
+  }
+  updateClock();
+  setInterval(updateClock,1000);
+  </script>
 </div>
 {% endblock %}

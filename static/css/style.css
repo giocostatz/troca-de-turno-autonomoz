@@ -682,20 +682,13 @@ input[type="password"]{
   .dashboard-current-action{justify-content:flex-start}
 }
 
-/* V3.2.3 — correção definitiva do Dashboard */
+/* V3.2.4 — posição final do botão de passagem */
 .dashboard-current-action{
-  width:100%;
   display:flex;
   justify-content:flex-end;
   align-items:center;
-  margin:0 0 8px;
   min-height:42px;
-  box-sizing:border-box;
+  margin:2px 0 10px;
 }
-.dashboard-current-action .btn.primary{
-  margin:0;
-  padding:11px 16px;
-}
-@media(max-width:650px){
-  .dashboard-current-action{justify-content:flex-start}
-}
+.dashboard-current-action .btn.primary{margin:0}
+@media(max-width:650px){.dashboard-current-action{justify-content:flex-start}}
