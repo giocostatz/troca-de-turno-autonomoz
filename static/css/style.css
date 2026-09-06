@@ -704,3 +704,31 @@ input[type="password"]{
 .shift-grid{
   margin-top:0;
 }
+
+/* V3.2.6 — somente Turnos de Operação */
+.shift-section{
+  position:relative;
+}
+.shift-section .section-heading{
+  margin-bottom:0;
+}
+.shift-section .dashboard-current-action{
+  position:absolute;
+  top:44px;
+  right:0;
+  z-index:3;
+  min-height:0;
+  margin:0;
+}
+.shift-section .shift-grid{
+  margin-top:8px;
+}
+@media(max-width:650px){
+  .shift-section .dashboard-current-action{
+    position:static;
+    margin:10px 0 4px;
+  }
+  .shift-section .shift-grid{
+    margin-top:0;
+  }
+}
