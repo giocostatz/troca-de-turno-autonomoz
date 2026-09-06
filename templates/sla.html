@@ -1,14 +1,64 @@
 {% extends "base.html" %}{% set title="Controle de SLA" %}{% block content %}
-<div class="top"><div><div class="eyebrow">Operação</div><h1>Controle de SLA</h1><div class="subtitle">A tela visual da V2 está pronta para receber as regras completas da calculadora.</div></div></div>
-<div class="panel"><h2>Nova análise</h2><div class="grid2">
-<div><label>Cliente</label><select><option>MRS</option><option>VLI</option><option>LORAM</option></select></div>
-<div><label>Tipo</label><select><option>Eventual</option><option>Agendada</option></select></div>
-<div><label>Número da OS</label><input placeholder="Ex.: 1413200"></div>
-<div><label>Cidade</label><input placeholder="Ex.: Itaguaí/RJ"></div>
-<div><label>Disparo automático</label><input placeholder="03:01:55"></div>
-<div><label>Agendamento</label><input placeholder="04:30:00"></div>
-<div><label>Aceite</label><input placeholder="03:09:18"></div>
-<div><label>Chegada nas proximidades</label><input placeholder="03:28:16"></div>
-</div><div class="actions"><button type="button">Calcular SLA</button><a class="btn secondary" href="{{ url_for('historico') }}">Ver histórico</a></div></div>
-<div class="panel"><h2>Resultado</h2><div class="card"><div class="label">Aguardando análise</div><div class="value">—</div><div class="hint">O motor de cálculo será conectado nesta etapa da V2.</div></div></div>
+<div class="top reveal"><div><div class="eyebrow">OPERAÇÃO</div><h1>CONTROLE DE SLA</h1><div class="subtitle">CALCULE UMA OS EM TEMPO REAL, REGISTRE O RESULTADO E DEIXE O HISTÓRICO DA OPERAÇÃO DOCUMENTADO.</div></div></div>
+
+<div class="sla-layout">
+  <section class="panel sla-panel reveal">
+    <div class="sla-head"><div><div class="panel-kicker">NOVA ANÁLISE</div><h2>CALCULADORA SLA</h2></div><div class="sla-status" id="liveStatus">PRONTA PARA ANÁLISE</div></div>
+    <form id="slaForm" method="post" action="{{ url_for('calcular_sla') }}">
+      <div class="sla-section-title"><span>01</span> IDENTIFICAÇÃO DA OS</div>
+      <div class="grid2">
+        <div><label>CLIENTE</label><select name="cliente" id="cliente" required><option value="VLI">VLI</option><option value="MRS">MRS</option><option value="LORAM">LORAM</option></select></div>
+        <div><label>TIPO DE ATENDIMENTO</label><select name="tipo" id="tipo" required><option value="Eventual">EVENTUAL</option><option value="Agendada">AGENDADA</option></select></div>
+        <div><label>NÚMERO DA OS</label><input name="os" id="os" placeholder="EX.: 1413200" required></div>
+        <div><label>CIDADE / ORIGEM</label><input name="cidade" id="cidade" list="cidades" placeholder="EX.: ARAGUARI/MG" required><datalist id="cidades"></datalist></div>
+      </div>
+
+      <div class="sla-section-title"><span>02</span> MARCOS DA VIAGEM</div>
+      <div class="grid2">
+        <div><label>DISPARO AUTOMÁTICO</label><input type="time" step="1" name="disparo" id="disparo" required></div>
+        <div><label>ACEITE</label><input type="time" step="1" name="aceite" id="aceite"><small class="field-note">INFORMATIVO. NÃO ALTERA O CÁLCULO.</small></div>
+        <div><label>AGENDAMENTO</label><input type="time" step="1" name="agendamento" id="agendamento"><small class="field-note">USADO NO ATENDIMENTO AGENDADO.</small></div>
+        <div><label>CHEGADA NAS PROXIMIDADES</label><input type="time" step="1" name="chegada" id="chegada" required></div>
+      </div>
+
+      <div class="sla-section-title"><span>03</span> REGRA APLICADA</div>
+      <div class="rule-grid">
+        <div class="rule-card"><div class="rule-label">PRAZO SLA DA CIDADE</div><div class="rule-value"><input type="number" min="0" max="600" name="sla_minutos" id="sla_minutos" placeholder="MIN" required><span>MINUTOS</span></div><div class="field-note" id="slaHint">INFORME O PRAZO DA CIDADE.</div></div>
+        <label class="nc-card"><input type="checkbox" name="nc" id="nc"><span><b>FORA DA BASE / SEM MOTORISTA DA EMPRESA</b><small>MARQUE PARA RESULTADO N/C. A OS NÃO ENTRA COMO CUMPRIMENTO OU DESCUMPRIMENTO.</small></span></label>
+      </div>
+
+      <div class="actions"><button class="primary" type="submit">CALCULAR E REGISTRAR</button><a class="btn secondary" href="{{ url_for('historico') }}">VER HISTÓRICO</a></div>
+      <div id="clientWarning" class="sla-warning" hidden></div>
+    </form>
+  </section>
+
+  <section class="panel result-panel reveal delay-1" id="resultPanel">
+    <div class="panel-kicker">RESULTADO</div><h2>ANÁLISE DA OS</h2>
+    <div id="resultEmpty" class="result-empty"><div class="result-orbit">⌁</div><strong>AGUARDANDO CÁLCULO</strong><span>O RESULTADO APARECERÁ AQUI.</span></div>
+    <div id="resultBox" class="result-box" hidden>
+      <div class="result-badge" id="resultBadge">—</div>
+      <div class="result-main" id="resultMain">—</div>
+      <div class="result-detail" id="resultDetail">—</div>
+      <div class="result-metrics"><div><span>OS</span><b id="rOs">—</b></div><div><span>REGRA</span><b id="rRule">—</b></div><div><span>DEADLINE</span><b id="rDeadline">—</b></div><div><span>CHEGADA</span><b id="rArrival">—</b></div></div>
+    </div>
+  </section>
+</div>
+
+<style>
+.sla-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr);gap:18px;align-items:start}.sla-panel,.result-panel{padding:24px}.sla-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.sla-status{font-size:8px;color:#7eb7e8;border:1px solid rgba(74,167,255,.18);padding:8px 10px;border-radius:9px;background:rgba(14,36,59,.6);white-space:nowrap}.sla-section-title{display:flex;align-items:center;gap:9px;margin:23px 0 13px;color:#c9d9e8;font-size:10px;font-weight:800;letter-spacing:.07em}.sla-section-title span{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#0e2842;border:1px solid rgba(74,167,255,.22);color:#6fb6ee;font-size:8px}.field-note{display:block;color:#7189a0;font-size:7px;margin-top:5px;line-height:1.5}.rule-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rule-card,.nc-card{border:1px solid rgba(156,190,224,.12);border-radius:13px;background:rgba(7,21,36,.55);padding:14px}.rule-label{color:#8098af;font-size:8px;font-weight:800;margin-bottom:9px}.rule-value{display:flex;align-items:center;gap:8px}.rule-value input{max-width:130px;font-size:14px;font-weight:800}.rule-value span{font-size:8px;color:#849bb1}.nc-card{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.nc-card input{width:18px;height:18px;accent-color:#f0a34b;margin-top:1px}.nc-card b{display:block;font-size:9px}.nc-card small{display:block;color:#7189a0;font-size:7px;line-height:1.5;margin-top:5px}.sla-warning{margin-top:13px;border:1px solid rgba(240,163,75,.28);background:rgba(240,163,75,.07);color:#f1c68f;border-radius:10px;padding:10px;font-size:8px}.result-panel{position:sticky;top:25px;min-height:390px}.result-empty{text-align:center;padding:58px 10px;color:#8aa2ba}.result-empty strong{display:block;font-size:10px;color:#cbd8e6}.result-empty span{display:block;font-size:8px;margin-top:7px}.result-orbit{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;border:1px solid rgba(74,167,255,.25);box-shadow:0 0 0 9px rgba(74,167,255,.025),0 0 45px rgba(74,167,255,.06);animation:float 3s ease-in-out infinite;color:#7ebcf0;font-size:24px}.result-box{padding-top:8px}.result-badge{display:inline-flex;padding:7px 10px;border-radius:8px;font-size:8px;font-weight:800;border:1px solid rgba(74,167,255,.22);background:rgba(22,57,87,.5);color:#9ed1f7}.result-badge.ok{background:rgba(67,209,122,.09);border-color:rgba(67,209,122,.25);color:#73e19e}.result-badge.fail{background:rgba(255,102,120,.08);border-color:rgba(255,102,120,.24);color:#ff8a98}.result-badge.nc{background:rgba(125,142,161,.09);border-color:rgba(125,142,161,.22);color:#aebdcb}.result-main{font-size:30px;font-weight:800;margin-top:16px;letter-spacing:-.5px}.result-detail{font-size:9px;color:#91a8bd;line-height:1.65;margin-top:7px}.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px}.result-metrics>div{border:1px solid rgba(92,143,194,.12);border-radius:10px;background:rgba(6,20,34,.45);padding:10px}.result-metrics span{display:block;font-size:7px;color:#6e879f;font-weight:800}.result-metrics b{display:block;font-size:9px;margin-top:5px;overflow-wrap:anywhere}.sla-panel input[type=time]{font-variant-numeric:tabular-nums}.sla-panel select,.sla-panel input{min-height:38px}@media(max-width:900px){.sla-layout{grid-template-columns:1fr}.result-panel{position:static}.rule-grid{grid-template-columns:1fr}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+</style>
+<script>
+(function(){
+const citySla={
+ 'AGUAÍ/SP':30,'ALAGOINHAS/BA':45,'ANÁPOLIS/GO':30,'ANDRELÂNDIA/MG':40,'ARAGUARI/MG':40,'ARCOS/MG':45,'BARRA MANSA/RJ':45,'BELO HORIZONTE/MG':30,'BRUMADO/BA':45,'CAMPINAS/SP':30,'CARIACICA/ES':40,'CORINTO/MG':40,'CASA BRANCA/SP':30,'CONTAGEM/MG':30,'DIVINÓPOLIS/MG':45,
+ 'ITAGUAÍ/RJ':30,'RIBEIRÃO PRETO/SP':30,'SANTA BÁRBARA/MG':30,'PATROCÍNIO/MG':40,'SERRA DO SALITRE/MG':40,'ARARAQUARA/SP':30,'CURITIBA/PR':30,'PONTA GROSSA/PR':30,'CRUZ ALTA/RS':30,'PARANAGUÁ/PR':30
+};
+const city=document.getElementById('cidade'), sla=document.getElementById('sla_minutos'), client=document.getElementById('cliente'), type=document.getElementById('tipo'), nc=document.getElementById('nc'), hint=document.getElementById('slaHint'), warning=document.getElementById('clientWarning'), form=document.getElementById('slaForm');
+Object.keys(citySla).sort().forEach(c=>{const o=document.createElement('option');o.value=c;document.getElementById('cidades').appendChild(o)});
+function sync(){const c=(city.value||'').trim().toUpperCase();if(client.value==='VLI'&&citySla[c]!==undefined){sla.value=citySla[c];hint.textContent='BASE VLI: '+citySla[c]+' MINUTOS.'}else if(client.value==='MRS'){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS.'}else{hint.textContent='INFORME O PRAZO SLA DA OPERAÇÃO.'}}
+city.addEventListener('blur',sync);city.addEventListener('change',sync);client.addEventListener('change',sync);type.addEventListener('change',()=>{document.getElementById('agendamento').required=type.value==='Agendada';sync()});
+nc.addEventListener('change',()=>{const disabled=nc.checked; sla.disabled=disabled; if(disabled) warning.hidden=true;});
+form.addEventListener('submit',function(e){ if(nc.checked)return; if(!sla.value){e.preventDefault();warning.textContent='INFORME O PRAZO SLA ANTES DE CALCULAR.';warning.hidden=false;sla.focus();return;} warning.hidden=true; });
+})();
+</script>
 {% endblock %}

@@ -375,6 +375,85 @@ def dashboard():
 def sla():
     return render_template("sla.html")
 
+def _parse_time(value):
+    value = (value or "").strip()
+    if not value:
+        return None
+    for fmt in ("%H:%M:%S", "%H:%M"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            pass
+    return None
+
+@app.route("/sla/calcular", methods=["POST"])
+def calcular_sla():
+    cliente = request.form.get("cliente", "").strip().upper()
+    tipo = request.form.get("tipo", "Eventual").strip()
+    os_num = request.form.get("os", "").strip()
+    cidade = request.form.get("cidade", "").strip()
+    disparo = request.form.get("disparo", "").strip()
+    aceite = request.form.get("aceite", "").strip()
+    agendamento = request.form.get("agendamento", "").strip()
+    chegada = request.form.get("chegada", "").strip()
+    nc = request.form.get("nc") == "on"
+    sla_raw = request.form.get("sla_minutos", "").strip()
+    sla_minutos = int(sla_raw) if sla_raw.isdigit() else None
+
+    resultado = "N/C"
+    detalhe = "Cidade fora da base / sem motorista da empresa."
+    deadline = "—"
+    margem = "—"
+
+    chegada_dt = _parse_time(chegada)
+    if not os_num or not cidade:
+        resultado = "PREENCHIMENTO INCOMPLETO"
+        detalhe = "Informe a OS e a cidade/origem."
+    elif nc:
+        resultado = "N/C"
+    elif tipo == "Eventual":
+        inicio = _parse_time(disparo)
+        if not inicio or not chegada_dt or sla_minutos is None:
+            resultado = "PREENCHIMENTO INCOMPLETO"
+            detalhe = "Para eventual, informe disparo, chegada e prazo SLA."
+        else:
+            limite = inicio + __import__('datetime').timedelta(minutes=sla_minutos)
+            # datetime.strptime usa data fictícia; ajuste a chegada para o mesmo eixo do turno.
+            chegada_cmp = chegada_dt
+            if chegada_cmp < inicio:
+                chegada_cmp += __import__('datetime').timedelta(days=1)
+            deadline = limite.strftime("%H:%M:%S")
+            diff = int((limite - chegada_cmp).total_seconds())
+            margem = ("+" if diff >= 0 else "-") + str(abs(diff)//60).zfill(2) + ":" + str(abs(diff)%60).zfill(2)
+            if chegada_cmp <= limite:
+                resultado = "CUMPRIU SLA"
+                detalhe = f"Chegada dentro do prazo de {sla_minutos} minutos."
+            else:
+                resultado = "NÃO CUMPRIU SLA"
+                detalhe = f"Chegada após o limite de {sla_minutos} minutos."
+    else:
+        limite = _parse_time(agendamento)
+        if not limite or not chegada_dt:
+            resultado = "PREENCHIMENTO INCOMPLETO"
+            detalhe = "Para agendada, informe agendamento e chegada."
+        else:
+            deadline = limite.strftime("%H:%M:%S")
+            diff = int((limite - chegada_dt).total_seconds())
+            margem = ("+" if diff >= 0 else "-") + str(abs(diff)//60).zfill(2) + ":" + str(abs(diff)%60).zfill(2)
+            if chegada_dt <= limite:
+                resultado = "CUMPRIU SLA"
+                detalhe = "Chegada realizada antes ou no horário agendado."
+            else:
+                resultado = "NÃO CUMPRIU SLA"
+                detalhe = "Chegada realizada após o horário agendado."
+
+    with sqlite3.connect(DB) as con:
+        turno = con.execute("SELECT id FROM turnos WHERE data=? ORDER BY id DESC LIMIT 1", (datetime.now().strftime("%Y-%m-%d"),)).fetchone()
+        turno_id = turno[0] if turno else None
+        con.execute("INSERT INTO os_sla (turno_id,os,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (turno_id,os_num,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,datetime.now().isoformat(timespec="seconds")))
+
+    return render_template("sla_result.html", cliente=cliente, tipo=tipo, os_num=os_num, cidade=cidade, disparo=disparo, aceite=aceite, agendamento=agendamento, chegada=chegada, sla_minutos=sla_minutos, resultado=resultado, detalhe=detalhe, deadline=deadline, margem=margem)
+
 
 @app.route("/focal/historico")
 def focal_historico():
