@@ -607,3 +607,40 @@ input[type="password"]{
 .turnos-info{display:flex;align-items:center;gap:16px;margin-top:20px;padding:18px 20px;border:1px solid rgba(74,163,255,.16);border-radius:16px;background:linear-gradient(145deg,rgba(12,34,55,.9),rgba(8,24,39,.96))}.turnos-info-icon{width:42px;height:42px;border-radius:12px;background:rgba(74,163,255,.12);display:grid;place-items:center;color:#70b9ff;font-size:20px}.turnos-info div:last-child{display:flex;flex-direction:column;gap:4px}.turnos-info strong{font-size:10px;letter-spacing:.08em}.turnos-info small{font-size:9px;opacity:.58}
 .mesa-turnos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:18px}.mesa-turnos-card{border:1px solid rgba(88,161,220,.14);border-radius:18px;background:rgba(9,25,42,.72);overflow:hidden}.mesa-turnos-head{display:flex;justify-content:space-between;align-items:center;padding:19px 20px;border-bottom:1px solid rgba(88,161,220,.10)}.mesa-turnos-head span{font-size:8px;letter-spacing:.12em;opacity:.5}.mesa-turnos-head h2{margin:4px 0 0;font-size:20px}.mesa-turnos-head b{font-size:8px;letter-spacing:.08em;color:#70b9ff}.mesa-turnos-list{display:flex;flex-direction:column}.turno-publicado-card{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:15px 18px;color:inherit;text-decoration:none;border-bottom:1px solid rgba(88,161,220,.08);transition:.2s}.turno-publicado-card:last-child{border-bottom:0}.turno-publicado-card:hover{background:rgba(74,163,255,.05);transform:translateX(2px)}.turno-publicado-main{display:flex;flex-direction:column;gap:4px}.turno-publicado-top{display:flex;gap:8px}.turno-publicado-top span{font-size:8px;letter-spacing:.06em;color:#70b9ff}.turno-publicado-main strong{font-size:13px}.turno-publicado-main small{font-size:8px;opacity:.55}.turno-publicado-status{font-size:8px;letter-spacing:.05em;color:#f0b36f;white-space:nowrap}.turno-publicado-status.received{color:#72d6a1}.turno-publicado-arrow{font-size:16px;opacity:.45}.mesa-turnos-empty{padding:20px;font-size:9px;opacity:.45}
 @media(max-width:900px){.mesa-turnos-grid{grid-template-columns:1fr}}@media(max-width:650px){.turnos-dashboard-link{align-items:flex-start;flex-direction:column}.turno-publicado-card{grid-template-columns:1fr}.turno-publicado-status{white-space:normal}}
+
+/* V3.1.9 — Visibilidade sempre disponível na Dashboard */
+.visibilidade-dashboard-card{
+  display:flex;justify-content:space-between;align-items:center;gap:24px;
+  margin:20px 0 0;padding:25px 28px;min-height:112px;
+  border:1px solid rgba(114,214,161,.34);border-radius:20px;
+  background:linear-gradient(135deg,rgba(17,57,50,.96),rgba(8,31,35,.98));
+  box-shadow:0 16px 42px rgba(0,0,0,.18);
+  position:relative;overflow:hidden;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.visibilidade-dashboard-card::after{
+  content:"";position:absolute;right:-70px;top:-90px;width:220px;height:220px;
+  border-radius:50%;background:rgba(114,214,161,.08);pointer-events:none;
+}
+.visibilidade-dashboard-card:hover{
+  transform:translateY(-3px);border-color:rgba(114,214,161,.58);
+  box-shadow:0 20px 48px rgba(0,0,0,.24);
+}
+.visibilidade-card-copy{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
+.visibilidade-card-copy span{font-size:8px;letter-spacing:.14em;color:#72d6a1;font-weight:900}
+.visibilidade-card-copy strong{font-size:24px;letter-spacing:.01em}
+.visibilidade-card-copy small{font-size:10px;opacity:.66;max-width:700px}
+.visibilidade-card-action{
+  position:relative;z-index:1;display:flex;align-items:center;gap:13px;
+  min-width:118px;justify-content:center;padding:13px 17px;
+  border:1px solid rgba(114,214,161,.30);border-radius:12px;
+  background:rgba(114,214,161,.10);color:#a9e8c2;text-decoration:none;
+  font-size:9px;font-weight:900;letter-spacing:.08em;
+  transition:.2s ease;
+}
+.visibilidade-card-action:hover{background:rgba(114,214,161,.18);border-color:rgba(114,214,161,.55)}
+.visibilidade-card-action b{font-size:18px;line-height:1}
+@media(max-width:650px){
+  .visibilidade-dashboard-card{align-items:flex-start;flex-direction:column;padding:22px}
+  .visibilidade-card-action{width:100%;box-sizing:border-box}
+}
