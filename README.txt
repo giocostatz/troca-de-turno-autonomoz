@@ -1,4 +1,4 @@
-Troca de Turno Automática — V3.2.9
-Na revisão da passagem, antes da triagem/disponibilização, existe a opção COPIAR PASSAGEM COMPLETA.
-Copia o conteúdo integral da prévia, usando HTML quando suportado e texto como fallback.
-A cópia não finaliza nem publica a passagem; é apenas uma opção de apoio durante a formulação do novo portal.
+Troca de Turno Automática — V3.3
+Triagem visual mantida por cidade, com indicador de status por motorista.
+Verde = disponível; amarelo = não respondeu; vermelho = indisponível/jornada cheia/bloqueado; azul = deslocado.
+A triagem permanece vinculada ao mesmo turno, mas como trabalho separado.

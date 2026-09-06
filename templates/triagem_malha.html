@@ -39,11 +39,14 @@
 
     {% for cidade, nomes in drivers.items() %}
     <section class="city-block triage-city-session" data-city-session>
-      <div class="city-title-row"><div class="city-title">{{ cidade }}</div><span class="city-session-state">PENDENTE</span></div>
+      <div class="city-title-row">
+        <div class="city-title">{{ cidade }}</div>
+        <div class="city-title-meta"><span class="city-count" data-city-count>0 disponíveis</span><span class="city-session-state">PENDENTE</span></div>
+      </div>
       <div class="driver-grid">
         {% for nome in nomes %}
-        <article class="driver-card">
-          <div class="driver-name">{{ nome }}</div>
+        <article class="driver-card" data-driver-card>
+          <div class="driver-name"><i class="status-dot status-green" data-status-dot></i><span>{{ nome }}</span></div>
           <div class="driver-fields">
             <label>JORNADA RESTANTE
               <select name="jornada_{{ malha }}__{{ cidade }}__{{ loop.index0 }}">
@@ -124,6 +127,41 @@ document.addEventListener('DOMContentLoaded',()=>{
     const city=e.target.closest('.triage-city-session.completed');
     if(city && !e.target.closest('[data-edit-city]')) e.preventDefault();
   },true);
+
+
+  function updateDriverVisual(card){
+    const select=card.querySelector('select[name^="status_"]');
+    const status=(select?.value||'').toUpperCase();
+    card.dataset.status=status;
+    const dot=card.querySelector('[data-status-dot]');
+    if(dot){
+      dot.className='status-dot '+(
+        status==='DISPONÍVEL'?'status-green':
+        status==='NÃO RESPONDEU'?'status-yellow':
+        status==='DESLOCADO'?'status-blue':'status-red'
+      );
+    }
+  }
+
+  function updateCityCounts(){
+    cities.forEach(city=>{
+      const cards=[...city.querySelectorAll('[data-driver-card]')];
+      const available=cards.filter(c=>(c.dataset.status||'')==='DISPONÍVEL').length;
+      const count=city.querySelector('[data-city-count]');
+      if(count) count.textContent=`${available} disponível${available===1?'':'is'}`;
+    });
+  }
+
+  document.querySelectorAll('[data-driver-card]').forEach(card=>{
+    updateDriverVisual(card);
+    card.querySelectorAll('select').forEach(select=>{
+      select.addEventListener('change',()=>{
+        updateDriverVisual(card);
+        updateCityCounts();
+      });
+    });
+  });
+  updateCityCounts();
 
   update();
 });

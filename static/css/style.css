@@ -775,3 +775,40 @@ input[type="password"]{
 @media(max-width:650px){
   .copy-passage-row{align-items:flex-start;flex-direction:column}
 }
+
+/* V3.3 — triagem visual por cidade e status */
+.city-title-meta{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.city-count{
+  font-size:8px;
+  letter-spacing:.06em;
+  color:#79b6dc;
+  font-weight:800;
+}
+.driver-name{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.status-dot{
+  width:10px;
+  height:10px;
+  min-width:10px;
+  border-radius:50%;
+  display:inline-block;
+  box-shadow:0 0 0 2px rgba(255,255,255,.04);
+}
+.status-green{background:#22c55e}
+.status-yellow{background:#facc15}
+.status-red{background:#ef4444}
+.status-blue{background:#38a7ff}
+.status-blocked{background:#ef4444}
+.driver-card[data-status="DISPONÍVEL"] .status-dot{background:#22c55e}
+.driver-card[data-status="NÃO RESPONDEU"] .status-dot{background:#facc15}
+.driver-card[data-status="INDISPONÍVEL"] .status-dot,
+.driver-card[data-status="JORNADA CHEIA"] .status-dot,
+.driver-card[data-status="BLOQUEADO"] .status-dot{background:#ef4444}
+.driver-card[data-status="DESLOCADO"] .status-dot{background:#38a7ff}
