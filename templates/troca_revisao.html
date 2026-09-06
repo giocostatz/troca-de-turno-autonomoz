@@ -99,11 +99,13 @@ async function enviarOutlook(){
     }catch(e){}
   }
   const subject='Troca de turno — {{ data_display }}';
-  // Outlook deeplink accepts the body as plain text. The rich HTML is copied to the clipboard
-  // first so the operator can paste it directly into the new message with Ctrl+V.
-  const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject);
+  // O deeplink do Outlook aceita o corpo como texto simples. Preenchemos
+  // automaticamente o corpo e, ao mesmo tempo, deixamos a versão HTML rica
+  // na área de transferência para quem quiser aplicar a identidade visual com Ctrl+V.
+  const bodyText=text.replace(/^Assunto:[^\\n]*\\n?/i,'').trim()+'\\r\\n';
+  const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(bodyText);
   window.open(compose,'_blank','noopener');
-  toast(copied ? 'OUTLOOK ABERTO · COLE O E-MAIL FORMATADO COM CTRL+V' : 'OUTLOOK ABERTO · USE COPIAR E-MAIL PARA FORMATAR');
+  toast(copied ? 'OUTLOOK ABERTO · TEXTO PREENCHIDO · HTML DISPONÍVEL NO CTRL+V' : 'OUTLOOK ABERTO · TEXTO PREENCHIDO');
 }
 </script>
 {% endblock %}
