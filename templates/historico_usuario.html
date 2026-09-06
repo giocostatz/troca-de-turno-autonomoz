@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% set title="Histórico" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CONTINUIDADE · HISTÓRICO PESSOAL</div>
+      <h1>HISTÓRICO</h1>
+      <div class="subtitle">Suas passagens de turno registradas no portal.</div>
+    </div>
+  </div>
+
+  <div class="history-user-note reveal delay-1">
+    <div class="history-user-icon">◷</div>
+    <div>
+      <strong>SEU HISTÓRICO DE PASSAGENS</strong>
+      <small>Esta área mostra somente os turnos registrados pelo usuário atual.</small>
+    </div>
+  </div>
+
+  <div class="user-history-list reveal delay-2">
+    {% for t in passagens %}
+    <a class="user-history-card" href="{{ url_for('passagem_recebimento', turno_id=t.id) }}">
+      <div class="user-history-main">
+        <span>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }} · {{ t.periodo }}</span>
+        <strong>{{ t.mesa or 'SEM MESA' }}</strong>
+        <small>{{ t.total_passagem }} registros de passagem · {{ t.total_triagem }} registros de triagem</small>
+      </div>
+      <div class="user-history-status">
+        {% if t.recebido_por %}
+          <b>🟢 ASSUMIDO</b>
+          <small>Recebido por {{ t.recebido_por }}</small>
+        {% elif t.triagem_finalizada_em %}
+          <b>🟠 ENTREGUE</b>
+          <small>Aguardando recebimento</small>
+        {% else %}
+          <b>🟡 EM ANDAMENTO</b>
+          <small>Turno ainda não finalizado</small>
+        {% endif %}
+      </div>
+      <div class="user-history-arrow">→</div>
+    </a>
+    {% else %}
+    <div class="history-empty-state">
+      <strong>NENHUMA PASSAGEM REGISTRADA</strong>
+      <span>Quando você concluir uma passagem, ela aparecerá aqui.</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

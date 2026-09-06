@@ -1518,24 +1518,20 @@ def deslocados():
 
 @app.route("/historico")
 def historico():
-    blocked = require_admin()
-    if blocked:
-        return blocked
-    """Central do histórico: acesso administrativo aos arquivos operacionais."""
+    # Histórico pessoal: cada operador visualiza somente suas próprias passagens.
     with get_db() as con:
-        troca_count = con.execute(
-            "SELECT COUNT(*) FROM turnos WHERE troca_enviada=1"
-        ).fetchone()[0]
-        triagem_count = con.execute(
-            "SELECT COUNT(DISTINCT turno_id) FROM triagens WHERE turno_id IS NOT NULL"
-        ).fetchone()[0]
-    return render_template(
-        "historico.html",
-        troca_count=troca_count,
-        triagem_count=triagem_count,
-        hoje=now_local().strftime("%Y-%m-%d"),
-    )
-
+        minhas_passagens = con.execute(
+            """SELECT t.*,
+                      (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_passagem,
+                      (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id) AS total_triagem,
+                      (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
+                      (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias
+               FROM turnos t
+               WHERE t.operador=?
+               ORDER BY t.data DESC, t.id DESC""",
+            (get_operator_name(),),
+        ).fetchall()
+    return render_template("historico_usuario.html", passagens=minhas_passagens)
 
 @app.route("/historico/troca")
 def historico_troca():

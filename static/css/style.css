@@ -644,3 +644,15 @@ input[type="password"]{
   .visibilidade-dashboard-card{align-items:flex-start;flex-direction:column;padding:22px}
   .visibilidade-card-action{width:100%;box-sizing:border-box}
 }
+
+/* V3.2.0 — menu enxuto + histórico pessoal */
+.history-user-note{display:flex;align-items:center;gap:16px;margin-top:20px;padding:18px 20px;border:1px solid rgba(74,163,255,.16);border-radius:16px;background:linear-gradient(145deg,rgba(12,34,55,.9),rgba(8,24,39,.96))}
+.history-user-icon{width:42px;height:42px;border-radius:12px;background:rgba(74,163,255,.12);display:grid;place-items:center;color:#70b9ff;font-size:19px}
+.history-user-note div:last-child{display:flex;flex-direction:column;gap:4px}.history-user-note strong{font-size:10px;letter-spacing:.08em}.history-user-note small{font-size:9px;opacity:.58}
+.user-history-list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.user-history-card{display:grid;grid-template-columns:1.4fr 1fr auto;gap:18px;align-items:center;padding:19px 21px;border:1px solid rgba(88,161,220,.14);border-radius:16px;background:rgba(9,25,42,.72);text-decoration:none;color:inherit;transition:.2s}
+.user-history-card:hover{transform:translateY(-2px);border-color:rgba(74,163,255,.32);background:rgba(11,31,50,.86)}
+.user-history-main,.user-history-status{display:flex;flex-direction:column;gap:5px}.user-history-main>span{font-size:8px;letter-spacing:.08em;color:#70b9ff}.user-history-main strong{font-size:16px}.user-history-main small,.user-history-status small{font-size:8px;opacity:.55}
+.user-history-status b{font-size:8px;letter-spacing:.06em;color:#72d6a1}.user-history-status b:has(+ small){ }
+.user-history-arrow{font-size:18px;opacity:.45}
+@media(max-width:700px){.user-history-card{grid-template-columns:1fr}.user-history-arrow{display:none}}
