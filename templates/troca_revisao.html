@@ -22,7 +22,6 @@
     </div>
 
     <div class="email-preview" id="emailPreview">
-      <div class="email-subject">Assunto: Troca de turno — {{ data_display }}</div>
       <p>Bom dia, equipe!</p>
       <p>Segue a passagem operacional referente à madrugada de <strong>{{ data_display }}</strong>.</p>
 
@@ -96,7 +95,7 @@ async function enviarOutlook(){
 
   // Outlook Web compose deeplink: opens the user's already-authenticated
   // mailbox with subject and plain-text body prefilled.
-  const subject = 'Troca de turno — {{ data_display }}';
+  const subject = 'TROCA DE TURNO {{ turno["mesa"] or "MESA NÃO INFORMADA" }} — {{ data_display }}';
   const body = preview.innerText
     .replace(/\u00a0/g, ' ')
     .replace(/\r\n/g, '\n')
@@ -105,10 +104,8 @@ async function enviarOutlook(){
 
   const url =
     'https://outlook.office.com/mail/deeplink/compose?' +
-    new URLSearchParams({
-      subject: subject,
-      body: body
-    }).toString();
+    'subject=' + encodeURIComponent(subject) +
+    '&body=' + encodeURIComponent(body);
 
   const win = window.open(url, '_blank');
   if(!win){

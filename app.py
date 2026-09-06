@@ -235,7 +235,7 @@ def get_operator_name():
 def init_db():
     with sqlite3.connect(DB) as con:
         con.executescript("""
-        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL, operador TEXT, troca_enviada INTEGER DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL, operador TEXT, troca_enviada INTEGER DEFAULT 0, mesa TEXT);
         CREATE TABLE IF NOT EXISTS triagens (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, cidade TEXT, motorista TEXT, malha TEXT DEFAULT 'MRS', jornada TEXT, status TEXT, mostrar INTEGER DEFAULT 1, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
@@ -640,79 +640,166 @@ def focal():
 
 @app.route("/troca-de-turno", methods=["GET", "POST"])
 def troca_de_turno():
+    mesas = [
+        {
+            "id": "MESA 1",
+            "titulo": "MESA 1",
+            "descricao": "ZTO · CENTRAL · NORTE",
+            "clientes": ["ZTO", "CENTRAL", "NORTE"],
+            "icon": "01",
+        },
+        {
+            "id": "MESA 2",
+            "titulo": "MESA 2",
+            "descricao": "BAIXADA · SUL · OUTRAS OPERAÇÕES",
+            "clientes": ["BAIXADA", "SUL", "OUTRAS"],
+            "icon": "02",
+        },
+        {
+            "id": "MESA 3",
+            "titulo": "MESA 3",
+            "descricao": "MOBILIDADE CONTÍNUA",
+            "clientes": ["MOBILIDADE CONTÍNUA"],
+            "icon": "03",
+        },
+        {
+            "id": "MESA 4",
+            "titulo": "MESA 4",
+            "descricao": "VLI · G4S",
+            "clientes": ["VLI", "G4S"],
+            "icon": "04",
+        },
+        {
+            "id": "MESA 5",
+            "titulo": "MESA 5",
+            "descricao": "MRS · LORAM · RAÍZEN",
+            "clientes": ["MRS", "LORAM", "RAÍZEN"],
+            "icon": "05",
+        },
+    ]
+
     if request.method == "POST":
+        mesa = (request.form.get("mesa") or "").strip().upper()
+        permitidas = {m["id"] for m in mesas}
+        if mesa not in permitidas:
+            return redirect(url_for("troca_de_turno"))
+
         data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
         now = datetime.now().isoformat(timespec="seconds")
         with sqlite3.connect(DB) as con:
             cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador, troca_enviada) VALUES (?,?,?,1)",
-                (data, now, get_operator_name()),
+                "INSERT INTO turnos(data, criado_em, operador, troca_enviada, mesa) VALUES (?,?,?,?,?)",
+                (data, now, get_operator_name(), 1, mesa),
             )
             turno_id = cur.lastrowid
-            session["turno_id"] = turno_id
+        session["turno_id"] = turno_id
+        session["turno_mesa"] = mesa
+        return redirect(url_for("questionario", turno_id=turno_id))
 
-            idx = 0
-            for group in TURN_CARDS:
-                for item in group["items"]:
-                    titulo = item["titulo"]
-                    tipo = item.get("tipo", "normal")
-                    if tipo == "yesno":
-                        marcado = request.form.get(f"engrenos_{idx}") == "SIM"
-                        detalhe = (request.form.get(f"detail_{idx}") or "").strip()
-                        if marcado:
-                            resposta = "SIM" + (f" — {detalhe}" if detalhe else "")
-                            con.execute(
-                                """INSERT INTO questionarios
-                                   (turno_id, secao, pergunta, resposta, criado_em)
-                                   VALUES (?,?,?,?,?)""",
-                                (turno_id, group["section"], titulo, resposta, now),
-                            )
-                    elif tipo == "deslocamento":
-                        motorista = (request.form.get(f"desloc_motorista_{idx}") or "").strip()
-                        os_num = (request.form.get(f"desloc_os_{idx}") or "").strip()
-                        tempo = (request.form.get(f"desloc_tempo_{idx}") or "").strip()
-                        regiao = (request.form.get(f"desloc_regiao_{idx}") or "").strip()
-                        if motorista or os_num or tempo or regiao:
-                            partes = []
-                            if motorista: partes.append(f"Motorista: {motorista}")
-                            if os_num: partes.append(f"OS: {os_num}")
-                            if tempo: partes.append(f"Tempo no apoio: {tempo}")
-                            if regiao: partes.append(f"Região coberta: {regiao}")
-                            resposta = " | ".join(partes)
-                            con.execute(
-                                """INSERT INTO questionarios
-                                   (turno_id, secao, pergunta, resposta, criado_em)
-                                   VALUES (?,?,?,?,?)""",
-                                (turno_id, group["section"], titulo, resposta, now),
-                            )
-                            con.execute(
-                                "INSERT INTO deslocados(turno_id, motorista, origem, destino, criado_em) VALUES (?,?,?,?,?)",
-                                (turno_id, motorista, "", regiao, now),
-                            )
-                    else:
-                        marcado = request.form.get(f"card_{idx}") == "1"
-                        detalhe = (request.form.get(f"detail_{idx}") or "").strip()
-                        if marcado:
-                            resposta = detalhe if detalhe else "Selecionado para acompanhamento."
-                            con.execute(
-                                """INSERT INTO questionarios
-                                   (turno_id, secao, pergunta, resposta, criado_em)
-                                   VALUES (?,?,?,?,?)""",
-                                (turno_id, group["section"], titulo, resposta, now),
-                            )
-                    idx += 1
-        return redirect(url_for("troca_revisao", turno_id=turno_id))
+    return render_template(
+        "troca_mesas.html",
+        mesas=mesas,
+        operator_name=get_operator_name(),
+        data_default=datetime.now().strftime("%Y-%m-%d"),
+    )
+
+
+@app.route("/troca-de-turno/registrar/<int:turno_id>", methods=["POST"])
+def registrar_troca(turno_id):
+    now = datetime.now().isoformat(timespec="seconds")
+    with sqlite3.connect(DB) as con:
+        turno = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("troca_de_turno"))
+
+        # Evita duplicação caso o navegador reenvie o formulário.
+        con.execute("DELETE FROM questionarios WHERE turno_id=?", (turno_id,))
+        con.execute("DELETE FROM deslocados WHERE turno_id=?", (turno_id,))
+
+        idx = 0
+        for group in TURN_CARDS:
+            for item in group["items"]:
+                titulo = item["titulo"]
+                tipo = item.get("tipo", "normal")
+                if tipo == "yesno":
+                    marcado = request.form.get(f"engrenos_{idx}") == "SIM"
+                    detalhe = (request.form.get(f"detail_{idx}") or "").strip()
+                    if marcado:
+                        resposta = "SIM" + (f" — {detalhe}" if detalhe else "")
+                        con.execute(
+                            """INSERT INTO questionarios
+                               (turno_id, secao, pergunta, resposta, criado_em)
+                               VALUES (?,?,?,?,?)""",
+                            (turno_id, group["section"], titulo, resposta, now),
+                        )
+                elif tipo == "deslocamento":
+                    motorista = (request.form.get(f"desloc_motorista_{idx}") or "").strip()
+                    os_num = (request.form.get(f"desloc_os_{idx}") or "").strip()
+                    tempo = (request.form.get(f"desloc_tempo_{idx}") or "").strip()
+                    regiao = (request.form.get(f"desloc_regiao_{idx}") or "").strip()
+                    if motorista or os_num or tempo or regiao:
+                        partes = []
+                        if motorista: partes.append(f"Motorista: {motorista}")
+                        if os_num: partes.append(f"OS: {os_num}")
+                        if tempo: partes.append(f"Tempo no apoio: {tempo}")
+                        if regiao: partes.append(f"Região coberta: {regiao}")
+                        resposta = " | ".join(partes)
+                        con.execute(
+                            """INSERT INTO questionarios
+                               (turno_id, secao, pergunta, resposta, criado_em)
+                               VALUES (?,?,?,?,?)""",
+                            (turno_id, group["section"], titulo, resposta, now),
+                        )
+                        con.execute(
+                            "INSERT INTO deslocados(turno_id, motorista, origem, destino, criado_em) VALUES (?,?,?,?,?)",
+                            (turno_id, motorista, "", regiao, now),
+                        )
+                else:
+                    marcado = request.form.get(f"card_{idx}") == "1"
+                    detalhe = (request.form.get(f"detail_{idx}") or "").strip()
+                    if marcado:
+                        resposta = detalhe if detalhe else "Selecionado para acompanhamento."
+                        con.execute(
+                            """INSERT INTO questionarios
+                               (turno_id, secao, pergunta, resposta, criado_em)
+                               VALUES (?,?,?,?,?)""",
+                            (turno_id, group["section"], titulo, resposta, now),
+                        )
+                idx += 1
+
+        con.execute("UPDATE turnos SET troca_enviada=1 WHERE id=?", (turno_id,))
+    return redirect(url_for("troca_revisao", turno_id=turno_id))
+
+# Compatibilidade: links antigos que apontem para /questionario continuam abrindo a troca.
+@app.route("/questionario-legado", methods=["GET", "POST"])
+def questionario_legacy():
+    if request.method == "POST":
+        turno_id = session.get("turno_id")
+        if turno_id:
+            return registrar_troca(turno_id)
+        return redirect(url_for("troca_de_turno"))
+    return redirect(url_for("troca_de_turno"))
+
+@app.route("/questionario")
+def questionario():
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("troca_de_turno"))
+
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+    if not turno:
+        return redirect(url_for("troca_de_turno"))
 
     return render_template(
         "questionario.html",
         turn_cards=TURN_CARDS,
         operator_name=get_operator_name(),
+        turno=turno,
+        turno_id=turno_id,
+        mesa=turno["mesa"] or "MESA NÃO INFORMADA",
     )
 
-# Compatibilidade: links antigos que apontem para /questionario continuam abrindo a troca.
-@app.route("/questionario", methods=["GET", "POST"])
-def questionario_legacy():
-    return troca_de_turno()
 
 @app.route("/triagem")
 def triagem():
@@ -1222,6 +1309,7 @@ def fechamento():
         deslocados=deslocados,
         observacoes=observacoes,
         questionario_respostas=questionario_respostas,
+        mesa=turno["mesa"] or "MESA NÃO INFORMADA",
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
     )
 

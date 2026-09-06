@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set title="Troca de Turno · Seleção de Mesa" %}
+{% block content %}
+<div class="mesa-selector">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">OPERAÇÃO · PASSAGEM</div>
+      <h1>ESCOLHA A MESA</h1>
+      <div class="subtitle">Selecione a mesa referente à operação deste turno para iniciar a passagem operacional.</div>
+    </div>
+    <div class="turno-head-actions">
+      <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+      <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
+    </div>
+  </div>
+
+  <div class="mesa-date-panel reveal delay-1">
+    <div>
+      <span class="panel-kicker">DATA DA PASSAGEM</span>
+      <strong id="mesaDateDisplay">—</strong>
+    </div>
+    <div class="mesa-date-note">A data é preenchida automaticamente com o dia atual.</div>
+  </div>
+
+  <form method="post" id="mesaForm">
+    <input type="hidden" name="data" id="mesaData" value="{{ data_default }}">
+    <input type="hidden" name="mesa" id="mesaValue">
+    <div class="mesa-grid">
+      {% for mesa in mesas %}
+      <button type="button" class="mesa-card reveal" style="animation-delay: {{ 0.08 + loop.index0 * 0.055 }}s" data-mesa="{{ mesa.id }}">
+        <span class="mesa-number">{{ mesa.icon }}</span>
+        <span class="mesa-card-copy">
+          <strong>{{ mesa.titulo }}</strong>
+          <small>{{ mesa.descricao }}</small>
+          <span class="mesa-clientes">
+            {% for cliente in mesa.clientes %}<em>{{ cliente }}</em>{% endfor %}
+          </span>
+        </span>
+        <span class="mesa-arrow">→</span>
+      </button>
+      {% endfor %}
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000);
+  const iso=local.toISOString().slice(0,10);
+  document.getElementById('mesaData').value=iso;
+  const [y,m,d]=iso.split('-');
+  document.getElementById('mesaDateDisplay').textContent=`${d}/${m}/${y}`;
+
+  document.querySelectorAll('.mesa-card').forEach(card=>{
+    card.addEventListener('click',()=>{
+      document.querySelectorAll('.mesa-card').forEach(c=>c.classList.remove('chosen'));
+      card.classList.add('chosen');
+      document.getElementById('mesaValue').value=card.dataset.mesa;
+      setTimeout(()=>document.getElementById('mesaForm').submit(),180);
+    });
+  });
+});
+</script>
+{% endblock %}

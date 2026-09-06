@@ -38,7 +38,7 @@ async function copiarTurno(){
 async function enviarOutlook(){
  const report=document.getElementById('relatorio');const text=report.innerText.trim();const html=richTurnoHtml();let copied=false;
  if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);copied=true}catch(e){}}
- const subject='Troca de turno — {{ data_display }}';
+ const subject='TROCA DE TURNO {{ mesa or "MESA NÃO INFORMADA" }} — {{ data_display }}';
  const bodyText=text+'\\r\\n';
  const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(bodyText);
  window.open(compose,'_blank','noopener');

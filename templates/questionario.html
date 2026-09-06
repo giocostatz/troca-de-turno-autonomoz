@@ -9,7 +9,7 @@
       <div class="subtitle">Monte uma passagem objetiva. Marque somente o que o próximo turno realmente precisa saber.</div>
     </div>
     <div class="turno-head-actions">
-      <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+      <div class="operator-chip">OPERADOR · {{ operator_name }}</div><div class="mesa-chip">{{ mesa }}</div>
       <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
     </div>
   </div>
@@ -23,7 +23,7 @@
     <div class="selected-counter"><b id="selectedCount">0</b><span>ITENS MARCADOS</span></div>
   </div>
 
-  <form method="post" class="turno-form" id="turnForm">
+  <form method="post" action="{{ url_for('registrar_troca', turno_id=turno_id) }}" class="turno-form" id="turnForm">
     <input type="hidden" name="data" id="turnoData">
     <div class="turn-step-panel active" id="step1">
     {% set ns = namespace(idx=0) %}
