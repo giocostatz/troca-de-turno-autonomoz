@@ -10,7 +10,15 @@
         <div><label>CLIENTE</label><select name="cliente" id="cliente" required><option value="VLI">VLI</option><option value="MRS">MRS</option><option value="LORAM">LORAM</option></select></div>
         <div><label>TIPO DE ATENDIMENTO</label><select name="tipo" id="tipo" required><option value="Eventual">EVENTUAL</option><option value="Agendada">AGENDADA</option></select></div>
         <div><label>NÚMERO DA OS</label><input name="os" id="os" placeholder="EX.: 1413200" required></div>
-        <div><label>CIDADE / ORIGEM</label><input name="cidade" id="cidade" list="cidades" placeholder="EX.: ARAGUARI/MG" required><datalist id="cidades"></datalist></div>
+        <div class="city-picker-field">
+          <label>CIDADE / ORIGEM</label>
+          <div class="city-picker" id="cityPicker">
+            <input name="cidade" id="cidade" placeholder="SELECIONE OU DIGITE A CIDADE..." autocomplete="off" required>
+            <button type="button" class="city-picker-toggle" id="cityPickerToggle" aria-label="Abrir cidades">⌄</button>
+            <div class="city-picker-menu" id="cityPickerMenu" hidden></div>
+          </div>
+          <div class="selected-city-badge" id="selectedCityBadge" hidden><span>✓</span><b id="selectedCityName"></b></div>
+        </div>
       </div>
 
       <div class="sla-section-title"><span>02</span> MARCOS DA VIAGEM</div>
@@ -45,18 +53,69 @@
 </div>
 
 <style>
-.sla-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr);gap:18px;align-items:start}.sla-panel,.result-panel{padding:24px}.sla-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.sla-status{font-size:8px;color:#7eb7e8;border:1px solid rgba(74,167,255,.18);padding:8px 10px;border-radius:9px;background:rgba(14,36,59,.6);white-space:nowrap}.sla-section-title{display:flex;align-items:center;gap:9px;margin:23px 0 13px;color:#c9d9e8;font-size:10px;font-weight:800;letter-spacing:.07em}.sla-section-title span{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#0e2842;border:1px solid rgba(74,167,255,.22);color:#6fb6ee;font-size:8px}.field-note{display:block;color:#7189a0;font-size:7px;margin-top:5px;line-height:1.5}.rule-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rule-card,.nc-card{border:1px solid rgba(156,190,224,.12);border-radius:13px;background:rgba(7,21,36,.55);padding:14px}.rule-label{color:#8098af;font-size:8px;font-weight:800;margin-bottom:9px}.rule-value{display:flex;align-items:center;gap:8px}.rule-value input{max-width:130px;font-size:14px;font-weight:800}.rule-value span{font-size:8px;color:#849bb1}.nc-card{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.nc-card input{width:18px;height:18px;accent-color:#f0a34b;margin-top:1px}.nc-card b{display:block;font-size:9px}.nc-card small{display:block;color:#7189a0;font-size:7px;line-height:1.5;margin-top:5px}.sla-warning{margin-top:13px;border:1px solid rgba(240,163,75,.28);background:rgba(240,163,75,.07);color:#f1c68f;border-radius:10px;padding:10px;font-size:8px}.result-panel{position:sticky;top:25px;min-height:390px}.result-empty{text-align:center;padding:58px 10px;color:#8aa2ba}.result-empty strong{display:block;font-size:10px;color:#cbd8e6}.result-empty span{display:block;font-size:8px;margin-top:7px}.result-orbit{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;border:1px solid rgba(74,167,255,.25);box-shadow:0 0 0 9px rgba(74,167,255,.025),0 0 45px rgba(74,167,255,.06);animation:float 3s ease-in-out infinite;color:#7ebcf0;font-size:24px}.result-box{padding-top:8px}.result-badge{display:inline-flex;padding:7px 10px;border-radius:8px;font-size:8px;font-weight:800;border:1px solid rgba(74,167,255,.22);background:rgba(22,57,87,.5);color:#9ed1f7}.result-badge.ok{background:rgba(67,209,122,.09);border-color:rgba(67,209,122,.25);color:#73e19e}.result-badge.fail{background:rgba(255,102,120,.08);border-color:rgba(255,102,120,.24);color:#ff8a98}.result-badge.nc{background:rgba(125,142,161,.09);border-color:rgba(125,142,161,.22);color:#aebdcb}.result-main{font-size:30px;font-weight:800;margin-top:16px;letter-spacing:-.5px}.result-detail{font-size:9px;color:#91a8bd;line-height:1.65;margin-top:7px}.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px}.result-metrics>div{border:1px solid rgba(92,143,194,.12);border-radius:10px;background:rgba(6,20,34,.45);padding:10px}.result-metrics span{display:block;font-size:7px;color:#6e879f;font-weight:800}.result-metrics b{display:block;font-size:9px;margin-top:5px;overflow-wrap:anywhere}.sla-panel input[type=time]{font-variant-numeric:tabular-nums}.sla-panel select,.sla-panel input{min-height:38px}@media(max-width:900px){.sla-layout{grid-template-columns:1fr}.result-panel{position:static}.rule-grid{grid-template-columns:1fr}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.sla-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr);gap:18px;align-items:start}.sla-panel,.result-panel{padding:24px}.sla-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.sla-status{font-size:8px;color:#7eb7e8;border:1px solid rgba(74,167,255,.18);padding:8px 10px;border-radius:9px;background:rgba(14,36,59,.6);white-space:nowrap}.sla-section-title{display:flex;align-items:center;gap:9px;margin:23px 0 13px;color:#c9d9e8;font-size:10px;font-weight:800;letter-spacing:.07em}.sla-section-title span{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#0e2842;border:1px solid rgba(74,167,255,.22);color:#6fb6ee;font-size:8px}.field-note{display:block;color:#7189a0;font-size:7px;margin-top:5px;line-height:1.5}.rule-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rule-card,.nc-card{border:1px solid rgba(156,190,224,.12);border-radius:13px;background:rgba(7,21,36,.55);padding:14px}.rule-label{color:#8098af;font-size:8px;font-weight:800;margin-bottom:9px}.rule-value{display:flex;align-items:center;gap:8px}.rule-value input{max-width:130px;font-size:14px;font-weight:800}.rule-value span{font-size:8px;color:#849bb1}.nc-card{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.nc-card input{width:18px;height:18px;accent-color:#f0a34b;margin-top:1px}.nc-card b{display:block;font-size:9px}.nc-card small{display:block;color:#7189a0;font-size:7px;line-height:1.5;margin-top:5px}.sla-warning{margin-top:13px;border:1px solid rgba(240,163,75,.28);background:rgba(240,163,75,.07);color:#f1c68f;border-radius:10px;padding:10px;font-size:8px}.result-panel{position:sticky;top:25px;min-height:390px}.result-empty{text-align:center;padding:58px 10px;color:#8aa2ba}.result-empty strong{display:block;font-size:10px;color:#cbd8e6}.result-empty span{display:block;font-size:8px;margin-top:7px}.result-orbit{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;border:1px solid rgba(74,167,255,.25);box-shadow:0 0 0 9px rgba(74,167,255,.025),0 0 45px rgba(74,167,255,.06);animation:float 3s ease-in-out infinite;color:#7ebcf0;font-size:24px}.result-box{padding-top:8px}.result-badge{display:inline-flex;padding:7px 10px;border-radius:8px;font-size:8px;font-weight:800;border:1px solid rgba(74,167,255,.22);background:rgba(22,57,87,.5);color:#9ed1f7}.result-badge.ok{background:rgba(67,209,122,.09);border-color:rgba(67,209,122,.25);color:#73e19e}.result-badge.fail{background:rgba(255,102,120,.08);border-color:rgba(255,102,120,.24);color:#ff8a98}.result-badge.nc{background:rgba(125,142,161,.09);border-color:rgba(125,142,161,.22);color:#aebdcb}.result-main{font-size:30px;font-weight:800;margin-top:16px;letter-spacing:-.5px}.result-detail{font-size:9px;color:#91a8bd;line-height:1.65;margin-top:7px}.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px}.result-metrics>div{border:1px solid rgba(92,143,194,.12);border-radius:10px;background:rgba(6,20,34,.45);padding:10px}.result-metrics span{display:block;font-size:7px;color:#6e879f;font-weight:800}.result-metrics b{display:block;font-size:9px;margin-top:5px;overflow-wrap:anywhere}.sla-panel input[type=time]{font-variant-numeric:tabular-nums}.sla-panel select,.sla-panel input{min-height:38px}.city-picker-field{position:relative}.city-picker{position:relative}.city-picker input{padding-right:42px!important}.city-picker-toggle{position:absolute;right:6px;top:5px;width:30px;height:28px;border:0;border-radius:8px;background:rgba(74,167,255,.08);color:#7fbbe8;cursor:pointer;font-size:15px;z-index:3}.city-picker.has-selection input{border-color:rgba(255,177,95,.48);box-shadow:0 0 0 3px rgba(255,157,63,.055)}.city-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:30;max-height:235px;overflow:auto;padding:6px;border:1px solid rgba(104,159,207,.22);border-radius:13px;background:rgba(7,20,35,.98);backdrop-filter:blur(16px);box-shadow:0 22px 50px rgba(0,0,0,.42),0 0 28px rgba(53,129,191,.08)}.city-option{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#dce8f2;cursor:pointer;transition:.18s ease}.city-option:hover{background:rgba(74,167,255,.08);border-color:rgba(74,167,255,.14);transform:translateX(2px)}.city-option.selected{background:rgba(255,166,78,.13);border-color:rgba(255,177,95,.32);box-shadow:inset 3px 0 0 #f2a25c}.city-option-mark{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;border:1px solid rgba(112,185,255,.20);color:transparent;font-size:10px;flex:none}.city-option.selected .city-option-mark{color:#fff;background:#e99a54;border-color:#ffc083}.city-option b{display:block;font-size:9px}.city-option small{display:block;margin-top:2px;color:#7189a0;font-size:7px;text-transform:uppercase}.selected-city-badge{display:flex;align-items:center;gap:7px;margin-top:6px;color:#f2bd86;font-size:7px;font-weight:800;letter-spacing:.5px}.selected-city-badge span{width:17px;height:17px;display:grid;place-items:center;border-radius:5px;background:rgba(255,166,78,.12);border:1px solid rgba(255,177,95,.24);color:#ffbd7c}.selected-city-badge b{font-size:8px}.@media(max-width:900px){.sla-layout{grid-template-columns:1fr}.result-panel{position:static}.rule-grid{grid-template-columns:1fr}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 </style>
 <script>
 (function(){
 const citySla={
  'AGUAÍ/SP':30,'ALAGOINHAS/BA':45,'ANÁPOLIS/GO':30,'ANDRELÂNDIA/MG':40,'ARAGUARI/MG':40,'ARCOS/MG':45,'BARRA MANSA/RJ':45,'BELO HORIZONTE/MG':30,'BRUMADO/BA':45,'CAMPINAS/SP':30,'CARIACICA/ES':40,'CORINTO/MG':40,'CASA BRANCA/SP':30,'CONTAGEM/MG':30,'DIVINÓPOLIS/MG':45,
- 'ITAGUAÍ/RJ':30,'RIBEIRÃO PRETO/SP':30,'SANTA BÁRBARA/MG':30,'PATROCÍNIO/MG':40,'SERRA DO SALITRE/MG':40,'ARARAQUARA/SP':30,'CURITIBA/PR':30,'PONTA GROSSA/PR':30,'CRUZ ALTA/RS':30,'PARANAGUÁ/PR':30
+ 'ITAGUAÍ/RJ':30,'RIBEIRÃO PRETO/SP':30,'SANTA BÁRBARA/MG':30,'PATROCÍNIO/MG':40,'SERRA DO SALITRE/MG':40,'ARARAQUARA/SP':30,'CURITIBA/PR':30,'PONTA GROSSA/PR':30,'CRUZ ALTA/RS':30,'PARANAGUÁ/PR':30,'PRAIA GRANDE/RJ':30
 };
+const mrsCities=['BARRA DO PIRAÍ/RJ','BARRA MANSA/RJ','BELO HORIZONTE/MG','ITAGUAÍ/RJ','PRAIA GRANDE/RJ'];
 const city=document.getElementById('cidade'), sla=document.getElementById('sla_minutos'), client=document.getElementById('cliente'), type=document.getElementById('tipo'), nc=document.getElementById('nc'), hint=document.getElementById('slaHint'), warning=document.getElementById('clientWarning'), form=document.getElementById('slaForm');
-Object.keys(citySla).sort().forEach(c=>{const o=document.createElement('option');o.value=c;document.getElementById('cidades').appendChild(o)});
-function sync(){const c=(city.value||'').trim().toUpperCase();if(client.value==='VLI'&&citySla[c]!==undefined){sla.value=citySla[c];hint.textContent='BASE VLI: '+citySla[c]+' MINUTOS.'}else if(client.value==='MRS'){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS.'}else{hint.textContent='INFORME O PRAZO SLA DA OPERAÇÃO.'}}
-city.addEventListener('blur',sync);city.addEventListener('change',sync);client.addEventListener('change',sync);type.addEventListener('change',()=>{document.getElementById('agendamento').required=type.value==='Agendada';sync()});
+const cityPicker=document.getElementById('cityPicker');
+const cityMenu=document.getElementById('cityPickerMenu');
+const cityToggle=document.getElementById('cityPickerToggle');
+const selectedBadge=document.getElementById('selectedCityBadge');
+const selectedName=document.getElementById('selectedCityName');
+function getCityOptions(){
+  if(client.value==='MRS') return [...mrsCities].sort();
+  if(client.value==='VLI') return Object.keys(citySla).filter(c=>!mrsCities.includes(c)).sort();
+  return [];
+}
+function renderCityMenu(){
+  const options=getCityOptions();
+  cityMenu.innerHTML='';
+  if(!options.length){cityMenu.hidden=true;return;}
+  options.forEach(c=>{
+    const b=document.createElement('button'); b.type='button'; b.className='city-option'+(city.value.trim().toUpperCase()===c?' selected':'');
+    b.innerHTML='<span class="city-option-mark">✓</span><span><b>'+c.split('/')[0]+'</b><small>'+c.split('/')[1]+'</small></span>';
+    b.addEventListener('click',()=>selectCity(c)); cityMenu.appendChild(b);
+  });
+  cityMenu.hidden=false;
+}
+function selectCity(value){
+  city.value=value;
+  selectedName.textContent=value;
+  selectedBadge.hidden=false;
+  cityPicker.classList.add('has-selection');
+  cityMenu.hidden=true;
+  sync();
+}
+function sync(){
+  const c=(city.value||'').trim().toUpperCase();
+  const knownVli=client.value==='VLI'&&citySla[c]!==undefined;
+  const knownMrs=client.value==='MRS'&&mrsCities.includes(c);
+  if(knownVli){sla.value=citySla[c];hint.textContent='BASE VLI: '+citySla[c]+' MINUTOS.';}
+  else if(knownMrs){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS.';}
+  else if(client.value==='MRS'){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS. CIDADE NÃO CADASTRADA: CONFIRA O PRAZO.';}
+  else{hint.textContent='INFORME O PRAZO SLA DA OPERAÇÃO.';}
+  if(c){selectedName.textContent=city.value.trim().toUpperCase();selectedBadge.hidden=false;cityPicker.classList.add('has-selection');}else{selectedBadge.hidden=true;cityPicker.classList.remove('has-selection');}
+}
+cityToggle.addEventListener('click',()=>{if(cityMenu.hidden) renderCityMenu(); else cityMenu.hidden=true;});
+city.addEventListener('focus',()=>{if(getCityOptions().length) renderCityMenu();});
+city.addEventListener('input',()=>{
+  const q=city.value.trim().toUpperCase();
+  const options=getCityOptions().filter(c=>!q||c.includes(q));
+  cityMenu.innerHTML='';
+  options.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='city-option'+(q===c?' selected':'');b.innerHTML='<span class="city-option-mark">✓</span><span><b>'+c.split('/')[0]+'</b><small>'+c.split('/')[1]+'</small></span>';b.addEventListener('click',()=>selectCity(c));cityMenu.appendChild(b);});
+  cityMenu.hidden=!options.length;
+  sync();
+});
+city.addEventListener('change',sync);
+client.addEventListener('change',()=>{city.value='';selectedBadge.hidden=true;cityPicker.classList.remove('has-selection');cityMenu.hidden=true;renderCityMenu();sync();});
+type.addEventListener('change',()=>{document.getElementById('agendamento').required=type.value==='Agendada';sync()});
+document.addEventListener('click',e=>{if(!cityPicker.contains(e.target)) cityMenu.hidden=true;});
 nc.addEventListener('change',()=>{const disabled=nc.checked; sla.disabled=disabled; if(disabled) warning.hidden=true;});
 form.addEventListener('submit',function(e){ if(nc.checked)return; if(!sla.value){e.preventDefault();warning.textContent='INFORME O PRAZO SLA ANTES DE CALCULAR.';warning.hidden=false;sla.focus();return;} warning.hidden=true; });
 })();
