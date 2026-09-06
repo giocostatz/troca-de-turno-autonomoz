@@ -39,32 +39,30 @@
       {% endif %}
 
       {% if triagem_grouped %}
-      <section class="portal-review-section triagem-portal-section">
-        <h3>TRIAGEM OPERACIONAL</h3>
+      <section class="portal-report-exact">
+        <div class="exact-report-title">DISPONIBILIDADE — {{ data_display }}</div>
         {% for malha, cidades in triagem_grouped.items() %}
-          <div class="portal-triage-mesh">
-            <div class="portal-triage-mesh-title">{{ malha }}</div>
-            {% for cidade, motoristas in cidades.items() %}
-              <div class="portal-triage-city">
-                <div class="portal-triage-city-title">{{ cidade }}</div>
-                {% for r in motoristas %}
-                  <div class="portal-triage-driver">
-                    {% if r.status == 'DISPONÍVEL' %}
-                      <span class="status-dot status-green"></span>
-                    {% elif r.status == 'NÃO RESPONDEU' %}
-                      <span class="status-dot status-yellow"></span>
-                    {% elif r.status == 'DESLOCADO' %}
-                      <span class="status-dot status-blue"></span>
-                    {% else %}
-                      <span class="status-dot status-red"></span>
-                    {% endif %}
-                    <strong>{{ r.motorista }}</strong>
-                    <span class="portal-triage-status">{{ r.status }}{% if r.jornada %} · {{ r.jornada }}{% endif %}</span>
-                  </div>
-                {% endfor %}
+          <div class="exact-mesh">{{ malha }}</div>
+          {% for cidade, motoristas in cidades.items() %}
+            <div class="exact-city">{{ cidade }}</div>
+            <div class="exact-label">DISPONIBILIDADE</div>
+            {% for r in motoristas %}
+              <div class="exact-driver">
+                {% if r.status == 'DISPONÍVEL' %}
+                  <span class="exact-dot green">🟢</span>
+                {% elif r.status == 'NÃO RESPONDEU' %}
+                  <span class="exact-dot yellow">🟡</span>
+                {% elif r.status == 'DESLOCADO' %}
+                  <span class="exact-dot blue">🔵</span>
+                {% else %}
+                  <span class="exact-dot red">{% if r.status == 'BLOQUEADO' %}⛔{% else %}🔴{% endif %}</span>
+                {% endif %}
+                <strong>{{ r.motorista }}</strong> — {{ r.status }}{% if r.jornada %} — JORNADA: {{ r.jornada }}{% endif %}
               </div>
             {% endfor %}
-          </div>
+            {% if not loop.last %}<div class="exact-spacer"></div>{% endif %}
+          {% endfor %}
+          {% if not loop.last %}<div class="exact-mesh-spacer"></div>{% endif %}
         {% endfor %}
       </section>
       {% endif %}

@@ -1,3 +1,3 @@
-Troca de Turno Automática — V3.3.1
-Correção da passagem recebida: triagem organizada por malha e cidade com bolinhas de status.
-Adicionada opção COPIAR PASSAGEM COMPLETA na tela de registros/recebimento.
+Troca de Turno Automática — V3.3.2
+Disponibilidade na passagem recebida formatada no padrão solicitado: data, malha, cidade, DISPONIBILIDADE e motoristas com bolinhas de status e jornada.
+Cópia da passagem completa mantida na tela de registros.

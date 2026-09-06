@@ -1391,11 +1391,19 @@ def passagem_recebimento(turno_id):
             (turno_id,),
         ).fetchall()
     triagem_list = [dict(r) for r in triagens if r["mostrar"]]
+    # Mantém a ordem operacional: malha -> cidade -> motorista.
     triagem_grouped = {}
     for item in triagem_list:
         malha = item.get("malha") or "OUTRAS"
         cidade = item.get("cidade") or "CIDADE NÃO INFORMADA"
         triagem_grouped.setdefault(malha, {}).setdefault(cidade, []).append(item)
+    triagem_grouped = {
+        malha: {
+            cidade: sorted(motoristas, key=lambda x: (x.get("motorista") or "").upper())
+            for cidade, motoristas in cidades.items()
+        }
+        for malha, cidades in triagem_grouped.items()
+    }
 
     return render_template(
         "passagem_recebimento.html",
