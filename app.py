@@ -379,15 +379,48 @@ def logout():
     return redirect(url_for("login"))
 
 
+SHIFT_WINDOWS = [
+    {"code":"1º TURNO", "label":"MANHÃ", "start":"06:40", "end":"14:50"},
+    {"code":"2º TURNO", "label":"TARDE", "start":"15:00", "end":"22:50"},
+    {"code":"3º TURNO", "label":"MADRUGADA", "start":"23:00", "end":"06:40"},
+]
+
+def get_current_shift(now=None):
+    now = now or datetime.now()
+    minutes = now.hour * 60 + now.minute
+    if 400 <= minutes <= 890: return SHIFT_WINDOWS[0]
+    if 900 <= minutes <= 1370: return SHIFT_WINDOWS[1]
+    if minutes >= 1380 or minutes < 400: return SHIFT_WINDOWS[2]
+    return None
+
+def ensure_turno_periodo_column():
+    with sqlite3.connect(DB) as con:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()}
+        if "periodo" not in cols: con.execute("ALTER TABLE turnos ADD COLUMN periodo TEXT")
+
 @app.route("/")
 def dashboard():
+    ensure_turno_periodo_column()
+    now = datetime.now(); operator = get_operator_name(); current_shift = get_current_shift(now)
     with sqlite3.connect(DB) as con:
         con.row_factory = sqlite3.Row
         last = con.execute("SELECT * FROM turnos ORDER BY id DESC LIMIT 1").fetchone()
         total_os = con.execute("SELECT COUNT(*) n FROM os_sla").fetchone()["n"]
         total_triagem = con.execute("SELECT COUNT(*) n FROM triagens").fetchone()["n"]
         total_deslocados = con.execute("SELECT COUNT(*) n FROM deslocados").fetchone()["n"]
-    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados, operator_name=get_operator_name())
+        active_turn = None
+        if current_shift:
+            shift_date = now.date().isoformat()
+            if current_shift["code"] == "3º TURNO" and now.hour * 60 + now.minute < 400:
+                shift_date = (now.date() - __import__('datetime').timedelta(days=1)).isoformat()
+            active_turn = con.execute("SELECT * FROM turnos WHERE operador=? AND data=? AND periodo=? ORDER BY id DESC LIMIT 1", (operator, shift_date, current_shift["code"])).fetchone()
+        shift_cards=[]
+        for sh in SHIFT_WINDOWS:
+            d=now.date().isoformat()
+            if sh["code"]=="3º TURNO" and now.hour*60+now.minute<400: d=(now.date()-__import__('datetime').timedelta(days=1)).isoformat()
+            row=con.execute("SELECT * FROM turnos WHERE data=? AND periodo=? ORDER BY id DESC LIMIT 1",(d,sh["code"])).fetchone()
+            shift_cards.append({"code":sh["code"],"label":sh["label"],"start":sh["start"],"end":sh["end"],"row":row,"is_current":bool(current_shift and current_shift["code"]==sh["code"])})
+    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados, operator_name=operator, current_shift=current_shift, shift_cards=shift_cards, active_turn=active_turn)
 
 
 @app.route("/sla")
@@ -684,12 +717,19 @@ def troca_de_turno():
         if mesa not in permitidas:
             return redirect(url_for("troca_de_turno"))
 
-        data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
-        now = datetime.now().isoformat(timespec="seconds")
+        now_dt = datetime.now()
+        shift = get_current_shift(now_dt)
+        if not shift:
+            return redirect(url_for("troca_de_turno"))
+        data = now_dt.strftime("%Y-%m-%d")
+        if shift["code"] == "3º TURNO" and now_dt.hour * 60 + now_dt.minute < 400:
+            data = (now_dt.date() - __import__('datetime').timedelta(days=1)).isoformat()
+        now = now_dt.isoformat(timespec="seconds")
+        ensure_turno_periodo_column()
         with sqlite3.connect(DB) as con:
             cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador, troca_enviada, mesa) VALUES (?,?,?,?,?)",
-                (data, now, get_operator_name(), 1, mesa),
+                "INSERT INTO turnos(data, criado_em, operador, troca_enviada, mesa, periodo) VALUES (?,?,?,?,?,?)",
+                (data, now, get_operator_name(), 1, mesa, shift["code"]),
             )
             turno_id = cur.lastrowid
         session["turno_id"] = turno_id

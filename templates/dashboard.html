@@ -1,23 +1,9 @@
 {% extends "base.html" %}{% set title="Dashboard" %}{% block content %}
-<div class="top reveal"><div><div class="eyebrow">Central de Controle Operacional</div><h1>Bom dia, {{ operator_name }}.</h1><div class="subtitle">Acompanhe a madrugada e feche o turno em um único lugar.</div></div><a class="btn primary" href="{{ url_for('troca_de_turno') }}"><span>✦</span> Troca de Turno</a></div>
-<div class="hero reveal delay-1"><img src="{{ url_for('static', filename='images/autonomoz_cover.jpg') }}" alt="Autonomoz"><div class="hero-overlay"><span>AUTONOMOZ</span><small>OPERAÇÃO · CONTROLE · CONTINUIDADE</small></div></div>
+<div class="top reveal"><div><div class="eyebrow">Central de Controle Operacional</div><h1>Bom dia, {{ operator_name }}.</h1><div class="subtitle">Seu turno, sua passagem e a continuidade da operação em um único lugar.</div></div></div>
+<div class="shift-section reveal delay-1"><div class="section-heading"><div><div class="eyebrow">CONTROLE DE TURNOS</div><h2>Turnos de operação</h2></div><div class="live-clock" id="liveClock">--:--:--</div></div><div class="shift-grid">{% for sh in shift_cards %}<a class="shift-card {% if sh.is_current %}current{% endif %}" href="{% if sh.row %}{{ url_for('questionario', turno_id=sh.row.id) }}{% else %}{{ url_for('troca_de_turno') }}{% endif %}"><div class="shift-top"><span>{{ sh.code }}</span>{% if sh.is_current %}<b>● ATUAL</b>{% endif %}</div><strong>{{ sh.label }}</strong><div class="shift-time">{{ sh.start }} — {{ sh.end }}</div><div class="shift-status">{% if sh.row %}🟢 {{ sh.row.operador or 'Operador' }} · {{ sh.row.mesa or 'Mesa não selecionada' }}{% elif sh.is_current %}🟡 Pronto para iniciar{% else %}⚪ Aguardando{% endif %}</div><div class="shift-arrow">→</div></a>{% endfor %}</div></div>
 {% if active_turn %}
-<div class="turno-workspace reveal delay-2">
-  <div class="workspace-head">
-    <div><div class="panel-kicker">TURNO ATUAL</div><h2>{{ active_turn.mesa }}</h2><p>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }}</p></div>
-    <a class="btn secondary" href="{{ url_for('troca_revisao', turno_id=active_turn.id) }}">VER PASSAGEM →</a>
-  </div>
-  <div class="work-grid">
-    <a class="work-card" href="{{ url_for('questionario', turno_id=active_turn.id) }}"><div class="work-icon">↗</div><div class="work-copy"><span>TRABALHO 01</span><strong>PASSAGEM DE TURNO</strong><small>{{ active_turn.troca }}</small></div><i>→</i></a>
-    <a class="work-card" href="{{ url_for('triagem') }}"><div class="work-icon">◉</div><div class="work-copy"><span>TRABALHO 02</span><strong>TRIAGEM OPERACIONAL</strong><small>{{ active_turn.triagem }}{% if active_turn.triagem_count %} · {{ active_turn.triagem_count }} REGISTROS{% endif %}</small></div><i>→</i></a>
-  </div>
-</div>
-{% else %}
-<div class="turno-workspace empty-workspace reveal delay-2">
-  <div class="workspace-head"><div><div class="panel-kicker">PRÓXIMO PASSO</div><h2>Inicie o turno</h2><p>Escolha a mesa para criar a passagem e vincular a triagem ao mesmo turno.</p></div><a class="btn primary" href="{{ url_for('troca_de_turno') }}">INICIAR TURNO →</a></div>
-</div>
-{% endif %}
-
+<div class="turno-workspace reveal delay-2"><div class="workspace-head"><div><div class="panel-kicker">TURNO ATUAL</div><h2>{{ active_turn.periodo or current_shift.code }} · {{ active_turn.mesa }}</h2><p>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }}</p></div><a class="btn secondary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">CONTINUAR TURNO →</a></div><div class="work-grid"><a class="work-card" href="{{ url_for('questionario', turno_id=active_turn.id) }}"><div class="work-icon">↗</div><div class="work-copy"><span>TRABALHO 01</span><strong>PASSAGEM DE TURNO</strong><small>Em andamento</small></div><i>→</i></a><a class="work-card" href="{{ url_for('triagem') }}"><div class="work-icon">◉</div><div class="work-copy"><span>TRABALHO 02</span><strong>TRIAGEM OPERACIONAL</strong><small>Acessar triagem do mesmo turno</small></div><i>→</i></a></div></div>
+{% else %}<div class="turno-workspace empty-workspace reveal delay-2"><div class="workspace-head"><div><div class="panel-kicker">TURNO ATUAL</div><h2>{{ current_shift.code if current_shift else 'INTERVALO' }}</h2><p>{% if current_shift %}{{ current_shift.label }} · {{ current_shift.start }} — {{ current_shift.end }}{% else %}Fora da janela de troca de turno{% endif %}</p></div>{% if current_shift %}<a class="btn primary" href="{{ url_for('troca_de_turno') }}">+ INICIAR PASSAGEM DE TURNO</a>{% endif %}</div></div>{% endif %}
 <div class="cards reveal delay-2">
 <div class="card stat-card"><div class="stat-icon">◇</div><div class="label">OS registradas</div><div class="value">{{ total_os }}</div><div class="hint">Histórico de SLA</div></div>
 <div class="card stat-card"><div class="stat-icon">◉</div><div class="label">Motoristas triados</div><div class="value">{{ total_triagem }}</div><div class="hint">Disponibilidade MRS + VLI</div></div>
@@ -27,4 +13,5 @@
 <div class="panel feature-panel"><div class="panel-kicker">NOVO FLUXO</div><h2>✦ Troca de Turno</h2><p class="subtitle">Registre a passagem operacional do turno. A triagem permanece independente, mas vinculada ao mesmo turno.</p><div class="actions"><a class="btn primary" href="{{ url_for('troca_de_turno') }}">Abrir troca de turno</a></div></div>
 <div class="panel feature-panel"><div class="panel-kicker">DISPONIBILIDADE</div><h2>🟢 Triagem</h2><p class="subtitle">Registre jornada restante, status e quais motoristas devem aparecer no relatório.</p><div class="actions"><a class="btn secondary" href="{{ url_for('triagem') }}">Abrir triagem</a></div></div>
 </div>
+<script>function updateClock(){const e=document.getElementById("liveClock");if(e)e.textContent=new Date().toLocaleTimeString("pt-BR");}updateClock();setInterval(updateClock,1000);</script>
 {% endblock %}

@@ -2,7 +2,7 @@
 <div class="report-shell">
 <div class="top reveal"><div><div class="eyebrow">Troca de Turno Automática</div><h1>Disponibilidade</h1><div class="subtitle">Relatório pronto para conferência e envio.</div></div><div class="date">{{ data_display }}</div></div>
 <div class="card report-card reveal delay-1">
-<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><button type="button" class="outlook-send" onclick="enviarOutlook()">✉ Enviar no Outlook</button><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
+<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
 <div class="report" id="relatorio"><div class="report-title">DISPONIBILIDADE — {{ data_display }}</div>
 {% set ns=namespace(last_malha='',last_cidade='') %}
 {% for row in rows %}{% set malha=row.malha %}{% set cidade=row.cidade %}{% set motorista=row.motorista %}{% set status=row.status %}{% set jornada=row.jornada %}
@@ -35,13 +35,5 @@ async function copiarTurno(){
  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('TURNO COPIADO!')};
  if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([htmlContent],{type:'text/html'})})]);toast('TURNO COPIADO COM FORMATAÇÃO!')}catch(e){fallback()}}else fallback();
 }
-async function enviarOutlook(){
- const report=document.getElementById('relatorio');const text=report.innerText.trim();const html=richTurnoHtml();let copied=false;
- if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);copied=true}catch(e){}}
- const subject='TROCA DE TURNO {{ mesa or "MESA NÃO INFORMADA" }} — {{ data_display }}';
- const bodyText=text+'\\r\\n';
- const compose='https://outlook.office.com/mail/deeplink/compose?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(bodyText);
- window.open(compose,'_blank','noopener');
- toast(copied?'OUTLOOK ABERTO · TEXTO PREENCHIDO · HTML DISPONÍVEL NO CTRL+V':'OUTLOOK ABERTO · TEXTO PREENCHIDO');
-}
+
 </script>{% endblock %}
