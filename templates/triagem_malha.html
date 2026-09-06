@@ -11,7 +11,8 @@
     <a class="btn secondary" href="{{ url_for('triagem') }}">← ESCOLHER MALHA</a>
   </div>
 
-  <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1" id="triageForm">
+  {% if active_turn %}<div class="triage-linked-context"><span>TRIAGEM DO TURNO</span><strong>{{ active_turn.mesa }}</strong><small>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }}</small></div>{% endif %}
+<form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1" id="triageForm">
     <div class="triage-progress"><div><span>PROGRESSO DA TRIAGEM</span><strong id="triageProgressText">0 / {{ drivers|length }} CIDADES</strong></div><div class="triage-progress-track"><i id="triageProgressBar"></i></div></div>
     <input type="hidden" name="malha" value="{{ malha }}">
     <input type="hidden" name="data" value="{{ data_default }}">

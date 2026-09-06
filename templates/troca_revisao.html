@@ -11,7 +11,8 @@
     <div class="date">{{ data_display }}</div>
   </div>
 
-  <div class="card report-card reveal delay-1">
+  <div class="triagem-linked-card reveal delay-1"><div><span>TRIAGEM DO MESMO TURNO</span><strong>{% if active_turn and active_turn.triagem == 'REGISTRADA' %}🟢 REGISTRADA{% else %}🟡 NÃO REGISTRADA{% endif %}</strong><small>A triagem continua independente da passagem, mas pertence a este mesmo turno.</small></div><a class="btn secondary" href="{{ url_for('triagem') }}">ABRIR TRIAGEM →</a></div>
+<div class="card report-card reveal delay-1">
     <div class="report-toolbar">
       <div class="toolbar-title">PASSAGEM PRONTA PARA ENVIO</div>
       <div class="actions">

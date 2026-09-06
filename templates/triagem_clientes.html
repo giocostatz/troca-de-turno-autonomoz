@@ -10,7 +10,12 @@
     </div>
   </div>
 
-  <div class="client-grid reveal delay-1">
+  {% if active_turn %}
+<div class="turno-link-banner reveal delay-1"><div><span>TRIAGEM VINCULADA AO TURNO</span><strong>{{ active_turn.mesa }}</strong><small>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }}</small></div><a class="btn secondary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">IR PARA PASSAGEM →</a></div>
+{% else %}
+<div class="turno-link-banner warning reveal delay-1"><div><span>NENHUM TURNO ABERTO</span><strong>Inicie uma passagem para vincular a triagem.</strong><small>A triagem continua sendo um trabalho separado.</small></div><a class="btn primary" href="{{ url_for('troca_de_turno') }}">INICIAR TURNO →</a></div>
+{% endif %}
+<div class="client-grid reveal delay-2">
     {% for client in clients %}
     {% if client.soon %}
       <div class="client-card client-card-soon">

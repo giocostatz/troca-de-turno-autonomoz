@@ -1,3 +1,5 @@
+VERSÃO 3.0 — PORTAL DE PASSAGEM OPERACIONAL
+
 Troca de Turno Automática — V2.24
 
 Nova área de TROCA DE TURNO reformulada como passagem operacional por cards interativos.
@@ -30,3 +32,5 @@ Execução local: ABRIR_TROCA_DE_TURNO.bat
 Execução online: gunicorn app:app
 
 V2.33: adicionada a opção OUTRAS para MRS, com SLA fixo de 30 minutos.
+
+V3.0: Troca de Turno e Triagem são trabalhos independentes, vinculados ao mesmo turno.
