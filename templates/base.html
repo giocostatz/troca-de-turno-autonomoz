@@ -24,12 +24,8 @@
           <div class="nav-dropdown-title">OPERAÇÃO</div>
           <nav class="nav nav-horizontal">
             <a class="nav-link" href="{{ url_for('ocorrencias') }}"><span class="nav-icon">⚠</span><span>Ocorrências</span></a>
-            {% if operator_name in ["Alisson", "Supervisão"] %}
-            <a class="nav-link focal-nav-link" href="{{ url_for('focal') }}"><span class="nav-icon">▥</span><span>Acompanhamento</span></a>
-            {% endif %}
-          </nav>
-          <div class="nav-dropdown-title reports-title">CONTINUIDADE</div>
-          <nav class="nav nav-horizontal nav-reports">
+            <a class="nav-link" href="{{ url_for('sla') }}"><span class="nav-icon">◇</span><span>Controle de SLA</span></a>
+            <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">◷</span><span>Histórico</span></a>
           </nav>
         </div>
       </div>

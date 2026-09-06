@@ -656,3 +656,10 @@ input[type="password"]{
 .user-history-status b{font-size:8px;letter-spacing:.06em;color:#72d6a1}.user-history-status b:has(+ small){ }
 .user-history-arrow{font-size:18px;opacity:.45}
 @media(max-width:700px){.user-history-card{grid-template-columns:1fr}.user-history-arrow{display:none}}
+
+/* V3.2.1 — menu definitivo: Ocorrências, Controle de SLA e Histórico */
+.nav-horizontal{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:6px 14px}
+.nav-horizontal .nav-link{min-width:0}
+.nav-horizontal .nav-link:hover{background:rgba(74,163,255,.055)}
+@media(max-width:760px){.nav-horizontal{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.nav-horizontal{grid-template-columns:1fr}}
