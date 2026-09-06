@@ -3,35 +3,52 @@
 
 <div class="sla-layout">
   <section class="panel sla-panel reveal">
-    <div class="sla-head"><div><div class="panel-kicker">NOVA ANÁLISE</div><h2>CALCULADORA SLA</h2></div><div class="sla-status" id="liveStatus">PRONTA PARA ANÁLISE</div></div>
+    <div class="sla-head"><div><div class="panel-kicker">NOVA ANÁLISE</div><h2>CALCULADORA SLA</h2></div><div class="sla-status" id="liveStatus">SELECIONE O TIPO</div></div>
     <form id="slaForm" method="post" action="{{ url_for('calcular_sla') }}">
       <div class="sla-section-title"><span>01</span> IDENTIFICAÇÃO DA OS</div>
       <div class="grid2">
         <div><label>CLIENTE</label><select name="cliente" id="cliente" required><option value="VLI">VLI</option><option value="MRS">MRS</option><option value="LORAM">LORAM</option></select></div>
-        <div><label>TIPO DE ATENDIMENTO</label><select name="tipo" id="tipo" required><option value="Eventual">EVENTUAL</option><option value="Agendada">AGENDADA</option></select></div>
+        <div class="type-choice-wrap">
+          <label>TIPO DE ATENDIMENTO</label>
+          <input type="hidden" name="tipo" id="tipo" value="">
+          <div class="type-choice-grid" id="typeChoiceGrid">
+            <button type="button" class="type-card" data-type="Eventual" aria-pressed="false"><span class="type-mark">01</span><span class="type-copy"><b>EVENTUAL</b><small>DISPARO + SLA + CHEGADA</small></span><span class="type-check">✓</span></button>
+            <button type="button" class="type-card" data-type="Agendada" aria-pressed="false"><span class="type-mark">02</span><span class="type-copy"><b>AGENDADA</b><small>AGENDAMENTO + CHEGADA</small></span><span class="type-check">✓</span></button>
+          </div>
+          <div class="type-state" id="typeState">ESCOLHA O TIPO PARA LIBERAR A REGRA CORRETA.</div>
+          <button type="button" class="change-type" id="changeType" hidden>ALTERAR TIPO</button>
+        </div>
         <div><label>NÚMERO DA OS</label><input name="os" id="os" placeholder="EX.: 1413200" required></div>
         <div class="city-picker-field">
           <label>CIDADE / ORIGEM</label>
-          <div class="city-picker" id="cityPicker">
-            <input name="cidade" id="cidade" placeholder="SELECIONE OU DIGITE A CIDADE..." autocomplete="off" required>
-            <button type="button" class="city-picker-toggle" id="cityPickerToggle" aria-label="Abrir cidades">⌄</button>
-            <div class="city-picker-menu" id="cityPickerMenu" hidden></div>
-          </div>
+          <div class="city-picker" id="cityPicker"><input name="cidade" id="cidade" placeholder="SELECIONE OU DIGITE A CIDADE..." autocomplete="off" required><button type="button" class="city-picker-toggle" id="cityPickerToggle" aria-label="Abrir cidades">⌄</button><div class="city-picker-menu" id="cityPickerMenu" hidden></div></div>
           <div class="selected-city-badge" id="selectedCityBadge" hidden><span>✓</span><b id="selectedCityName"></b></div>
         </div>
       </div>
 
-      <div class="sla-section-title"><span>02</span> MARCOS DA VIAGEM</div>
-      <div class="grid2">
-        <div><label>DISPARO AUTOMÁTICO</label><input type="time" step="1" name="disparo" id="disparo" required></div>
-        <div><label>ACEITE</label><input type="time" step="1" name="aceite" id="aceite"><small class="field-note">INFORMATIVO. NÃO ALTERA O CÁLCULO.</small></div>
-        <div><label>AGENDAMENTO</label><input type="time" step="1" name="agendamento" id="agendamento"><small class="field-note">USADO NO ATENDIMENTO AGENDADO.</small></div>
-        <div><label>CHEGADA NAS PROXIMIDADES</label><input type="time" step="1" name="chegada" id="chegada" required></div>
+      <div class="sla-section-title"><span>02</span> CÁLCULO DA VIAGEM</div>
+      <div class="calc-mode-panel" id="eventualPanel" hidden>
+        <div class="mode-title"><b>EVENTUAL</b><span>DISPARO AUTOMÁTICO → PRAZO SLA → CHEGADA</span></div>
+        <div class="grid2">
+          <div><label>DISPARO AUTOMÁTICO</label><input type="time" step="1" name="disparo" id="disparo"><small class="field-note">INÍCIO DA CONTAGEM DO SLA.</small></div>
+          <div><label>ACEITE</label><input type="time" step="1" name="aceite" id="aceite"><small class="field-note">INFORMATIVO. NÃO ALTERA O CÁLCULO.</small></div>
+          <div><label>CHEGADA NAS PROXIMIDADES</label><input type="time" step="1" id="chegadaEventual"><small class="field-note">MOMENTO USADO NA COMPARAÇÃO.</small></div>
+          <div><label>PRAZO SLA DA CIDADE</label><div class="rule-value"><input type="number" min="0" max="600" name="sla_minutos" id="sla_minutos" placeholder="MIN"><span>MINUTOS</span></div><small class="field-note" id="slaHint">SELECIONE A CIDADE.</small></div>
+        </div>
       </div>
+
+      <div class="calc-mode-panel" id="agendadaPanel" hidden>
+        <div class="mode-title"><b>AGENDADA</b><span>AGENDAMENTO → CHEGADA</span></div>
+        <div class="grid2">
+          <div><label>AGENDAMENTO</label><input type="time" step="1" name="agendamento" id="agendamento"><small class="field-note">HORÁRIO LIMITE DA VIAGEM AGENDADA.</small></div>
+          <div><label>CHEGADA NAS PROXIMIDADES</label><input type="time" step="1" id="chegadaAgendada"><small class="field-note">A CHEGADA DEVE SER ANTES OU NO HORÁRIO.</small></div>
+        </div>
+      </div>
+      <input type="hidden" name="chegada" id="chegadaFinal">
 
       <div class="sla-section-title"><span>03</span> REGRA APLICADA</div>
       <div class="rule-grid">
-        <div class="rule-card"><div class="rule-label">PRAZO SLA DA CIDADE</div><div class="rule-value"><input type="number" min="0" max="600" name="sla_minutos" id="sla_minutos" placeholder="MIN" required><span>MINUTOS</span></div><div class="field-note" id="slaHint">INFORME O PRAZO DA CIDADE.</div></div>
+        <div class="rule-card" id="ruleSummary"><div class="rule-label">MODO DE CÁLCULO</div><div class="rule-value rule-mode-value" id="ruleModeValue">AGUARDANDO TIPO</div><div class="field-note" id="ruleSummaryHint">A REGRA SERÁ DEFINIDA AUTOMATICAMENTE.</div></div>
         <label class="nc-card"><input type="checkbox" name="nc" id="nc"><span><b>FORA DA BASE / SEM MOTORISTA DA EMPRESA</b><small>MARQUE PARA RESULTADO N/C. A OS NÃO ENTRA COMO CUMPRIMENTO OU DESCUMPRIMENTO.</small></span></label>
       </div>
 
@@ -43,81 +60,35 @@
   <section class="panel result-panel reveal delay-1" id="resultPanel">
     <div class="panel-kicker">RESULTADO</div><h2>ANÁLISE DA OS</h2>
     <div id="resultEmpty" class="result-empty"><div class="result-orbit">⌁</div><strong>AGUARDANDO CÁLCULO</strong><span>O RESULTADO APARECERÁ AQUI.</span></div>
-    <div id="resultBox" class="result-box" hidden>
-      <div class="result-badge" id="resultBadge">—</div>
-      <div class="result-main" id="resultMain">—</div>
-      <div class="result-detail" id="resultDetail">—</div>
-      <div class="result-metrics"><div><span>OS</span><b id="rOs">—</b></div><div><span>REGRA</span><b id="rRule">—</b></div><div><span>DEADLINE</span><b id="rDeadline">—</b></div><div><span>CHEGADA</span><b id="rArrival">—</b></div></div>
-    </div>
   </section>
 </div>
 
 <style>
-.sla-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr);gap:18px;align-items:start}.sla-panel,.result-panel{padding:24px}.sla-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.sla-status{font-size:8px;color:#7eb7e8;border:1px solid rgba(74,167,255,.18);padding:8px 10px;border-radius:9px;background:rgba(14,36,59,.6);white-space:nowrap}.sla-section-title{display:flex;align-items:center;gap:9px;margin:23px 0 13px;color:#c9d9e8;font-size:10px;font-weight:800;letter-spacing:.07em}.sla-section-title span{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#0e2842;border:1px solid rgba(74,167,255,.22);color:#6fb6ee;font-size:8px}.field-note{display:block;color:#7189a0;font-size:7px;margin-top:5px;line-height:1.5}.rule-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rule-card,.nc-card{border:1px solid rgba(156,190,224,.12);border-radius:13px;background:rgba(7,21,36,.55);padding:14px}.rule-label{color:#8098af;font-size:8px;font-weight:800;margin-bottom:9px}.rule-value{display:flex;align-items:center;gap:8px}.rule-value input{max-width:130px;font-size:14px;font-weight:800}.rule-value span{font-size:8px;color:#849bb1}.nc-card{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.nc-card input{width:18px;height:18px;accent-color:#f0a34b;margin-top:1px}.nc-card b{display:block;font-size:9px}.nc-card small{display:block;color:#7189a0;font-size:7px;line-height:1.5;margin-top:5px}.sla-warning{margin-top:13px;border:1px solid rgba(240,163,75,.28);background:rgba(240,163,75,.07);color:#f1c68f;border-radius:10px;padding:10px;font-size:8px}.result-panel{position:sticky;top:25px;min-height:390px}.result-empty{text-align:center;padding:58px 10px;color:#8aa2ba}.result-empty strong{display:block;font-size:10px;color:#cbd8e6}.result-empty span{display:block;font-size:8px;margin-top:7px}.result-orbit{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;border:1px solid rgba(74,167,255,.25);box-shadow:0 0 0 9px rgba(74,167,255,.025),0 0 45px rgba(74,167,255,.06);animation:float 3s ease-in-out infinite;color:#7ebcf0;font-size:24px}.result-box{padding-top:8px}.result-badge{display:inline-flex;padding:7px 10px;border-radius:8px;font-size:8px;font-weight:800;border:1px solid rgba(74,167,255,.22);background:rgba(22,57,87,.5);color:#9ed1f7}.result-badge.ok{background:rgba(67,209,122,.09);border-color:rgba(67,209,122,.25);color:#73e19e}.result-badge.fail{background:rgba(255,102,120,.08);border-color:rgba(255,102,120,.24);color:#ff8a98}.result-badge.nc{background:rgba(125,142,161,.09);border-color:rgba(125,142,161,.22);color:#aebdcb}.result-main{font-size:30px;font-weight:800;margin-top:16px;letter-spacing:-.5px}.result-detail{font-size:9px;color:#91a8bd;line-height:1.65;margin-top:7px}.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px}.result-metrics>div{border:1px solid rgba(92,143,194,.12);border-radius:10px;background:rgba(6,20,34,.45);padding:10px}.result-metrics span{display:block;font-size:7px;color:#6e879f;font-weight:800}.result-metrics b{display:block;font-size:9px;margin-top:5px;overflow-wrap:anywhere}.sla-panel input[type=time]{font-variant-numeric:tabular-nums}.sla-panel select,.sla-panel input{min-height:38px}.city-picker-field{position:relative}.city-picker{position:relative}.city-picker input{padding-right:42px!important}.city-picker-toggle{position:absolute;right:6px;top:5px;width:30px;height:28px;border:0;border-radius:8px;background:rgba(74,167,255,.08);color:#7fbbe8;cursor:pointer;font-size:15px;z-index:3}.city-picker.has-selection input{border-color:rgba(255,177,95,.48);box-shadow:0 0 0 3px rgba(255,157,63,.055)}.city-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:30;max-height:235px;overflow:auto;padding:6px;border:1px solid rgba(104,159,207,.22);border-radius:13px;background:rgba(7,20,35,.98);backdrop-filter:blur(16px);box-shadow:0 22px 50px rgba(0,0,0,.42),0 0 28px rgba(53,129,191,.08)}.city-option{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#dce8f2;cursor:pointer;transition:.18s ease}.city-option:hover{background:rgba(74,167,255,.08);border-color:rgba(74,167,255,.14);transform:translateX(2px)}.city-option.selected{background:rgba(255,166,78,.13);border-color:rgba(255,177,95,.32);box-shadow:inset 3px 0 0 #f2a25c}.city-option-mark{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;border:1px solid rgba(112,185,255,.20);color:transparent;font-size:10px;flex:none}.city-option.selected .city-option-mark{color:#fff;background:#e99a54;border-color:#ffc083}.city-option b{display:block;font-size:9px}.city-option small{display:block;margin-top:2px;color:#7189a0;font-size:7px;text-transform:uppercase}.selected-city-badge{display:flex;align-items:center;gap:7px;margin-top:6px;color:#f2bd86;font-size:7px;font-weight:800;letter-spacing:.5px}.selected-city-badge span{width:17px;height:17px;display:grid;place-items:center;border-radius:5px;background:rgba(255,166,78,.12);border:1px solid rgba(255,177,95,.24);color:#ffbd7c}.selected-city-badge b{font-size:8px}.@media(max-width:900px){.sla-layout{grid-template-columns:1fr}.result-panel{position:static}.rule-grid{grid-template-columns:1fr}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.sla-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.7fr);gap:18px;align-items:start}.sla-panel,.result-panel{padding:24px}.sla-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}.sla-status{font-size:8px;color:#7eb7e8;border:1px solid rgba(74,167,255,.18);padding:8px 10px;border-radius:9px;background:rgba(14,36,59,.6);white-space:nowrap}.sla-section-title{display:flex;align-items:center;gap:9px;margin:23px 0 13px;color:#c9d9e8;font-size:10px;font-weight:800;letter-spacing:.07em}.sla-section-title span{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#0e2842;border:1px solid rgba(74,167,255,.22);color:#6fb6ee;font-size:8px}.field-note{display:block;color:#7189a0;font-size:7px;margin-top:5px;line-height:1.5}.rule-grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rule-card,.nc-card{border:1px solid rgba(156,190,224,.12);border-radius:13px;background:rgba(7,21,36,.55);padding:14px}.rule-label{color:#8098af;font-size:8px;font-weight:800;margin-bottom:9px}.rule-value{display:flex;align-items:center;gap:8px}.rule-value input{max-width:130px;font-size:14px;font-weight:800}.rule-value span{font-size:8px;color:#849bb1}.nc-card{display:flex;gap:11px;align-items:flex-start;cursor:pointer}.nc-card input{width:18px;height:18px;accent-color:#f0a34b;margin-top:1px}.nc-card b{display:block;font-size:9px}.nc-card small{display:block;color:#7189a0;font-size:7px;line-height:1.5;margin-top:5px}.sla-warning{margin-top:13px;border:1px solid rgba(240,163,75,.28);background:rgba(240,163,75,.07);color:#f1c68f;border-radius:10px;padding:10px;font-size:8px}.result-panel{position:sticky;top:25px;min-height:390px}.result-empty{text-align:center;padding:58px 10px;color:#8aa2ba}.result-empty strong{display:block;font-size:10px;color:#cbd8e6}.result-empty span{display:block;font-size:8px;margin-top:7px}.result-orbit{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;border:1px solid rgba(74,167,255,.25);box-shadow:0 0 0 9px rgba(74,167,255,.025),0 0 45px rgba(74,167,255,.06);animation:float 3s ease-in-out infinite;color:#7ebcf0;font-size:24px}
+.type-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.type-card{position:relative;display:flex;align-items:center;gap:9px;width:100%;min-height:58px;padding:9px;border:1px solid rgba(92,143,194,.14);border-radius:11px;background:rgba(7,21,36,.6);color:#cbd9e7;text-align:left;cursor:pointer;transition:.22s ease}.type-card:hover:not(.locked){border-color:rgba(74,167,255,.35);transform:translateY(-1px)}.type-card.selected{background:linear-gradient(135deg,rgba(245,160,78,.18),rgba(245,160,78,.06));border-color:rgba(255,180,103,.48);box-shadow:0 12px 30px rgba(241,148,66,.09),inset 3px 0 0 #f0a05a}.type-card.locked{opacity:.32;cursor:not-allowed;filter:saturate(.5)}.type-mark{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#0e2842;color:#6fb6ee;font-size:7px;font-weight:800;flex:none}.type-card.selected .type-mark{background:#e99b56;color:#fff}.type-copy b{display:block;font-size:8px}.type-copy small{display:block;margin-top:3px;color:#7189a0;font-size:6px}.type-check{margin-left:auto;opacity:0;width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:#e99b56;color:#fff;font-size:10px}.type-card.selected .type-check{opacity:1}.type-state{margin-top:7px;color:#6f879e;font-size:7px;line-height:1.5}.type-state.active{color:#f0bd88}.type-state.error{color:#ff9c8c}.change-type{margin-top:7px;border:1px solid rgba(74,167,255,.17);background:rgba(74,167,255,.05);color:#83b9e4;border-radius:7px;padding:5px 8px;font-size:7px;cursor:pointer}.calc-mode-panel{border:1px solid rgba(255,171,94,.20);border-radius:14px;background:linear-gradient(135deg,rgba(11,30,49,.92),rgba(7,20,34,.7));padding:15px;box-shadow:0 16px 35px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.025);animation:modeIn .25s ease}.mode-title{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:13px}.mode-title b{font-size:9px;color:#f1b47b}.mode-title span{font-size:6px;color:#70889f;letter-spacing:.06em}.rule-mode-value{font-size:12px;font-weight:800;color:#f0b57e;min-height:18px}.rule-card{transition:.2s ease}.rule-card.active{border-color:rgba(255,174,95,.3);box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.city-picker-field{position:relative}.city-picker{position:relative}.city-picker input{padding-right:42px!important}.city-picker-toggle{position:absolute;right:6px;top:5px;width:30px;height:28px;border:0;border-radius:8px;background:rgba(74,167,255,.08);color:#7fbbe8;cursor:pointer;font-size:15px;z-index:3}.city-picker.has-selection input{border-color:rgba(255,177,95,.48);box-shadow:0 0 0 3px rgba(255,157,63,.055)}.city-picker-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:30;max-height:235px;overflow:auto;padding:6px;border:1px solid rgba(104,159,207,.22);border-radius:13px;background:rgba(7,20,35,.98);backdrop-filter:blur(16px);box-shadow:0 22px 50px rgba(0,0,0,.42),0 0 28px rgba(53,129,191,.08)}.city-option{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:#dce8f2;cursor:pointer;transition:.18s ease}.city-option:hover{background:rgba(74,167,255,.08);border-color:rgba(74,167,255,.14);transform:translateX(2px)}.city-option.selected{background:rgba(255,166,78,.13);border-color:rgba(255,177,95,.32);box-shadow:inset 3px 0 0 #f2a25c}.city-option-mark{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;border:1px solid rgba(112,185,255,.20);color:transparent;font-size:10px;flex:none}.city-option.selected .city-option-mark{color:#fff;background:#e99a54;border-color:#ffc083}.city-option b{display:block;font-size:9px}.city-option small{display:block;margin-top:2px;color:#7189a0;font-size:7px;text-transform:uppercase}.selected-city-badge{display:flex;align-items:center;gap:7px;margin-top:6px;color:#f2bd86;font-size:7px;font-weight:800;letter-spacing:.5px}.selected-city-badge span{width:17px;height:17px;display:grid;place-items:center;border-radius:5px;background:rgba(255,166,78,.12);border:1px solid rgba(255,177,95,.24);color:#ffbd7c}.selected-city-badge b{font-size:8px}
+@media(max-width:900px){.sla-layout{grid-template-columns:1fr}.result-panel{position:static}.rule-grid{grid-template-columns:1fr}}@media(max-width:620px){.type-choice-grid{grid-template-columns:1fr}.mode-title{display:block}.mode-title span{display:block;margin-top:4px}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes modeIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 </style>
 <script>
 (function(){
-const citySla={
- 'AGUAÍ/SP':30,'ALAGOINHAS/BA':45,'ANÁPOLIS/GO':30,'ANDRELÂNDIA/MG':40,'ARAGUARI/MG':40,'ARCOS/MG':45,'BARRA MANSA/RJ':45,'BELO HORIZONTE/MG':30,'BRUMADO/BA':45,'CAMPINAS/SP':30,'CARIACICA/ES':40,'CORINTO/MG':40,'CASA BRANCA/SP':30,'CONTAGEM/MG':30,'DIVINÓPOLIS/MG':45,
- 'ITAGUAÍ/RJ':30,'RIBEIRÃO PRETO/SP':30,'SANTA BÁRBARA/MG':30,'PATROCÍNIO/MG':40,'SERRA DO SALITRE/MG':40,'ARARAQUARA/SP':30,'CURITIBA/PR':30,'PONTA GROSSA/PR':30,'CRUZ ALTA/RS':30,'PARANAGUÁ/PR':30,'PRAIA GRANDE/RJ':30
-};
+const citySla={'AGUAÍ/SP':30,'ALAGOINHAS/BA':45,'ANÁPOLIS/GO':30,'ANDRELÂNDIA/MG':40,'ARAGUARI/MG':40,'ARCOS/MG':45,'BARRA MANSA/RJ':45,'BELO HORIZONTE/MG':30,'BRUMADO/BA':45,'CAMPINAS/SP':30,'CARIACICA/ES':40,'CORINTO/MG':40,'CASA BRANCA/SP':30,'CONTAGEM/MG':30,'DIVINÓPOLIS/MG':45,'ITAGUAÍ/RJ':30,'RIBEIRÃO PRETO/SP':30,'SANTA BÁRBARA/MG':30,'PATROCÍNIO/MG':40,'SERRA DO SALITRE/MG':40,'ARARAQUARA/SP':30,'CURITIBA/PR':30,'PONTA GROSSA/PR':30,'CRUZ ALTA/RS':30,'PARANAGUÁ/PR':30,'PRAIA GRANDE/RJ':30};
 const mrsCities=['BARRA DO PIRAÍ/RJ','BARRA MANSA/RJ','BELO HORIZONTE/MG','ITAGUAÍ/RJ','PRAIA GRANDE/RJ'];
-const city=document.getElementById('cidade'), sla=document.getElementById('sla_minutos'), client=document.getElementById('cliente'), type=document.getElementById('tipo'), nc=document.getElementById('nc'), hint=document.getElementById('slaHint'), warning=document.getElementById('clientWarning'), form=document.getElementById('slaForm');
-const cityPicker=document.getElementById('cityPicker');
-const cityMenu=document.getElementById('cityPickerMenu');
-const cityToggle=document.getElementById('cityPickerToggle');
-const selectedBadge=document.getElementById('selectedCityBadge');
-const selectedName=document.getElementById('selectedCityName');
-function getCityOptions(){
-  if(client.value==='MRS') return [...mrsCities].sort();
-  if(client.value==='VLI') return Object.keys(citySla).filter(c=>!mrsCities.includes(c)).sort();
-  return [];
-}
-function renderCityMenu(){
-  const options=getCityOptions();
-  cityMenu.innerHTML='';
-  if(!options.length){cityMenu.hidden=true;return;}
-  options.forEach(c=>{
-    const b=document.createElement('button'); b.type='button'; b.className='city-option'+(city.value.trim().toUpperCase()===c?' selected':'');
-    b.innerHTML='<span class="city-option-mark">✓</span><span><b>'+c.split('/')[0]+'</b><small>'+c.split('/')[1]+'</small></span>';
-    b.addEventListener('click',()=>selectCity(c)); cityMenu.appendChild(b);
-  });
-  cityMenu.hidden=false;
-}
-function selectCity(value){
-  city.value=value;
-  selectedName.textContent=value;
-  selectedBadge.hidden=false;
-  cityPicker.classList.add('has-selection');
-  cityMenu.hidden=true;
-  sync();
-}
-function sync(){
-  const c=(city.value||'').trim().toUpperCase();
-  const knownVli=client.value==='VLI'&&citySla[c]!==undefined;
-  const knownMrs=client.value==='MRS'&&mrsCities.includes(c);
-  if(knownVli){sla.value=citySla[c];hint.textContent='BASE VLI: '+citySla[c]+' MINUTOS.';}
-  else if(knownMrs){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS.';}
-  else if(client.value==='MRS'){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS. CIDADE NÃO CADASTRADA: CONFIRA O PRAZO.';}
-  else{hint.textContent='INFORME O PRAZO SLA DA OPERAÇÃO.';}
-  if(c){selectedName.textContent=city.value.trim().toUpperCase();selectedBadge.hidden=false;cityPicker.classList.add('has-selection');}else{selectedBadge.hidden=true;cityPicker.classList.remove('has-selection');}
-}
-cityToggle.addEventListener('click',()=>{if(cityMenu.hidden) renderCityMenu(); else cityMenu.hidden=true;});
-city.addEventListener('focus',()=>{if(getCityOptions().length) renderCityMenu();});
-city.addEventListener('input',()=>{
-  const q=city.value.trim().toUpperCase();
-  const options=getCityOptions().filter(c=>!q||c.includes(q));
-  cityMenu.innerHTML='';
-  options.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='city-option'+(q===c?' selected':'');b.innerHTML='<span class="city-option-mark">✓</span><span><b>'+c.split('/')[0]+'</b><small>'+c.split('/')[1]+'</small></span>';b.addEventListener('click',()=>selectCity(c));cityMenu.appendChild(b);});
-  cityMenu.hidden=!options.length;
-  sync();
-});
-city.addEventListener('change',sync);
-client.addEventListener('change',()=>{city.value='';selectedBadge.hidden=true;cityPicker.classList.remove('has-selection');cityMenu.hidden=true;renderCityMenu();sync();});
-type.addEventListener('change',()=>{document.getElementById('agendamento').required=type.value==='Agendada';sync()});
-document.addEventListener('click',e=>{if(!cityPicker.contains(e.target)) cityMenu.hidden=true;});
-nc.addEventListener('change',()=>{const disabled=nc.checked; sla.disabled=disabled; if(disabled) warning.hidden=true;});
-form.addEventListener('submit',function(e){ if(nc.checked)return; if(!sla.value){e.preventDefault();warning.textContent='INFORME O PRAZO SLA ANTES DE CALCULAR.';warning.hidden=false;sla.focus();return;} warning.hidden=true; });
+const city=document.getElementById('cidade'),sla=document.getElementById('sla_minutos'),client=document.getElementById('cliente'),nc=document.getElementById('nc'),form=document.getElementById('slaForm');
+const cityPicker=document.getElementById('cityPicker'),cityMenu=document.getElementById('cityPickerMenu'),cityToggle=document.getElementById('cityPickerToggle'),selectedBadge=document.getElementById('selectedCityBadge'),selectedName=document.getElementById('selectedCityName'),hint=document.getElementById('slaHint');
+const typeInput=document.getElementById('tipo'),cards=[...document.querySelectorAll('.type-card')],typeState=document.getElementById('typeState'),changeType=document.getElementById('changeType'),eventualPanel=document.getElementById('eventualPanel'),agendadaPanel=document.getElementById('agendadaPanel'),modeValue=document.getElementById('ruleModeValue'),modeHint=document.getElementById('ruleSummaryHint'),status=document.getElementById('liveStatus');
+const chegadaEventual=document.getElementById('chegadaEventual'),chegadaAgendada=document.getElementById('chegadaAgendada'),chegadaFinal=document.getElementById('chegadaFinal'),disparo=document.getElementById('disparo'),agendamento=document.getElementById('agendamento');
+let selectedType='';
+function getCityOptions(){if(client.value==='MRS')return [...mrsCities].sort();if(client.value==='VLI')return Object.keys(citySla).filter(c=>!mrsCities.includes(c)).sort();return []}
+function renderCityMenu(filter=''){const q=filter.trim().toUpperCase(),opts=getCityOptions().filter(c=>!q||c.includes(q));cityMenu.innerHTML='';if(!opts.length){cityMenu.hidden=true;return}opts.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='city-option'+(city.value.trim().toUpperCase()===c?' selected':'');b.innerHTML='<span class="city-option-mark">✓</span><span><b>'+c.split('/')[0]+'</b><small>'+c.split('/')[1]+'</small></span>';b.addEventListener('click',()=>selectCity(c));cityMenu.appendChild(b)});cityMenu.hidden=false}
+function selectCity(v){city.value=v;selectedName.textContent=v;selectedBadge.hidden=false;cityPicker.classList.add('has-selection');cityMenu.hidden=true;syncCity()}
+function syncCity(){const c=(city.value||'').trim().toUpperCase(),vli=client.value==='VLI'&&citySla[c]!==undefined,mrs=client.value==='MRS'&&mrsCities.includes(c);if(vli){sla.value=citySla[c];hint.textContent='BASE VLI: '+citySla[c]+' MINUTOS.'}else if(mrs){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS.'}else if(client.value==='MRS'){sla.value=30;hint.textContent='MRS EVENTUAL: 30 MINUTOS. CIDADE NÃO CADASTRADA: CONFIRA O PRAZO.'}else{hint.textContent='INFORME O PRAZO SLA DA OPERAÇÃO.'}if(c){selectedName.textContent=city.value.trim().toUpperCase();selectedBadge.hidden=false;cityPicker.classList.add('has-selection')}else{selectedBadge.hidden=true;cityPicker.classList.remove('has-selection')}}
+function setType(t){selectedType=t;typeInput.value=t;cards.forEach(c=>{const active=c.dataset.type===t;c.classList.toggle('selected',active);c.classList.toggle('locked',!active);c.setAttribute('aria-pressed',String(active))});typeState.textContent=t==='Eventual'?'EVENTUAL ATIVO · DISPARO + SLA DA CIDADE + CHEGADA.':'AGENDADA ATIVA · AGENDAMENTO + CHEGADA.';typeState.classList.add('active');typeState.classList.remove('error');changeType.hidden=false;eventualPanel.hidden=t!=='Eventual';agendadaPanel.hidden=t!=='Agendada';modeValue.textContent=t==='Eventual'?'EVENTUAL':'AGENDADA';modeHint.textContent=t==='Eventual'?'DISPARO + PRAZO SLA DA CIDADE.':'AGENDAMENTO É O HORÁRIO LIMITE.';status.textContent=t==='Eventual'?'EVENTUAL · CÁLCULO POR SLA':'AGENDADA · CÁLCULO POR HORÁRIO';if(t==='Eventual'){disparo.required=true;chegadaEventual.required=true;agendamento.required=false;chegadaAgendada.required=false}else{disparo.required=false;chegadaEventual.required=false;agendamento.required=true;chegadaAgendada.required=true}}
+function resetType(){selectedType='';typeInput.value='';cards.forEach(c=>{c.classList.remove('selected','locked');c.setAttribute('aria-pressed','false')});typeState.textContent='SELECIONE O TIPO PARA LIBERAR A REGRA CORRETA.';typeState.classList.remove('active','error');changeType.hidden=true;eventualPanel.hidden=true;agendadaPanel.hidden=true;modeValue.textContent='AGUARDANDO TIPO';modeHint.textContent='A REGRA SERÁ DEFINIDA AUTOMATICAMENTE.';status.textContent='SELECIONE O TIPO'}
+cards.forEach(c=>c.addEventListener('click',()=>{if(!selectedType)setType(c.dataset.type)}));changeType.addEventListener('click',resetType);
+cityToggle.addEventListener('click',()=>{if(cityMenu.hidden)renderCityMenu(city.value);else cityMenu.hidden=true});city.addEventListener('focus',()=>{if(getCityOptions().length)renderCityMenu(city.value)});city.addEventListener('input',()=>{renderCityMenu(city.value);syncCity()});client.addEventListener('change',()=>{city.value='';selectedBadge.hidden=true;cityPicker.classList.remove('has-selection');cityMenu.hidden=true;renderCityMenu();syncCity()});document.addEventListener('click',e=>{if(!cityPicker.contains(e.target))cityMenu.hidden=true});
+nc.addEventListener('change',()=>{sla.disabled=nc.checked});
+form.addEventListener('submit',e=>{if(!selectedType){e.preventDefault();typeState.textContent='SELECIONE EVENTUAL OU AGENDADA ANTES DE CALCULAR.';typeState.classList.add('error');cards[0].focus();return}if(selectedType==='Eventual'){chegadaFinal.value=chegadaEventual.value}else{chegadaFinal.value=chegadaAgendada.value}if(nc.checked)return;if(selectedType==='Eventual'&&!sla.value){e.preventDefault();hint.textContent='INFORME O PRAZO SLA ANTES DE CALCULAR.';sla.focus()}});
 })();
 </script>
 {% endblock %}
