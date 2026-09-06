@@ -732,3 +732,8 @@ input[type="password"]{
     margin-top:0;
   }
 }
+
+/* V3.2.7 — somente posição do botão de início */
+.shift-section .dashboard-current-action{
+  top:8px;
+}
