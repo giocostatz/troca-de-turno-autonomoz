@@ -88,6 +88,7 @@ async function copiarEmail(){
   }else fallback();
 }
 async function enviarOutlook(){
+  const outlookWindow = window.open('about:blank', '_blank');
   const htmlBody = document.querySelector('.email-preview')?.innerHTML || '';
   const subject = 'Troca de turno — {{ data_display }}';
   const form = new FormData();
@@ -97,21 +98,40 @@ async function enviarOutlook(){
       ${htmlBody}
     </div>
   `);
-  fetch('{{ url_for("outlook_draft", turno_id=turno.id if turno else 0) }}', {method:'POST', body:form})
-    .then(r=>r.json())
-    .then(data=>{
-      if(data.auth_required){
-        window.location.href=data.login_url;
-        return;
-      }
-      if(data.ok && data.webLink){
-        window.open(data.webLink, '_blank', 'noopener');
-        toast('RASCUNHO CRIADO NO OUTLOOK · REVISE E ENVIE');
-      }else{
-        toast('NÃO FOI POSSÍVEL CRIAR O RASCUNHO');
-      }
-    })
-    .catch(()=>toast('ERRO AO CONECTAR AO OUTLOOK'));
+
+  if (!outlookWindow) {
+    toast('PERMITA POP-UPS DO SITE PARA ABRIR O OUTLOOK');
+    return;
+  }
+
+  outlookWindow.document.title = 'Conectando ao Outlook…';
+
+  fetch('{{ url_for("outlook_draft", turno_id=turno.id if turno else 0) }}', {
+    method:'POST',
+    body:form
+  })
+  .then(async r=>{
+    const data = await r.json();
+    return data;
+  })
+  .then(data=>{
+    if(data.auth_required){
+      outlookWindow.location.href = data.login_url;
+      toast('REDIRECIONANDO PARA A AUTENTICAÇÃO MICROSOFT');
+      return;
+    }
+    if(data.ok && data.webLink){
+      outlookWindow.location.href = data.webLink;
+      toast('RASCUNHO CRIADO NO OUTLOOK · REVISE E ENVIE');
+      return;
+    }
+    outlookWindow.close();
+    toast('NÃO FOI POSSÍVEL CRIAR O RASCUNHO NO OUTLOOK');
+  })
+  .catch(()=>{
+    outlookWindow.close();
+    toast('ERRO AO CONECTAR AO OUTLOOK');
+  });
 }catch(e){}
   }
   const subject='Troca de turno — {{ data_display }}';
