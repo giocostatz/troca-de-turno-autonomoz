@@ -663,3 +663,21 @@ input[type="password"]{
 .nav-horizontal .nav-link:hover{background:rgba(74,163,255,.055)}
 @media(max-width:760px){.nav-horizontal{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.nav-horizontal{grid-template-columns:1fr}}
+
+/* V3.2.2 — dashboard enxuto */
+.dashboard-current-action{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  min-height:42px;
+  margin:2px 0 6px;
+}
+.dashboard-current-action .btn{
+  box-shadow:0 10px 28px rgba(0,0,0,.18);
+}
+.dashboard-current-action .btn.primary{
+  padding:11px 16px;
+}
+@media(max-width:650px){
+  .dashboard-current-action{justify-content:flex-start}
+}

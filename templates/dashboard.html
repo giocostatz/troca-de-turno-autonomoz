@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% set title="Dashboard" %}{% block content %}
 <div class="dashboard-only-shifts">
-<div class="top reveal"><div><div class="eyebrow">Central de Controle Operacional</div><h1>Bom dia, {{ operator_name }}.</h1><div class="subtitle">Seu turno, sua passagem e a continuidade da operação em um único lugar.</div></div></div>
+<div class="top reveal"><div><div class="eyebrow">Central de Controle Operacional</div><h1>Bom dia, {{ operator_name }}.</h1></div></div>
 <div class="shift-section reveal delay-1"><div class="section-heading"><div><div class="eyebrow">CONTROLE DE TURNOS</div><h2>Turnos de operação</h2></div><div class="live-clock" id="liveClock">{{ now_clock or "--:--:--" }}</div></div><div class="shift-grid">{% for sh in shift_cards %}<a class="shift-card {% if sh.is_current %}current{% endif %}" href="{% if sh.row %}{{ url_for('questionario', turno_id=sh.row.id) }}{% else %}{{ url_for('troca_de_turno') }}{% endif %}"><div class="shift-top"><span>{{ sh.code }}</span>{% if sh.is_current %}<b>● ATUAL</b>{% endif %}</div><strong>{{ sh.label }}</strong><div class="shift-time">{{ sh.start }} — {{ sh.end }}</div><div class="shift-status">{% if sh.row %}🟢 {{ sh.row.operador or 'Operador' }} · {{ sh.row.mesa or 'Mesa não selecionada' }}{% elif sh.is_current %}🟡 Pronto para iniciar{% else %}⚪ Aguardando{% endif %}</div><div class="shift-arrow">→</div></a>{% endfor %}</div></div>
 <div class="visibilidade-dashboard-card reveal delay-1">
   <div class="visibilidade-card-copy">
@@ -13,22 +13,14 @@
   </a>
 </div>
 {% if active_turn %}
-<div class="turno-workspace reveal delay-2">
-  <div class="workspace-head">
-    <div><div class="panel-kicker">TURNO ATUAL</div><h2>{{ active_turn.periodo }} · {{ active_turn.mesa }}</h2><p>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }}</p></div>
-    <a class="btn primary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">CONTINUAR TURNO →</a>
-  </div>
-  <div class="turno-status-strip">
-    <span>PASSAGEM {% if active_turn.passagem_finalizada_em %}🟢 CONCLUÍDA{% else %}🟡 EM ANDAMENTO{% endif %}</span>
-    <span>TRIAGEM {% if active_turn.triagem_finalizada_em %}🟢 CONCLUÍDA{% else %}🟡 PENDENTE{% endif %}</span>
-  </div>
+<div class="dashboard-current-action reveal delay-2">
+  <a class="btn primary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">CONTINUAR PASSAGEM →</a>
 </div>
 {% else %}
-<div class="turno-workspace empty-workspace reveal delay-2">
-  <div class="workspace-head">
-    <div><div class="panel-kicker">TURNO ATUAL</div><h2>{{ current_shift.code if current_shift else 'INTERVALO' }}</h2><p>{% if current_shift %}{{ current_shift.label }} · {{ current_shift.start }} — {{ current_shift.end }}{% else %}Fora da janela de troca de turno{% endif %}</p></div>
-    {% if current_shift %}<a class="btn primary" href="{{ url_for('troca_de_turno') }}">+ INICIAR PASSAGEM DE TURNO</a>{% endif %}
-  </div>
+<div class="dashboard-current-action reveal delay-2">
+  {% if current_shift %}
+  <a class="btn primary" href="{{ url_for('troca_de_turno') }}">+ INICIAR PASSAGEM DE TURNO</a>
+  {% endif %}
 </div>
 {% endif %}
 {% if pending_passages %}
