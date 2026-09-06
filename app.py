@@ -8,6 +8,69 @@ import os
 BASE = Path(__file__).parent
 DB = BASE / "database.db"
 
+
+# Microsoft Graph / Outlook integration (optional)
+import os
+import secrets
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+import json as _json
+
+OUTLOOK_CLIENT_ID = os.getenv("OUTLOOK_CLIENT_ID", "")
+OUTLOOK_CLIENT_SECRET = os.getenv("OUTLOOK_CLIENT_SECRET", "")
+OUTLOOK_TENANT_ID = os.getenv("OUTLOOK_TENANT_ID", "common")
+OUTLOOK_REDIRECT_URI = os.getenv("OUTLOOK_REDIRECT_URI", "")
+OUTLOOK_SCOPES = "openid profile offline_access User.Read Mail.ReadWrite"
+
+def outlook_configured():
+    return bool(OUTLOOK_CLIENT_ID and OUTLOOK_CLIENT_SECRET and OUTLOOK_REDIRECT_URI)
+
+def outlook_authorize_url(state):
+    params = {
+        "client_id": OUTLOOK_CLIENT_ID,
+        "response_type": "code",
+        "redirect_uri": OUTLOOK_REDIRECT_URI,
+        "response_mode": "query",
+        "scope": OUTLOOK_SCOPES,
+        "state": state,
+    }
+    return f"https://login.microsoftonline.com/{OUTLOOK_TENANT_ID}/oauth2/v2.0/authorize?{urlencode(params)}"
+
+def outlook_token_exchange(code):
+    token_url = f"https://login.microsoftonline.com/{OUTLOOK_TENANT_ID}/oauth2/v2.0/token"
+    data = urlencode({
+        "client_id": OUTLOOK_CLIENT_ID,
+        "client_secret": OUTLOOK_CLIENT_SECRET,
+        "code": code,
+        "redirect_uri": OUTLOOK_REDIRECT_URI,
+        "grant_type": "authorization_code",
+        "scope": OUTLOOK_SCOPES,
+    }).encode()
+    req = Request(token_url, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urlopen(req, timeout=20) as r:
+        return _json.loads(r.read().decode())
+
+def graph_request(access_token, method, url, payload=None):
+    body = None if payload is None else _json.dumps(payload).encode()
+    headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
+    req = Request(url, data=body, headers=headers, method=method)
+    with urlopen(req, timeout=25) as r:
+        raw = r.read().decode()
+        return _json.loads(raw) if raw else {}
+
+def create_outlook_draft(access_token, subject, html_body):
+    payload = {
+        "subject": subject,
+        "body": {"contentType": "HTML", "content": html_body},
+        "toRecipients": [],
+    }
+    return graph_request(
+        access_token,
+        "POST",
+        "https://graph.microsoft.com/v1.0/me/messages",
+        payload,
+    )
+
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'troca-de-turno-prototipo-local')
 app.config['TRUSTED_HOSTS'] = ['localhost', '127.0.0.1', 'trocadeturnoautonomoz.localhost', '.onrender.com']
@@ -357,6 +420,50 @@ def require_login():
     if not session.get("logged_in"):
         return redirect(url_for("login"))
 
+
+
+@app.route("/outlook/login")
+def outlook_login():
+    if not outlook_configured():
+        return ("Integração Outlook não configurada. Defina OUTLOOK_CLIENT_ID, "
+                "OUTLOOK_CLIENT_SECRET, OUTLOOK_TENANT_ID e OUTLOOK_REDIRECT_URI no ambiente.", 503)
+    state = secrets.token_urlsafe(24)
+    session["outlook_state"] = state
+    next_url = request.args.get("next") or url_for("troca_revisao")
+    session["outlook_next"] = next_url
+    return redirect(outlook_authorize_url(state))
+
+@app.route("/outlook/callback")
+def outlook_callback():
+    if request.args.get("error"):
+        return f"Autorização do Outlook cancelada: {request.args.get('error_description', request.args.get('error'))}", 400
+    if request.args.get("state") != session.get("outlook_state"):
+        return "Estado de segurança inválido. Tente novamente.", 400
+    code = request.args.get("code")
+    if not code:
+        return "Código de autorização não recebido.", 400
+    try:
+        token = outlook_token_exchange(code)
+        session["outlook_access_token"] = token.get("access_token")
+        session["outlook_refresh_token"] = token.get("refresh_token")
+        return redirect(session.pop("outlook_next", url_for("troca_revisao")))
+    except Exception as e:
+        return f"Não foi possível conectar ao Outlook: {e}", 500
+
+@app.route("/outlook/draft/<int:turno_id>", methods=["POST"])
+def outlook_draft(turno_id):
+    if not session.get("outlook_access_token"):
+        return jsonify({"ok": False, "auth_required": True, "login_url": url_for("outlook_login", next=request.referrer or url_for("fechamento"), _external=True)})
+    access_token = session["outlook_access_token"]
+    subject = request.form.get("subject", f"Troca de turno — {datetime.now().strftime('%d/%m/%Y')}")
+    html_body = request.form.get("html_body", "")
+    try:
+        draft = create_outlook_draft(access_token, subject, html_body)
+        web_link = draft.get("webLink") or "https://outlook.office.com/mail/"
+        return jsonify({"ok": True, "webLink": web_link, "id": draft.get("id")})
+    except Exception as e:
+        session.pop("outlook_access_token", None)
+        return jsonify({"ok": False, "auth_required": True, "error": str(e), "login_url": url_for("outlook_login", next=request.referrer or url_for("fechamento"), _external=True)})
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
