@@ -19,7 +19,10 @@
   </div>
 
   <div class="card report-card reveal delay-2">
-    <div class="report-toolbar"><div class="toolbar-title">REGISTROS DA PASSAGEM</div></div>
+    <div class="report-toolbar">
+      <div class="toolbar-title">REGISTROS DA PASSAGEM</div>
+      <div class="actions"><button type="button" class="btn secondary" id="copyPassagemRecebida">▣ COPIAR PASSAGEM COMPLETA</button><span id="copyRecebidaStatus" class="copy-passage-status" aria-live="polite"></span></div>
+    </div>
     <div class="portal-passagem-preview">
       {% if respostas %}
         {% set ns = namespace(secao='') %}
@@ -35,11 +38,33 @@
         </section>
       {% endif %}
 
-      {% if triagens %}
-      <section class="portal-review-section">
+      {% if triagem_grouped %}
+      <section class="portal-review-section triagem-portal-section">
         <h3>TRIAGEM OPERACIONAL</h3>
-        {% for r in triagens if r.mostrar %}
-        <div class="portal-review-item"><span>{{ r.malha }} · {{ r.cidade }} · {{ r.motorista }}</span><strong>{{ r.status }}{% if r.jornada %} · {{ r.jornada }}{% endif %}</strong></div>
+        {% for malha, cidades in triagem_grouped.items() %}
+          <div class="portal-triage-mesh">
+            <div class="portal-triage-mesh-title">{{ malha }}</div>
+            {% for cidade, motoristas in cidades.items() %}
+              <div class="portal-triage-city">
+                <div class="portal-triage-city-title">{{ cidade }}</div>
+                {% for r in motoristas %}
+                  <div class="portal-triage-driver">
+                    {% if r.status == 'DISPONÍVEL' %}
+                      <span class="status-dot status-green"></span>
+                    {% elif r.status == 'NÃO RESPONDEU' %}
+                      <span class="status-dot status-yellow"></span>
+                    {% elif r.status == 'DESLOCADO' %}
+                      <span class="status-dot status-blue"></span>
+                    {% else %}
+                      <span class="status-dot status-red"></span>
+                    {% endif %}
+                    <strong>{{ r.motorista }}</strong>
+                    <span class="portal-triage-status">{{ r.status }}{% if r.jornada %} · {{ r.jornada }}{% endif %}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
         {% endfor %}
       </section>
       {% endif %}
@@ -93,4 +118,36 @@
 </form>
 {% endif %}
 </div>
+
+<script>
+(function(){
+  const btn=document.getElementById("copyPassagemRecebida");
+  const status=document.getElementById("copyRecebidaStatus");
+  const preview=document.querySelector(".portal-passagem-preview");
+  if(!btn||!preview)return;
+  async function copy(){
+    const text=preview.innerText.trim();
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain":new Blob([text],{type:"text/plain"}),
+          "text/html":new Blob([preview.outerHTML],{type:"text/html"})
+        })]);
+      }else if(navigator.clipboard){
+        await navigator.clipboard.writeText(text);
+      }else{throw new Error("clipboard");}
+      btn.textContent="✓ PASSAGEM COPIADA";
+      status.textContent="Passagem completa copiada.";
+    }catch(e){
+      const ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+      btn.textContent="✓ PASSAGEM COPIADA";
+      status.textContent="Passagem completa copiada.";
+    }
+    setTimeout(()=>{btn.textContent="▣ COPIAR PASSAGEM COMPLETA";status.textContent="";},2200);
+  }
+  btn.addEventListener("click",copy);
+})();
+</script>
 {% endblock %}

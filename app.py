@@ -1390,11 +1390,19 @@ def passagem_recebimento(turno_id):
             "SELECT os, cliente, tipo, cidade, resultado, criado_em FROM os_sla WHERE turno_id=? ORDER BY id",
             (turno_id,),
         ).fetchall()
+    triagem_list = [dict(r) for r in triagens if r["mostrar"]]
+    triagem_grouped = {}
+    for item in triagem_list:
+        malha = item.get("malha") or "OUTRAS"
+        cidade = item.get("cidade") or "CIDADE NÃO INFORMADA"
+        triagem_grouped.setdefault(malha, {}).setdefault(cidade, []).append(item)
+
     return render_template(
         "passagem_recebimento.html",
         turno=turno,
         respostas=[dict(r) for r in qrows],
-        triagens=[dict(r) for r in triagens],
+        triagens=triagem_list,
+        triagem_grouped=triagem_grouped,
         deslocados=[dict(r) for r in deslocados],
         ocorrencias=[dict(r) for r in ocorrencias],
         os_rows=[dict(r) for r in os_rows],

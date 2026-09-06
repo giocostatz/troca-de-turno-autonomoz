@@ -812,3 +812,28 @@ input[type="password"]{
 .driver-card[data-status="JORNADA CHEIA"] .status-dot,
 .driver-card[data-status="BLOQUEADO"] .status-dot{background:#ef4444}
 .driver-card[data-status="DESLOCADO"] .status-dot{background:#38a7ff}
+
+/* V3.3.1 — triagem agrupada na passagem recebida */
+.triagem-portal-section{padding-top:4px}
+.portal-triage-mesh{margin-top:14px}
+.portal-triage-mesh-title{
+  font-size:10px;font-weight:900;letter-spacing:.08em;
+  color:#72b8e6;text-transform:uppercase;
+  padding:8px 0;border-bottom:1px solid rgba(88,161,220,.18);
+}
+.portal-triage-city{margin-top:8px;padding-left:12px}
+.portal-triage-city-title{
+  font-size:9px;font-weight:900;letter-spacing:.06em;
+  color:#d8e7f2;text-transform:uppercase;margin-bottom:2px;
+}
+.portal-triage-driver{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 0;border-bottom:1px solid rgba(88,161,220,.07);
+}
+.portal-triage-driver strong{font-size:9px;flex:1}
+.portal-triage-status{font-size:8px;color:#8da7ba;white-space:nowrap}
+.portal-triage-driver .status-dot{
+  width:9px;height:9px;min-width:9px;border-radius:50%;display:inline-block;
+}
+.copy-passage-status{font-size:9px;color:#72d6a1}
+@media(max-width:700px){.portal-triage-status{white-space:normal;text-align:right}}
