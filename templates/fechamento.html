@@ -16,69 +16,121 @@
 </div></div></div></div>
 <div class="toast" id="toast">TURNO COPIADO!</div>
 {% endblock %}
-{% block scripts %}<script>
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
-function richTurnoHtml(){
- const report=document.getElementById('relatorio');
- const clone=report.cloneNode(true);
- clone.style.cssText='font-family:Arial,sans-serif;background:#fff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
- clone.querySelectorAll('.report-title').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:18px;font-weight:700;margin:0 0 24px;color:#17365d;border-bottom:2px solid #d7e3ef;padding-bottom:14px;');
- clone.querySelectorAll('.section').forEach(el=>el.style.cssText='margin:24px 0 0;padding:0;');
- clone.querySelectorAll('.section h2').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;font-weight:700;margin:0 0 9px;padding:8px 0 8px;border-bottom:2px solid #c8f000;color:#1266a3;letter-spacing:.6px;');
- clone.querySelectorAll('.report-subsection').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#1266a3;margin:13px 0 5px;');
- clone.querySelectorAll('.line').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.75;color:#243447;margin:4px 0;');
- clone.querySelectorAll('.dot').forEach(el=>el.style.cssText='display:inline-block;margin-right:7px;');
- return clone.outerHTML;
+{% block scripts %}
+<script>
+function toast(msg){
+  const t=document.getElementById('toast');
+  if(!t) return;
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
 }
-async function copiarTurno(){
- const report=document.getElementById('relatorio');const text=report.innerText.trim();if(!text)return;const htmlContent=richTurnoHtml();
- const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('TURNO COPIADO!')};
- if(navigator.clipboard&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([htmlContent],{type:'text/html'})})]);toast('TURNO COPIADO COM FORMATAÇÃO!')}catch(e){fallback()}}else fallback();
-}
-async function enviarOutlook(){
-  const outlookWindow = window.open('about:blank', '_blank');
-  const htmlBody = document.querySelector('.email-preview')?.innerHTML || '';
-  const subject = 'Troca de turno — {{ data_display }}';
-  const form = new FormData();
-  form.append('subject', subject);
-  form.append('html_body', `
-    <div style="font-family:Segoe UI,Arial,sans-serif;font-size:11pt;color:#17233f;line-height:1.5">
-      ${htmlBody}
-    </div>
-  `);
 
-  if (!outlookWindow) {
-    toast('PERMITA POP-UPS DO SITE PARA ABRIR O OUTLOOK');
+function richEmailHtml(){
+  const source=document.getElementById('emailPreview');
+  if(!source) return '';
+  const clone=source.cloneNode(true);
+  clone.querySelectorAll('.email-signature').forEach(el=>el.remove());
+  clone.style.cssText='font-family:Arial,sans-serif;background:#ffffff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
+  clone.querySelectorAll('.email-subject').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:18px;font-weight:700;color:#17365d;border-bottom:2px solid #d7e3ef;padding:0 0 14px;margin:0 0 24px;');
+  clone.querySelectorAll('p').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:10px 0;');
+  clone.querySelectorAll('h3').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;letter-spacing:.6px;text-transform:uppercase;margin:24px 0 8px;padding:8px 0 8px;border-bottom:2px solid #c8f000;color:#1266a3;');
+  clone.querySelectorAll('ul').forEach(el=>el.style.cssText='margin:5px 0 16px;padding-left:24px;');
+  clone.querySelectorAll('li').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:5px 0;');
+  clone.querySelectorAll('strong').forEach(el=>el.style.fontWeight='700');
+  return clone.outerHTML;
+}
+
+async function copiarEmail(){
+  const el=document.getElementById('emailPreview');
+  if(!el) return;
+  const text=el.innerText.trim();
+  const html=richEmailHtml();
+  const fallback=()=>{
+    const ta=document.createElement('textarea');
+    ta.value=text;
+    ta.style.position='fixed';
+    ta.style.left='-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast('E-MAIL COPIADO!');
+  };
+  if(navigator.clipboard && window.ClipboardItem){
+    try{
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain':new Blob([text],{type:'text/plain'}),
+          'text/html':new Blob([html],{type:'text/html'})
+        })
+      ]);
+      toast('E-MAIL COPIADO COM FORMATAÇÃO!');
+    }catch(e){ fallback(); }
+  }else{
+    fallback();
+  }
+}
+
+function enviarOutlook(){
+  // Open a tab synchronously from the button click so the browser does not
+  // classify it as a blocked popup after the async Microsoft request.
+  const outlookWindow=window.open('about:blank','_blank');
+  if(!outlookWindow){
+    toast('PERMITA POP-UPS DESTE SITE PARA ABRIR O OUTLOOK');
     return;
   }
 
-  outlookWindow.document.title = 'Conectando ao Outlook…';
+  const preview=document.getElementById('emailPreview');
+  const htmlBody=preview ? preview.innerHTML : '';
+  const subject='Troca de turno — {{ data_display }}';
 
-  fetch('{{ url_for("outlook_draft", turno_id=turno.id if turno else 0) }}', {
+  const form=new FormData();
+  form.append('subject',subject);
+  form.append(
+    'html_body',
+    '<div style="font-family:Segoe UI,Arial,sans-serif;font-size:11pt;color:#17233f;line-height:1.5">'+
+    htmlBody+
+    '</div>'
+  );
+
+  outlookWindow.document.title='Abrindo Outlook…';
+  outlookWindow.document.body.innerHTML='<p style="font-family:Segoe UI,Arial,sans-serif;padding:30px">Conectando ao Outlook…</p>';
+
+  fetch('{{ url_for("outlook_draft", turno_id=turno["id"]) }}',{
     method:'POST',
-    body:form
+    body:form,
+    credentials:'same-origin'
   })
-  .then(async r=>{
-    const data = await r.json();
+  .then(async response=>{
+    let data={};
+    try{ data=await response.json(); }catch(e){}
+    if(!response.ok && !data.auth_required){
+      throw new Error(data.error || 'Falha ao criar rascunho');
+    }
     return data;
   })
   .then(data=>{
-    if(data.auth_required){
-      outlookWindow.location.href = data.login_url;
-      toast('REDIRECIONANDO PARA A AUTENTICAÇÃO MICROSOFT');
+    if(data.auth_required && data.login_url){
+      outlookWindow.location.href=data.login_url;
+      toast('AUTORIZAÇÃO MICROSOFT NECESSÁRIA');
       return;
     }
+
     if(data.ok && data.webLink){
-      outlookWindow.location.href = data.webLink;
-      toast('RASCUNHO CRIADO NO OUTLOOK · REVISE E ENVIE');
+      outlookWindow.location.href=data.webLink;
+      toast('RASCUNHO CRIADO NO OUTLOOK');
       return;
     }
+
     outlookWindow.close();
     toast('NÃO FOI POSSÍVEL CRIAR O RASCUNHO NO OUTLOOK');
   })
-  .catch(()=>{
+  .catch(err=>{
     outlookWindow.close();
+    console.error(err);
     toast('ERRO AO CONECTAR AO OUTLOOK');
   });
 }
-</script>{% endblock %}
+</script>
+{% endblock %}
