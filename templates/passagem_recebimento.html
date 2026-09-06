@@ -73,15 +73,24 @@
     </div>
   </div>
 
-  {% if pode_assumir %}
-  <div class="receive-action reveal delay-3">
-    <div><span>CONFIRMAÇÃO DE RECEBIMENTO</span><strong>Você está prestes a assumir este turno.</strong><small>Esta ação será registrada com seu usuário e horário.</small></div>
-    <form method="post" action="{{ url_for('assumir_passagem', turno_id=turno.id) }}">
-      <button class="btn primary" type="submit">✓ CONFIRMAR E ASSUMIR TURNO</button>
-    </form>
+  {% if bloqueio_auto_assuncao %}
+<div class="receipt-warning receipt-self-block">
+  <div class="receipt-warning-icon">!</div>
+  <div>
+    <span>ASSUNÇÃO NÃO PERMITIDA</span>
+    <strong>VOCÊ NÃO PODE ASSUMIR A PRÓPRIA PASSAGEM.</strong>
+    <small>A passagem precisa ser recebida por outro analista. Esta regra é validada pelo portal para garantir a integridade da troca.</small>
   </div>
-  {% else %}
-  <div class="receive-action done"><span>🟢 TURNO JÁ RECEBIDO</span><strong>{{ turno.recebido_por }}</strong><small>{{ turno.recebido_em }}</small></div>
-  {% endif %}
+</div>
+{% elif pode_assumir %}
+<form method="post" action="{{ url_for('assumir_passagem', turno_id=turno.id) }}" class="receipt-action">
+  <div>
+    <span>CONFIRMAÇÃO DE RECEBIMENTO</span>
+    <strong>VOCÊ ESTÁ PRESTES A ASSUMIR ESTE TURNO.</strong>
+    <small>Esta ação será registrada com seu usuário e horário.</small>
+  </div>
+  <button class="btn primary" type="submit">✓ CONFIRMAR E ASSUMIR TURNO</button>
+</form>
+{% endif %}
 </div>
 {% endblock %}

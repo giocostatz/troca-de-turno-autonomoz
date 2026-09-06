@@ -1399,7 +1399,16 @@ def passagem_recebimento(turno_id):
         ocorrencias=[dict(r) for r in ocorrencias],
         os_rows=[dict(r) for r in os_rows],
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
-        pode_assumir=turno["turno_status"] == "AGUARDANDO_RECEBIMENTO" and not turno["recebido_por"],
+        pode_assumir=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] != get_operator_name()
+        ),
+        bloqueio_auto_assuncao=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] == get_operator_name()
+        ),
     )
 
 @app.post("/passagem/<int:turno_id>/assumir")
@@ -1411,6 +1420,10 @@ def assumir_passagem(turno_id):
             return redirect(url_for("dashboard"))
         if turno["turno_status"] != "AGUARDANDO_RECEBIMENTO" or turno["recebido_por"]:
             return redirect(url_for("dashboard"))
+        # O próprio autor da passagem nunca pode assumi-la.
+        # A validação é feita no servidor para impedir qualquer burla pelo navegador.
+        if turno["operador"] == get_operator_name():
+            return redirect(url_for("passagem_recebimento", turno_id=turno_id))
         con.execute(
             """UPDATE turnos
                SET recebido_por=?, recebido_em=?, turno_status='RECEBIDA'

@@ -737,3 +737,24 @@ input[type="password"]{
 .shift-section .dashboard-current-action{
   top:8px;
 }
+
+/* V3.2.8 — proteção contra autoassunção */
+.receipt-self-block{
+  display:flex;align-items:center;gap:16px;
+  padding:20px 22px;margin-top:18px;
+  border:1px solid rgba(240,128,86,.34);
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(65,30,28,.78),rgba(19,29,37,.96));
+}
+.receipt-warning-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:grid;place-items:center;
+  background:rgba(240,128,86,.12);
+  color:#ff9d76;font-weight:900;font-size:18px;
+  flex:0 0 auto;
+}
+.receipt-self-block div:last-child{display:flex;flex-direction:column;gap:4px}
+.receipt-self-block span{font-size:8px;letter-spacing:.1em;color:#ff9d76;font-weight:900}
+.receipt-self-block strong{font-size:12px}
+.receipt-self-block small{font-size:9px;opacity:.58}
+@media(max-width:650px){.receipt-self-block{align-items:flex-start}}
