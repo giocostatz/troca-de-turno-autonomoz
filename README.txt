@@ -1,4 +1,4 @@
-Troca de Turno Automática — V2.35
+Troca de Turno Automática — V2.35.1
 
 Atualização: envio da passagem operacional diretamente pelo Outlook Web.
 
@@ -23,3 +23,8 @@ DEMAIS RECURSOS MANTIDOS
 
 Execução local: ABRIR_TROCA_DE_TURNO.bat
 Execução online: gunicorn app:app
+
+
+CORREÇÃO V2.35.1
+- A tela REVISÃO DA TROCA agora também exibe o botão ENVIAR NO OUTLOOK.
+- O botão usa o mesmo deeplink do fechamento, abrindo uma nova mensagem com assunto e corpo preenchidos.

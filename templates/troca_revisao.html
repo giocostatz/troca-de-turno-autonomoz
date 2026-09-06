@@ -16,7 +16,7 @@
       <div class="toolbar-title">PASSAGEM PRONTA PARA ENVIO</div>
       <div class="actions">
         <button type="button" class="primary" onclick="copiarEmail()">📋 COPIAR E-MAIL</button>
-        <button type="button" onclick="window.open('https://outlook.office.com/mail/','_blank','noopener')">✉ OUTLOOK</button>
+        <a class="btn outlook-send" href="{{ url_for('fechamento_outlook', turno_id=turno['id']) }}" target="_blank" rel="noopener">✉ ENVIAR NO OUTLOOK</a>
         <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
       </div>
     </div>
