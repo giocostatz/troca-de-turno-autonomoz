@@ -1,36 +1,12 @@
-VERSÃO 3.0 — PORTAL DE PASSAGEM OPERACIONAL
+TROCA DE TURNO AUTOMÁTICA — V3.1.2
 
-Troca de Turno Automática — V2.24
+Correção do reconhecimento do turno atual.
 
-Nova área de TROCA DE TURNO reformulada como passagem operacional por cards interativos.
+Janelas oficiais:
+1º TURNO — 06:40 às 14:50
+2º TURNO — 15:00 às 22:50
+3º TURNO — 23:00 às 06:40 (dia seguinte)
 
-TROCA DE TURNO AUTOMÁTICA — V2.17 RUMO
+O sistema usa o horário de São Paulo (America/Sao_Paulo) no servidor para determinar o turno atual. Os intervalos 14:51–14:59 e 22:51–22:59 ficam como intervalo, sem turno ativo.
 
-Atualização: inclusão da estrutura operacional da Rumo.
-
-RUMO
-- Entrada por cliente > Rumo > Mesa 1 / Mesa 2.
-- Mesa 1 separada em Paulista, Central e Norte.
-- Mesa 2 separada em Paulista e Malha Sul.
-- Exibição restrita às cidades críticas solicitadas.
-- Busca por cidade dentro de cada mesa.
-- Cadastro mestre de motoristas em SQLite, com nome, telefone, carro, placa, cidade, mesa e bloco.
-- Online/Offline não é armazenado como característica permanente.
-- Triagem por cidade, com jornada restante, status e Mostrar no relatório.
-- Cada cidade da Rumo é salva independentemente, sem apagar as cidades já triadas no mesmo turno.
-
-CIDADES CRÍTICAS CONFIGURADAS
-MESA 1 — PAULISTA: São José do Rio Preto/SP; Santa Fé do Sul/SP.
-MESA 1 — CENTRAL: Gurupi/TO; Porangatu/GO; Uruaçu/GO; Anápolis/GO; Rio Verde/GO; Pires do Rio/GO; Indiara/GO; São Simão/GO.
-MESA 1 — NORTE: Inocência/MS; Chapadão do Sul/MS; Alto Taquari/MT; Alto Araguaia/MT; Itiquira/MT; Rondonópolis/MT.
-MESA 2 — PAULISTA: Campinas/SP; Itu/SP; Embu-Guaçu/SP; Mairinque/SP; Araraquara/SP.
-MESA 2 — MALHA SUL: Reserva/PR; Cruz Alta/RS; Paranaguá/PR; Cascavel/PR; Ponta Grossa/PR.
-
-Observação: Goianésia, Ceres e Cacequi foram preservadas como cadastros recebidos na base mestre, mas não aparecem como cidades críticas na navegação atual.
-
-Execução local: ABRIR_TROCA_DE_TURNO.bat
-Execução online: gunicorn app:app
-
-V2.33: adicionada a opção OUTRAS para MRS, com SLA fixo de 30 minutos.
-
-V3.0: Troca de Turno e Triagem são trabalhos independentes, vinculados ao mesmo turno.
+O 3º turno iniciado às 23:00 de um dia continua sendo o mesmo turno até 06:40 do dia seguinte.

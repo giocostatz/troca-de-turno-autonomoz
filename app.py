@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, session
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 import sqlite3
 import getpass
@@ -7,6 +8,10 @@ import os
 
 BASE = Path(__file__).parent
 DB = BASE / "database.db"
+BR_TZ = ZoneInfo("America/Sao_Paulo")
+
+def now_local():
+    return datetime.now(BR_TZ).replace(tzinfo=None)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'troca-de-turno-prototipo-local')
@@ -347,7 +352,7 @@ def get_db():
 
 @app.context_processor
 def inject_globals():
-    return {"current_year": datetime.now().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name())}
+    return {"current_year": now_local().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name())}
 
 @app.before_request
 def require_login():
@@ -386,11 +391,20 @@ SHIFT_WINDOWS = [
 ]
 
 def get_current_shift(now=None):
-    now = now or datetime.now()
-    minutes = now.hour * 60 + now.minute
-    if 400 <= minutes <= 890: return SHIFT_WINDOWS[0]
-    if 900 <= minutes <= 1370: return SHIFT_WINDOWS[1]
-    if minutes >= 1380 or minutes < 400: return SHIFT_WINDOWS[2]
+    """Return the operational shift for the real São Paulo clock.
+
+    There are intentional gaps between 14:50–15:00 and 22:50–23:00.
+    The 3rd shift crosses midnight and remains active until 06:40.
+    """
+    now = now or now_local()
+    current = now.time()
+    from datetime import time
+    if time(6, 40) <= current <= time(14, 50):
+        return SHIFT_WINDOWS[0]
+    if time(15, 0) <= current <= time(22, 50):
+        return SHIFT_WINDOWS[1]
+    if current >= time(23, 0) or current < time(6, 40):
+        return SHIFT_WINDOWS[2]
     return None
 
 def ensure_turno_periodo_column():
@@ -401,7 +415,7 @@ def ensure_turno_periodo_column():
 @app.route("/")
 def dashboard():
     ensure_turno_periodo_column()
-    now = datetime.now(); operator = get_operator_name(); current_shift = get_current_shift(now)
+    now = now_local(); operator = get_operator_name(); current_shift = get_current_shift(now)
     with sqlite3.connect(DB) as con:
         con.row_factory = sqlite3.Row
         last = con.execute("SELECT * FROM turnos ORDER BY id DESC LIMIT 1").fetchone()
@@ -500,9 +514,9 @@ def calcular_sla():
                 detalhe = "Chegada realizada após o horário agendado."
 
     with sqlite3.connect(DB) as con:
-        turno = con.execute("SELECT id FROM turnos WHERE data=? ORDER BY id DESC LIMIT 1", (datetime.now().strftime("%Y-%m-%d"),)).fetchone()
+        turno = con.execute("SELECT id FROM turnos WHERE data=? ORDER BY id DESC LIMIT 1", (now_local().strftime("%Y-%m-%d"),)).fetchone()
         turno_id = turno[0] if turno else None
-        con.execute("INSERT INTO os_sla (turno_id,os,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (turno_id,os_num,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,datetime.now().isoformat(timespec="seconds")))
+        con.execute("INSERT INTO os_sla (turno_id,os,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (turno_id,os_num,cliente,tipo,cidade,disparo,aceite,agendamento,chegada,resultado,now_local().isoformat(timespec="seconds")))
 
     return render_template("sla_result.html", cliente=cliente, tipo=tipo, os_num=os_num, cidade=cidade, disparo=disparo, aceite=aceite, agendamento=agendamento, chegada=chegada, sla_minutos=sla_minutos, resultado=resultado, detalhe=detalhe, deadline=deadline, margem=margem)
 
@@ -611,7 +625,7 @@ def focal():
     if get_operator_name() not in {"Alisson", "Supervisão"}:
         return redirect(url_for("dashboard"))
 
-    selected_date = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    selected_date = request.args.get("data") or now_local().strftime("%Y-%m-%d")
     conn = get_db()
 
     rows = conn.execute(
@@ -717,7 +731,7 @@ def troca_de_turno():
         if mesa not in permitidas:
             return redirect(url_for("troca_de_turno"))
 
-        now_dt = datetime.now()
+        now_dt = now_local()
         shift = get_current_shift(now_dt)
         if not shift:
             return redirect(url_for("troca_de_turno"))
@@ -740,13 +754,13 @@ def troca_de_turno():
         "troca_mesas.html",
         mesas=mesas,
         operator_name=get_operator_name(),
-        data_default=datetime.now().strftime("%Y-%m-%d"),
+        data_default=now_local().strftime("%Y-%m-%d"),
     )
 
 
 @app.route("/troca-de-turno/registrar/<int:turno_id>", methods=["POST"])
 def registrar_troca(turno_id):
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_local().isoformat(timespec="seconds")
     with sqlite3.connect(DB) as con:
         turno = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno:
@@ -962,7 +976,7 @@ def triagem_rumo_cidade(mesa, cidade):
     return render_template(
         "triagem_rumo_cidade.html",
         mesa=mesa, bloco=bloco, cidade=cidade, drivers=drivers,
-        data_default=datetime.now().strftime("%Y-%m-%d"),
+        data_default=now_local().strftime("%Y-%m-%d"),
         visited=visited,
     )
 
@@ -975,13 +989,13 @@ def triagem_malha(malha):
         drivers = VLI_DRIVERS
     else:
         return redirect(url_for("triagem"))
-    return render_template("triagem_malha.html", malha=malha, drivers=drivers, data_default=datetime.now().strftime("%Y-%m-%d"))
+    return render_template("triagem_malha.html", malha=malha, drivers=drivers, data_default=now_local().strftime("%Y-%m-%d"))
 
 
 @app.post("/triagem/salvar")
 def salvar_triagem():
-    data = request.form.get("data") or datetime.now().strftime("%Y-%m-%d")
-    now = datetime.now().isoformat(timespec="seconds")
+    data = request.form.get("data") or now_local().strftime("%Y-%m-%d")
+    now = now_local().isoformat(timespec="seconds")
     malha = request.form.get("malha", "MRS").upper()
     if malha not in {"MRS", "VLI"} and not malha.startswith("RUMO - MESA "):
         return redirect(url_for("triagem"))
@@ -1110,7 +1124,7 @@ def finalizar_triagem_rumo():
     if not turno_id:
         return redirect(url_for("triagem_rumo"))
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = now_local().isoformat(timespec="seconds")
     try:
         with sqlite3.connect(DB) as con:
             con.row_factory = sqlite3.Row
@@ -1152,7 +1166,7 @@ def finalizar_triagem_rumo():
                 )
 
             con.execute("UPDATE turnos SET operador=?, data=? WHERE id=?",
-                         (get_operator_name(), datetime.now().strftime("%Y-%m-%d"), turno_id))
+                         (get_operator_name(), now_local().strftime("%Y-%m-%d"), turno_id))
             # Só limpa o rascunho depois que toda a gravação definitiva terminou.
             con.execute("DELETE FROM rumo_draft_triagens WHERE turno_id=?", (turno_id,))
             con.execute("DELETE FROM rumo_draft_cities WHERE turno_id=?", (turno_id,))
@@ -1198,7 +1212,7 @@ def ocorrencias():
         if categoria not in {"ACIDENTE", "REGIAO_SEM_ACESSO", "OUTRO_INCIDENTE"}:
             return redirect(url_for("ocorrencias"))
 
-        agora = datetime.now().isoformat(timespec="seconds")
+        agora = now_local().isoformat(timespec="seconds")
         with get_db() as con:
             con.execute(
                 """INSERT INTO ocorrencias(
@@ -1237,7 +1251,7 @@ def ocorrencias():
         "ocorrencias.html",
         registros=registros,
         salvo=request.args.get("salvo") == "1",
-        data_default=datetime.now().strftime("%Y-%m-%d"),
+        data_default=now_local().strftime("%Y-%m-%d"),
     )
 
 @app.route("/deslocados")
@@ -1259,13 +1273,13 @@ def historico():
         "historico.html",
         troca_count=troca_count,
         triagem_count=triagem_count,
-        hoje=datetime.now().strftime("%Y-%m-%d"),
+        hoje=now_local().strftime("%Y-%m-%d"),
     )
 
 
 @app.route("/historico/troca")
 def historico_troca():
-    data = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    data = request.args.get("data") or now_local().strftime("%Y-%m-%d")
     with get_db() as con:
         turnos = con.execute(
             """SELECT t.*,
@@ -1283,7 +1297,7 @@ def historico_troca():
 
 @app.route("/historico/triagem")
 def historico_triagem():
-    data = request.args.get("data") or datetime.now().strftime("%Y-%m-%d")
+    data = request.args.get("data") or now_local().strftime("%Y-%m-%d")
     with get_db() as con:
         grupos = con.execute(
             """SELECT t.id, t.data, t.criado_em, t.operador,

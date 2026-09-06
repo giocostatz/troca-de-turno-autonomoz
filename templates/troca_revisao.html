@@ -1,90 +1,48 @@
 {% extends "base.html" %}
-{% set title="Revisão · Troca de Turno" %}
+{% set title="Revisão · Passagem de Turno" %}
 {% block content %}
 <div class="report-shell">
   <div class="top reveal">
     <div>
-      <div class="eyebrow">Troca de Turno Automática</div>
-      <h1>REVISÃO DA TROCA</h1>
-      <div class="subtitle">Passagem operacional formulada a partir dos pontos selecionados.</div>
+      <div class="eyebrow">Portal de Operações · Revisão</div>
+      <h1>REVISÃO DA PASSAGEM</h1>
+      <div class="subtitle">Confira os registros antes de disponibilizar a passagem para o próximo turno.</div>
     </div>
     <div class="date">{{ data_display }}</div>
   </div>
 
-  <div class="triagem-linked-card reveal delay-1"><div><span>TRIAGEM DO MESMO TURNO</span><strong>{% if active_turn and active_turn.triagem == 'REGISTRADA' %}🟢 REGISTRADA{% else %}🟡 NÃO REGISTRADA{% endif %}</strong><small>A triagem continua independente da passagem, mas pertence a este mesmo turno.</small></div><a class="btn secondary" href="{{ url_for('triagem') }}">ABRIR TRIAGEM →</a></div>
-<div class="card report-card reveal delay-1">
+  <div class="triagem-linked-card reveal delay-1">
+    <div><span>TRIAGEM DO MESMO TURNO</span><strong>🟢 VINCULADA</strong><small>A triagem permanece independente da passagem, mas pertence a este mesmo turno.</small></div>
+    <a class="btn secondary" href="{{ url_for('triagem') }}">ABRIR TRIAGEM →</a>
+  </div>
+
+  <div class="card report-card reveal delay-1">
     <div class="report-toolbar">
-      <div class="toolbar-title">PASSAGEM PRONTA PARA ENVIO</div>
+      <div class="toolbar-title">PASSAGEM OPERACIONAL</div>
       <div class="actions">
-        <button type="button" class="primary" onclick="copiarEmail()">📋 COPIAR E-MAIL</button>
+        <a class="btn primary" href="{{ url_for('dashboard') }}">✓ SALVAR E VOLTAR AO TURNO</a>
         <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
       </div>
     </div>
 
-    <div class="email-preview" id="emailPreview">
-      <p>Bom dia, equipe!</p>
-
+    <div class="portal-passagem-preview">
+      <div class="portal-passagem-greeting">Bom dia, equipe!</div>
       {% if respostas %}
         {% set ns = namespace(secao='') %}
         {% for r in respostas %}
           {% if ns.secao != r.secao %}
-            {% if ns.secao != '' %}</ul>{% endif %}
-            <h3>{{ r.secao }}</h3>
-            <ul>
-            {% set ns.secao = r.secao %}
+            {% if ns.secao != '' %}</div>{% endif %}
+            <section class="portal-review-section">
+              <h3>{{ r.secao }}</h3>
+              {% set ns.secao = r.secao %}
           {% endif %}
-          <li><strong>{{ r.pergunta }}:</strong> {{ r.resposta|lower }}</li>
+          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta|lower }}</strong></div>
         {% endfor %}
-        </ul>
+        </section>
       {% else %}
-        <p>Durante a madrugada, <strong>não foram registrados pontos adicionais para a passagem</strong>.</p>
-      {% endif %}
-
-      <p>Os pontos acima representam as informações que merecem continuidade ou conhecimento do próximo turno.</p>
-      <p>Atenciosamente,</p>
-      {% if signature_file %}
-      <div class="email-signature">
-        <img src="{{ url_for('static', filename='images/assinaturas/' ~ signature_file) }}" alt="Assinatura de {{ operator_name }}">
-      </div>
-      {% else %}
-      <p><strong>{{ operator_name }}</strong><br>Central de Operações · Autonomoz</p>
+        <div class="review-empty">Nenhum ponto adicional foi registrado nesta passagem.</div>
       {% endif %}
     </div>
   </div>
 </div>
-<div class="toast" id="toast">E-MAIL COPIADO!</div>
-{% endblock %}
-{% block scripts %}
-<script>
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg;
-  t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2800);
-}
-function richEmailHtml(){
-  const source=document.getElementById('emailPreview');
-  const clone=source.cloneNode(true);
-  clone.querySelectorAll('.email-signature').forEach(el=>el.remove());
-  clone.style.cssText='font-family:Arial,sans-serif;background:#ffffff;color:#172033;padding:30px 34px;line-height:1.65;max-width:900px;';
-  clone.querySelectorAll('.email-subject').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:18px;font-weight:700;color:#17365d;border-bottom:2px solid #d7e3ef;padding:0 0 14px;margin:0 0 24px;');
-  clone.querySelectorAll('p').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:10px 0;');
-  clone.querySelectorAll('h3').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;letter-spacing:.6px;text-transform:uppercase;margin:24px 0 8px;padding:8px 0 8px;border-bottom:2px solid #c8f000;color:#1266a3;');
-  clone.querySelectorAll('ul').forEach(el=>el.style.cssText='margin:5px 0 16px;padding-left:24px;');
-  clone.querySelectorAll('li').forEach(el=>el.style.cssText='font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#243447;margin:5px 0;');
-  clone.querySelectorAll('strong').forEach(el=>el.style.fontWeight='700');
-  return clone.outerHTML;
-}
-async function copiarEmail(){
-  const el=document.getElementById('emailPreview');
-  const text=el.innerText.trim();
-  const html=richEmailHtml();
-  const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.left='-9999px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('E-MAIL COPIADO!')};
-  if(navigator.clipboard&&window.ClipboardItem){
-    try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);toast('E-MAIL COPIADO COM FORMATAÇÃO!');}
-    catch(e){fallback()}
-  }else fallback();
-}
-
-</script>
 {% endblock %}

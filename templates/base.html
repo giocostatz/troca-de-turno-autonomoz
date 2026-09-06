@@ -8,43 +8,41 @@
 <body>
 <div class="app-shell">
   <div class="brand-watermark" aria-hidden="true"><img src="{{ url_for('static', filename='images/autonomoz_logo.png') }}"></div>
-  <aside class="sidebar">
-    <a class="brand" href="{{ url_for('dashboard') }}">
-      <img class="brand-a" src="{{ url_for('static', filename='images/autonomoz_a_icon.png') }}" alt="Autonomoz">
-      <div><strong>TROCA DE TURNO</strong><span>CONTROLE OPERACIONAL</span></div>
-    </a>
-    <div class="nav-title">OPERAÇÃO</div>
-    <nav class="nav">
-      <a class="nav-link" href="{{ url_for('dashboard') }}">
-        <span class="nav-icon nav-icon-dashboard" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg>
-        </span>Dashboard
+  <header class="top-nav-shell">
+    <div class="top-nav-inner">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <img class="brand-a" src="{{ url_for('static', filename='images/autonomoz_a_icon.png') }}" alt="Autonomoz">
+        <div><strong>TROCA DE TURNO</strong><span>CONTROLE OPERACIONAL</span></div>
       </a>
-      <a class="nav-link" href="{{ url_for('troca_de_turno') }}"><span class="nav-icon autonomoz-a" aria-hidden="true">⌁</span>Troca de Turno</a>
-      <a class="nav-link" href="{{ url_for('sla') }}"><span class="nav-icon">◇</span>Controle de SLA</a>
-      <a class="nav-link" href="{{ url_for('triagem') }}"><span class="nav-icon">◉</span>Triagem</a>
-      <a class="nav-link" href="{{ url_for('deslocados') }}"><span class="nav-icon">↗</span>Deslocados</a>
-      <a class="nav-link" href="{{ url_for('ocorrencias') }}"><span class="nav-icon">⚠</span>Ocorrências</a>
-    </nav>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5h11.5A2.5 2.5 0 0 1 17 8v8a2.5 2.5 0 0 1-2.5 2.5H3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.2 7.2 4.55 3.55L13.3 7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 8.3h3.3v10.2h-5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-    </a>
-    {% if operator_name in ["Alisson", "Supervisão"] %}
-    <div class="nav-title focal-nav-title">LIDERANÇA</div>
-    <nav class="nav">
-      <a class="nav-link focal-nav-link" href="{{ url_for('focal') }}">
-        <span class="nav-icon focal-nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M6 18V9M12 18V5M18 18v-6"/><path d="M4 19h16"/></svg>
-        </span>ACOMPANHAMENTO
-      </a>
-    </nav>
-    {% endif %}
-    <div class="nav-title">RELATÓRIOS</div>
-    <nav class="nav">
-      <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">▣</span>Histórico</a>
-      <a class="nav-link" href="{{ url_for('fechamento') }}"><span class="nav-icon">▤</span>Fechamento</a>
-    </nav>
-    <div class="user"><b>{{ operator_name }}</b><small>Usuário do Windows</small><small>Desenvolvido por Gio · {{ current_year }}</small><a class="logout-link" href="{{ url_for('logout') }}">SAIR</a></div>
-  </aside>
+      <div class="nav-hover-zone">
+        <div class="nav-trigger">
+          <span class="nav-trigger-dot"></span>
+          <span>MENU</span>
+          <span class="nav-trigger-chevron">⌄</span>
+        </div>
+        <div class="nav-dropdown">
+          <div class="nav-dropdown-title">OPERAÇÃO</div>
+          <nav class="nav nav-horizontal">
+            <a class="nav-link" href="{{ url_for('dashboard') }}"><span class="nav-icon nav-icon-dashboard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15v-3M12 15V9M16 15v-5"/></svg></span><span>Dashboard</span></a>
+            <a class="nav-link" href="{{ url_for('troca_de_turno') }}"><span class="nav-icon">⌁</span><span>Troca de Turno</span></a>
+            <a class="nav-link" href="{{ url_for('sla') }}"><span class="nav-icon">◇</span><span>Controle de SLA</span></a>
+            <a class="nav-link" href="{{ url_for('triagem') }}"><span class="nav-icon">◉</span><span>Triagem</span></a>
+            <a class="nav-link" href="{{ url_for('deslocados') }}"><span class="nav-icon">↗</span><span>Deslocados</span></a>
+            <a class="nav-link" href="{{ url_for('ocorrencias') }}"><span class="nav-icon">⚠</span><span>Ocorrências</span></a>
+            {% if operator_name in ["Alisson", "Supervisão"] %}
+            <a class="nav-link focal-nav-link" href="{{ url_for('focal') }}"><span class="nav-icon">▥</span><span>Acompanhamento</span></a>
+            {% endif %}
+          </nav>
+          <div class="nav-dropdown-title reports-title">RELATÓRIOS</div>
+          <nav class="nav nav-horizontal nav-reports">
+            <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">▣</span><span>Histórico</span></a>
+            <a class="nav-link" href="{{ url_for('fechamento') }}"><span class="nav-icon">▤</span><span>Fechamento</span></a>
+          </nav>
+        </div>
+      </div>
+      <div class="top-user"><span>{{ operator_name }}</span><a href="{{ url_for('logout') }}">SAIR</a></div>
+    </div>
+  </header>
   <main class="main">
     <div class="page-content">{% block content %}{% endblock %}</div>
     <div class="footer"><span class="watermark">GIO</span><div>TROCA DE TURNO AUTOMÁTICA · AUTONOMOZ</div><small>DESENVOLVIDO POR GIO · {{ current_year }}</small></div>
