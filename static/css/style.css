@@ -681,3 +681,21 @@ input[type="password"]{
 @media(max-width:650px){
   .dashboard-current-action{justify-content:flex-start}
 }
+
+/* V3.2.3 — correção definitiva do Dashboard */
+.dashboard-current-action{
+  width:100%;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  margin:0 0 8px;
+  min-height:42px;
+  box-sizing:border-box;
+}
+.dashboard-current-action .btn.primary{
+  margin:0;
+  padding:11px 16px;
+}
+@media(max-width:650px){
+  .dashboard-current-action{justify-content:flex-start}
+}

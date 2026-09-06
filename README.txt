@@ -1,5 +1,6 @@
-Troca de Turno Automática — V3.2.2
-Identidade visual: ATZ TURNO.
-Dashboard: CCO, sem tagline abaixo da saudação.
-Card TURNO ATUAL removido; ação de iniciar/continuar passagem fica no canto superior direito acima dos turnos.
-Menu: Ocorrências, Controle de SLA e Histórico pessoal.
+Troca de Turno Automática — V3.2.3
+Correção definitiva do Dashboard visual.
+Marca: ATZ TURNO.
+Eyebrow: CCO. Tagline removida.
+Card TURNO ATUAL removido.
+Botão INICIAR/CONTINUAR PASSAGEM posicionado imediatamente acima dos cards de turno, alinhado à direita.
