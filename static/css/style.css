@@ -456,3 +456,13 @@ input[type="password"]{
 .occ-history-item>div{display:flex;flex-direction:column;gap:4px}.occ-history-item b{font-size:11px}.occ-history-item small{font-size:9px;color:var(--muted)}
 .occ-mini{font-size:8px;font-weight:900;padding:6px 8px;border-radius:7px;background:rgba(255,166,67,.12);color:#ffc27e;border:1px solid rgba(255,166,67,.22);white-space:nowrap}
 @media(max-width:900px){.occurrence-grid{grid-template-columns:1fr}.form-grid-2{grid-template-columns:1fr}}
+
+/* V2.35 — ação de envio da passagem diretamente no Outlook Web */
+.outlook-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+}

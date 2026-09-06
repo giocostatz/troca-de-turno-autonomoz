@@ -2,7 +2,7 @@
 <div class="report-shell">
 <div class="top reveal"><div><div class="eyebrow">Troca de Turno Automática</div><h1>Disponibilidade</h1><div class="subtitle">Relatório pronto para conferência e envio.</div></div><div class="date">{{ data_display }}</div></div>
 <div class="card report-card reveal delay-1">
-<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
+<div class="report-toolbar"><div class="toolbar-title">RELATÓRIO PRONTO PARA ENVIO</div><div class="actions"><button type="button" class="primary" onclick="copiarTurno()">📋 Copiar turno</button><a class="btn outlook-send" href="{{ url_for('fechamento_outlook', turno_id=turno['id']) }}" target="_blank" rel="noopener">✉ Enviar no Outlook</a><button type="button" onclick="window.print()">🖨 Imprimir</button><button type="button" onclick="window.location.href='/'">⌂ Início</button></div></div>
 <div class="report" id="relatorio"><div class="report-title">DISPONIBILIDADE — {{ data_display }}</div>
 {% set ns=namespace(last_malha='',last_cidade='') %}
 {% for row in rows %}{% set malha=row.malha %}{% set cidade=row.cidade %}{% set motorista=row.motorista %}{% set status=row.status %}{% set jornada=row.jornada %}

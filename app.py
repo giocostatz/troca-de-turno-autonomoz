@@ -4,6 +4,7 @@ from pathlib import Path
 import sqlite3
 import getpass
 import os
+from urllib.parse import urlencode
 
 BASE = Path(__file__).parent
 DB = BASE / "database.db"
@@ -1194,6 +1195,110 @@ def historico_triagem():
 @app.route("/historico/<data>")
 def historico_data(data):
     return redirect(url_for("historico_troca", data=data))
+
+
+def _outlook_body_for_turno(turno_id):
+    """Monta uma versão em texto simples da passagem para o Outlook.
+    O deeplink do Outlook Web recebe texto simples; a formatação visual continua
+    disponível no relatório e pelo botão de cópia.
+    """
+    conn = get_db()
+    turno = conn.execute("SELECT * FROM turnos WHERE id = ?", (turno_id,)).fetchone()
+    if not turno:
+        conn.close()
+        return None, None, None
+
+    data_display = f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}"
+    rows = conn.execute(
+        """SELECT malha, cidade, motorista, status, jornada
+           FROM triagens
+           WHERE turno_id = ? AND mostrar = 1
+           ORDER BY CASE WHEN malha='MRS' THEN 1 WHEN malha='VLI' THEN 2
+                         WHEN malha LIKE 'RUMO - %' THEN 3 ELSE 4 END,
+                    malha, cidade, motorista""",
+        (turno_id,),
+    ).fetchall()
+    deslocados_rows = conn.execute(
+        "SELECT motorista, origem, destino FROM deslocados WHERE turno_id = ? ORDER BY id",
+        (turno_id,),
+    ).fetchall()
+    obs_row = conn.execute(
+        "SELECT texto FROM observacoes WHERE turno_id = ? ORDER BY id DESC LIMIT 1",
+        (turno_id,),
+    ).fetchone()
+    qrows = conn.execute(
+        "SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id = ? ORDER BY id",
+        (turno_id,),
+    ).fetchall()
+    conn.close()
+
+    lines = [f"DISPONIBILIDADE — {data_display}", "", "Bom dia, equipe!",
+             f"Segue a passagem operacional referente à madrugada de {data_display}.", ""]
+
+    if rows:
+        last_malha = None
+        last_cidade = None
+        for row in rows:
+            malha = row["malha"]
+            cidade = row["cidade"]
+            if malha != last_malha:
+                lines.extend([malha, ""])
+                last_malha = malha
+                last_cidade = None
+            if cidade != last_cidade:
+                lines.extend([f"{cidade} — DISPONIBILIDADE", ""])
+                last_cidade = cidade
+            line = f"• {row['motorista']} — {row['status']}"
+            if row["jornada"]:
+                line += f" — JORNADA: {row['jornada']}"
+            lines.append(line)
+        lines.append("")
+    else:
+        lines.extend(["Durante a madrugada, não foram registrados pontos adicionais para a passagem.", ""])
+
+    if deslocados_rows:
+        lines.extend(["MOTORISTAS DESLOCADOS", ""])
+        for d in deslocados_rows:
+            lines.append(f"• {d['motorista']} — {d['origem']} → {d['destino']}")
+        lines.append("")
+
+    questionario_respostas = [dict(q) for q in qrows if q["resposta"] != "NÃO SE APLICA"]
+    if questionario_respostas:
+        lines.extend(["PASSAGEM OPERACIONAL", ""])
+        last_secao = None
+        for q in questionario_respostas:
+            if q["secao"] != last_secao:
+                lines.append(q["secao"])
+                last_secao = q["secao"]
+            lines.append(f"• {q['pergunta']}: {q['resposta']}")
+        lines.append("")
+
+    if obs_row and obs_row["texto"]:
+        lines.extend(["OBSERVAÇÕES", "", obs_row["texto"], ""])
+
+    lines.extend([
+        "Os pontos acima representam as informações que merecem continuidade ou conhecimento do próximo turno.",
+        "",
+        "Atenciosamente,",
+        turno["operador"] or get_operator_name(),
+        "Central de Operações · Autonomoz",
+    ])
+    subject = f"Troca de turno — {data_display}"
+    return subject, "\r\n".join(lines), data_display
+
+
+@app.route("/fechamento/outlook")
+def fechamento_outlook():
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("fechamento"))
+
+    subject, body, _ = _outlook_body_for_turno(turno_id)
+    if not subject:
+        return redirect(url_for("fechamento"))
+
+    params = urlencode({"subject": subject, "body": body})
+    return redirect(f"https://outlook.office.com/mail/deeplink/compose?{params}")
 
 
 @app.route("/fechamento")
