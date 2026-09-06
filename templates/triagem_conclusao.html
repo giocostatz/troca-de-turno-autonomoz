@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set title="Finalizar Triagem" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">PORTAL DE OPERAÇÕES · TRIAGEM</div>
+      <h1>TRIAGEM CONCLUÍDA</h1>
+      <div class="subtitle">Confira o resumo e disponibilize a passagem completa para o próximo turno.</div>
+    </div>
+    <div class="date">{{ data_display }}</div>
+  </div>
+
+  <div class="turn-summary-card reveal delay-1">
+    <div>
+      <span>TURNO</span>
+      <strong>{{ turno.periodo }} · {{ turno.mesa }}</strong>
+      <small>{{ data_display }} · {{ turno.operador }}</small>
+    </div>
+    <div class="summary-number"><strong>{{ total }}</strong><small>REGISTROS DE TRIAGEM</small></div>
+  </div>
+
+  <div class="triage-complete-grid reveal delay-2">
+    {% for m in malhas %}
+    <div class="triage-complete-card">
+      <span>CLIENTE</span>
+      <strong>{{ m.malha }}</strong>
+      <small>{{ m.visiveis }} registros no relatório · {{ m.total }} triados</small>
+      <b>✓ CONCLUÍDA</b>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="send-portal-card reveal delay-3">
+    <div class="send-portal-icon">✓</div>
+    <div>
+      <span>ÚLTIMA ETAPA</span>
+      <h2>SALVAR E ENVIAR</h2>
+      <p>Ao confirmar, a passagem e a triagem serão fechadas como um único turno e disponibilizadas no portal para o próximo analista.</p>
+    </div>
+    <form method="post" action="{{ url_for('finalizar_triagem') }}">
+      <input type="hidden" name="turno_id" value="{{ turno.id }}">
+      <button class="btn primary" type="submit">SALVAR E ENVIAR →</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

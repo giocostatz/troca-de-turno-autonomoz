@@ -4,23 +4,18 @@
 <div class="report-shell">
   <div class="top reveal">
     <div>
-      <div class="eyebrow">Portal de Operações · Revisão</div>
+      <div class="eyebrow">PORTAL DE OPERAÇÕES · REVISÃO</div>
       <h1>REVISÃO DA PASSAGEM</h1>
-      <div class="subtitle">Confira os registros antes de disponibilizar a passagem para o próximo turno.</div>
+      <div class="subtitle">Confira os registros antes de disponibilizar a passagem para a triagem.</div>
     </div>
     <div class="date">{{ data_display }}</div>
-  </div>
-
-  <div class="triagem-linked-card reveal delay-1">
-    <div><span>TRIAGEM DO MESMO TURNO</span><strong>🟢 VINCULADA</strong><small>A triagem permanece independente da passagem, mas pertence a este mesmo turno.</small></div>
-    <a class="btn secondary" href="{{ url_for('triagem') }}">ABRIR TRIAGEM →</a>
   </div>
 
   <div class="card report-card reveal delay-1">
     <div class="report-toolbar">
       <div class="toolbar-title">PASSAGEM OPERACIONAL</div>
       <div class="actions">
-        <a class="btn primary" href="{{ url_for('dashboard') }}">✓ SALVAR E VOLTAR AO TURNO</a>
+        <a class="btn secondary" href="{{ url_for('questionario', turno_id=turno.id) }}">← EDITAR PASSAGEM</a>
         <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
       </div>
     </div>
@@ -31,18 +26,28 @@
         {% set ns = namespace(secao='') %}
         {% for r in respostas %}
           {% if ns.secao != r.secao %}
-            {% if ns.secao != '' %}</div>{% endif %}
+            {% if ns.secao != '' %}</section>{% endif %}
             <section class="portal-review-section">
               <h3>{{ r.secao }}</h3>
               {% set ns.secao = r.secao %}
           {% endif %}
-          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta|lower }}</strong></div>
+          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta }}</strong></div>
         {% endfor %}
         </section>
       {% else %}
         <div class="review-empty">Nenhum ponto adicional foi registrado nesta passagem.</div>
       {% endif %}
     </div>
+  </div>
+
+  <div class="triage-next-step reveal delay-2">
+    <div class="triage-next-icon">✓</div>
+    <div class="triage-next-copy">
+      <span>PRÓXIMO PASSO DO MESMO TURNO</span>
+      <strong>TRIAGEM OPERACIONAL</strong>
+      <small>A passagem foi registrada. Agora finalize a disponibilidade dos motoristas para concluir este turno.</small>
+    </div>
+    <a class="btn primary" href="{{ url_for('triagem') }}">IR PARA TRIAGEM →</a>
   </div>
 </div>
 {% endblock %}

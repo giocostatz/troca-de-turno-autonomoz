@@ -186,6 +186,27 @@ OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira
 # mas não é contabilizada como operador na cobrança/Histórico do 3º turno.
 AUTHORIZED_USERS = OPERATORS + ["Supervisão"]
 SUPERVISION_USERS = {"Supervisão"}
+ADMIN_USERS = {x.strip() for x in os.environ.get("ADMIN_USERS", "Supervisão").split(",") if x.strip()}
+
+def is_admin_user():
+    return get_operator_name() in ADMIN_USERS
+
+def require_admin():
+    if not is_admin_user():
+        return redirect(url_for("dashboard"))
+    return None
+
+def turno_business_date(now, shift):
+    """Data operacional do turno. O 3º turno pertence à data em que começou."""
+    if shift and shift["code"] == "3º TURNO" and now.hour * 60 + now.minute < 400:
+        return (now.date() - timedelta(days=1)).isoformat()
+    return now.date().isoformat()
+
+def previous_shift_for(shift_code):
+    order = ["1º TURNO", "2º TURNO", "3º TURNO"]
+    if shift_code not in order:
+        return None
+    return order[(order.index(shift_code) - 1) % 3]
 OPERATOR_NAMES = {
     "Carlos Eduardo": "assinatura_carlos_eduardo.png",
     "Bárbara": "assinatura_barbara.png",
@@ -240,7 +261,21 @@ def get_operator_name():
 def init_db():
     with sqlite3.connect(DB) as con:
         con.executescript("""
-        CREATE TABLE IF NOT EXISTS turnos (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, criado_em TEXT NOT NULL, operador TEXT, troca_enviada INTEGER DEFAULT 0, mesa TEXT);
+        CREATE TABLE IF NOT EXISTS turnos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            operador TEXT,
+            troca_enviada INTEGER DEFAULT 0,
+            mesa TEXT,
+            passagem_finalizada_em TEXT,
+            triagem_finalizada_em TEXT,
+            turno_finalizado_em TEXT,
+            entregue_em TEXT,
+            recebido_por TEXT,
+            recebido_em TEXT,
+            turno_status TEXT DEFAULT 'EM_ANDAMENTO'
+        );
         CREATE TABLE IF NOT EXISTS triagens (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, cidade TEXT, motorista TEXT, malha TEXT DEFAULT 'MRS', jornada TEXT, status TEXT, mostrar INTEGER DEFAULT 1, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
@@ -322,6 +357,17 @@ def migrate_db():
             con.execute("ALTER TABLE turnos ADD COLUMN operador TEXT")
         if "troca_enviada" not in turn_cols:
             con.execute("ALTER TABLE turnos ADD COLUMN troca_enviada INTEGER DEFAULT 0")
+        for col, definition in [
+            ("passagem_finalizada_em", "TEXT"),
+            ("triagem_finalizada_em", "TEXT"),
+            ("turno_finalizado_em", "TEXT"),
+            ("entregue_em", "TEXT"),
+            ("recebido_por", "TEXT"),
+            ("recebido_em", "TEXT"),
+            ("turno_status", "TEXT DEFAULT 'EM_ANDAMENTO'"),
+        ]:
+            if col not in turn_cols:
+                con.execute(f"ALTER TABLE turnos ADD COLUMN {col} {definition}")
         # Migração das estruturas da triagem consolidada da Rumo para bancos
         # já existentes (ex.: banco persistente do Render).
         con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_cities (
@@ -352,7 +398,7 @@ def get_db():
 
 @app.context_processor
 def inject_globals():
-    return {"current_year": now_local().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name())}
+    return {"current_year": now_local().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name()), "is_admin": is_admin_user()}
 
 @app.before_request
 def require_login():
@@ -424,17 +470,35 @@ def dashboard():
         total_deslocados = con.execute("SELECT COUNT(*) n FROM deslocados").fetchone()["n"]
         active_turn = None
         if current_shift:
-            shift_date = now.date().isoformat()
-            if current_shift["code"] == "3º TURNO" and now.hour * 60 + now.minute < 400:
-                shift_date = (now.date() - __import__('datetime').timedelta(days=1)).isoformat()
+            shift_date = turno_business_date(now, current_shift)
             active_turn = con.execute("SELECT * FROM turnos WHERE operador=? AND data=? AND periodo=? ORDER BY id DESC LIMIT 1", (operator, shift_date, current_shift["code"])).fetchone()
         shift_cards=[]
         for sh in SHIFT_WINDOWS:
-            d=now.date().isoformat()
-            if sh["code"]=="3º TURNO" and now.hour*60+now.minute<400: d=(now.date()-__import__('datetime').timedelta(days=1)).isoformat()
+            d=turno_business_date(now, sh)
             row=con.execute("SELECT * FROM turnos WHERE data=? AND periodo=? ORDER BY id DESC LIMIT 1",(d,sh["code"])).fetchone()
             shift_cards.append({"code":sh["code"],"label":sh["label"],"start":sh["start"],"end":sh["end"],"row":row,"is_current":bool(current_shift and current_shift["code"]==sh["code"])})
-    return render_template("dashboard.html", last=last, total_os=total_os, total_triagem=total_triagem, total_deslocados=total_deslocados, operator_name=operator, current_shift=current_shift, shift_cards=shift_cards, active_turn=active_turn)
+            pending_passages = []
+        if current_shift:
+            prev_code = previous_shift_for(current_shift["code"])
+            prev_now = now
+            if current_shift["code"] == "1º TURNO":
+                prev_date = (now.date() - timedelta(days=1)).isoformat()
+            else:
+                prev_date = now.date().isoformat()
+            pending_passages = con.execute(
+                """SELECT * FROM turnos
+                   WHERE data=? AND periodo=? AND turno_status='AGUARDANDO_RECEBIMENTO'
+                   ORDER BY id DESC""",
+                (prev_date, prev_code),
+            ).fetchall()
+    return render_template(
+        "dashboard.html",
+        last=last, total_os=total_os, total_triagem=total_triagem,
+        total_deslocados=total_deslocados, operator_name=operator,
+        current_shift=current_shift, shift_cards=shift_cards,
+        active_turn=active_turn, pending_passages=pending_passages,
+        is_admin=is_admin_user()
+    )
 
 
 @app.route("/sla")
@@ -735,17 +799,27 @@ def troca_de_turno():
         shift = get_current_shift(now_dt)
         if not shift:
             return redirect(url_for("troca_de_turno"))
-        data = now_dt.strftime("%Y-%m-%d")
-        if shift["code"] == "3º TURNO" and now_dt.hour * 60 + now_dt.minute < 400:
-            data = (now_dt.date() - __import__('datetime').timedelta(days=1)).isoformat()
+        data = turno_business_date(now_dt, shift)
         now = now_dt.isoformat(timespec="seconds")
         ensure_turno_periodo_column()
         with sqlite3.connect(DB) as con:
-            cur = con.execute(
-                "INSERT INTO turnos(data, criado_em, operador, troca_enviada, mesa, periodo) VALUES (?,?,?,?,?,?)",
-                (data, now, get_operator_name(), 1, mesa, shift["code"]),
-            )
-            turno_id = cur.lastrowid
+            existing = con.execute(
+                """SELECT id FROM turnos
+                   WHERE data=? AND periodo=? AND mesa=? AND operador=?
+                     AND COALESCE(turno_status,'EM_ANDAMENTO') IN ('EM_ANDAMENTO','AGUARDANDO_TRIAGEM') 
+                   ORDER BY id DESC LIMIT 1""",
+                (data, shift["code"], mesa, get_operator_name()),
+            ).fetchone()
+            if existing:
+                turno_id = existing[0]
+            else:
+                cur = con.execute(
+                    """INSERT INTO turnos(
+                        data, criado_em, operador, troca_enviada, mesa, periodo, turno_status
+                    ) VALUES (?,?,?,?,?,?,?)""",
+                    (data, now, get_operator_name(), 0, mesa, shift["code"], "EM_ANDAMENTO"),
+                )
+                turno_id = cur.lastrowid
         session["turno_id"] = turno_id
         session["turno_mesa"] = mesa
         return redirect(url_for("questionario", turno_id=turno_id))
@@ -821,7 +895,14 @@ def registrar_troca(turno_id):
                         )
                 idx += 1
 
-        con.execute("UPDATE turnos SET troca_enviada=1 WHERE id=?", (turno_id,))
+        con.execute(
+            """UPDATE turnos
+               SET troca_enviada=1,
+                   passagem_finalizada_em=?,
+                   turno_status='AGUARDANDO_TRIAGEM'
+               WHERE id=?""",
+            (now, turno_id),
+        )
     return redirect(url_for("troca_revisao", turno_id=turno_id))
 
 # Compatibilidade: links antigos que apontem para /questionario continuam abrindo a troca.
@@ -864,7 +945,19 @@ def triagem():
         {"key": "LORAM", "name": "LORAM", "cities": 0, "drivers": 0, "soon": True},
         {"key": "RAÍZEN", "name": "RAÍZEN", "cities": 0, "drivers": 0, "soon": True},
     ]
-    return render_template("triagem_clientes.html", clients=clients)
+    active_turn = None
+    with get_db() as con:
+        current = get_current_shift(now_local())
+        if current:
+            d = turno_business_date(now_local(), current)
+            active_turn = con.execute(
+                """SELECT * FROM turnos
+                   WHERE operador=? AND data=? AND periodo=?
+                     AND COALESCE(turno_status,'EM_ANDAMENTO') <> 'RECEBIDA'
+                   ORDER BY id DESC LIMIT 1""",
+                (get_operator_name(), d, current["code"]),
+            ).fetchone()
+    return render_template("triagem_clientes.html", clients=clients, active_turn=active_turn)
 
 @app.route("/triagem/RUMO")
 def triagem_rumo():
@@ -989,7 +1082,17 @@ def triagem_malha(malha):
         drivers = VLI_DRIVERS
     else:
         return redirect(url_for("triagem"))
-    return render_template("triagem_malha.html", malha=malha, drivers=drivers, data_default=now_local().strftime("%Y-%m-%d"))
+    turno_id = session.get("turno_id")
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+    if not turno:
+        return redirect(url_for("troca_de_turno"))
+    return render_template(
+        "triagem_malha.html",
+        malha=malha, drivers=drivers,
+        data_default=turno["data"],
+        active_turn=turno,
+    )
 
 
 @app.post("/triagem/salvar")
@@ -1092,7 +1195,51 @@ def salvar_triagem():
                        VALUES (?,?,?,?,?,?,?,?)""",
                     (turno_id, city, driver, malha, jornada, status, mostrar, now),
                 )
-    return redirect(url_for("fechamento", turno_id=turno_id))
+    return redirect(url_for("triagem_conclusao", turno_id=turno_id))
+
+@app.route("/triagem/conclusao")
+def triagem_conclusao():
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("triagem"))
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("triagem"))
+        malhas = con.execute(
+            """SELECT malha, COUNT(*) total, COUNT(CASE WHEN mostrar=1 THEN 1 END) visiveis
+               FROM triagens WHERE turno_id=? GROUP BY malha ORDER BY malha""",
+            (turno_id,),
+        ).fetchall()
+        total = con.execute("SELECT COUNT(*) FROM triagens WHERE turno_id=?", (turno_id,)).fetchone()[0]
+    return render_template(
+        "triagem_conclusao.html",
+        turno=turno,
+        malhas=[dict(r) for r in malhas],
+        total=total,
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+    )
+
+@app.post("/triagem/finalizar")
+def finalizar_triagem():
+    turno_id = request.form.get("turno_id", type=int) or session.get("turno_id")
+    if not turno_id:
+        return redirect(url_for("triagem"))
+    now = now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        turno = con.execute("SELECT id FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("triagem"))
+        con.execute(
+            """UPDATE turnos
+               SET triagem_finalizada_em=?,
+                   turno_finalizado_em=?,
+                   entregue_em=?,
+                   turno_status='AGUARDANDO_RECEBIMENTO'
+               WHERE id=?""",
+            (now, now, now, turno_id),
+        )
+    return redirect(url_for("registros_confirmacao", turno_id=turno_id))
 
 @app.route("/triagem/RUMO/revisao")
 def triagem_rumo_revisao():
@@ -1171,7 +1318,7 @@ def finalizar_triagem_rumo():
             con.execute("DELETE FROM rumo_draft_triagens WHERE turno_id=?", (turno_id,))
             con.execute("DELETE FROM rumo_draft_cities WHERE turno_id=?", (turno_id,))
 
-        return redirect(url_for("fechamento", turno_id=turno_id))
+        return redirect(url_for("triagem_conclusao", turno_id=turno_id))
     except sqlite3.Error:
         # Em caso de falha, mantém o rascunho intacto para não perder o trabalho.
         return redirect(url_for("triagem_rumo_revisao"))
@@ -1204,6 +1351,94 @@ def troca_revisao():
     )
 
 
+
+
+@app.route("/registros/confirmacao/<int:turno_id>")
+def registros_confirmacao(turno_id):
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+    if not turno:
+        return redirect(url_for("dashboard"))
+    return render_template(
+        "registros_confirmacao.html",
+        turno=turno,
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+    )
+
+@app.route("/passagem/<int:turno_id>")
+def passagem_recebimento(turno_id):
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("dashboard"))
+        qrows = con.execute(
+            "SELECT secao, pergunta, resposta, criado_em FROM questionarios WHERE turno_id=? ORDER BY id",
+            (turno_id,),
+        ).fetchall()
+        triagens = con.execute(
+            """SELECT malha, cidade, motorista, jornada, status, mostrar
+               FROM triagens WHERE turno_id=? ORDER BY malha, cidade, motorista""",
+            (turno_id,),
+        ).fetchall()
+        deslocados = con.execute(
+            "SELECT motorista, origem, destino, criado_em FROM deslocados WHERE turno_id=? ORDER BY id",
+            (turno_id,),
+        ).fetchall()
+        ocorrencias = con.execute(
+            "SELECT categoria, descricao, regiao, os, criado_em FROM ocorrencias WHERE turno_id=? ORDER BY id",
+            (turno_id,),
+        ).fetchall()
+        os_rows = con.execute(
+            "SELECT os, cliente, tipo, cidade, resultado, criado_em FROM os_sla WHERE turno_id=? ORDER BY id",
+            (turno_id,),
+        ).fetchall()
+    return render_template(
+        "passagem_recebimento.html",
+        turno=turno,
+        respostas=[dict(r) for r in qrows],
+        triagens=[dict(r) for r in triagens],
+        deslocados=[dict(r) for r in deslocados],
+        ocorrencias=[dict(r) for r in ocorrencias],
+        os_rows=[dict(r) for r in os_rows],
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+        pode_assumir=turno["turno_status"] == "AGUARDANDO_RECEBIMENTO" and not turno["recebido_por"],
+    )
+
+@app.post("/passagem/<int:turno_id>/assumir")
+def assumir_passagem(turno_id):
+    now = now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("dashboard"))
+        if turno["turno_status"] != "AGUARDANDO_RECEBIMENTO" or turno["recebido_por"]:
+            return redirect(url_for("dashboard"))
+        con.execute(
+            """UPDATE turnos
+               SET recebido_por=?, recebido_em=?, turno_status='RECEBIDA'
+               WHERE id=?""",
+            (get_operator_name(), now, turno_id),
+        )
+    return redirect(url_for("dashboard"))
+
+@app.route("/registros")
+def registros():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    with get_db() as con:
+        turnos = con.execute(
+            """SELECT t.*,
+                      (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_passagem,
+                      (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id) AS total_triagem,
+                      (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
+                      (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias
+               FROM turnos t
+               WHERE t.turno_status IN ('AGUARDANDO_RECEBIMENTO','RECEBIDA')
+                  OR t.triagem_finalizada_em IS NOT NULL
+               ORDER BY t.data DESC, t.id DESC"""
+        ).fetchall()
+    return render_template("registros.html", turnos=turnos)
 
 @app.route("/ocorrencias", methods=["GET", "POST"])
 def ocorrencias():
@@ -1261,7 +1496,10 @@ def deslocados():
 
 @app.route("/historico")
 def historico():
-    """Central do histórico: acesso imediato aos dois arquivos operacionais."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    """Central do histórico: acesso administrativo aos arquivos operacionais."""
     with get_db() as con:
         troca_count = con.execute(
             "SELECT COUNT(*) FROM turnos WHERE troca_enviada=1"

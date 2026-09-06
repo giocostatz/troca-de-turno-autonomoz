@@ -33,10 +33,9 @@
             <a class="nav-link focal-nav-link" href="{{ url_for('focal') }}"><span class="nav-icon">▥</span><span>Acompanhamento</span></a>
             {% endif %}
           </nav>
-          <div class="nav-dropdown-title reports-title">RELATÓRIOS</div>
+          <div class="nav-dropdown-title reports-title">CONTINUIDADE</div>
           <nav class="nav nav-horizontal nav-reports">
-            <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">▣</span><span>Histórico</span></a>
-            <a class="nav-link" href="{{ url_for('fechamento') }}"><span class="nav-icon">▤</span><span>Fechamento</span></a>
+            {% if is_admin %}<a class="nav-link" href="{{ url_for('registros') }}"><span class="nav-icon">▣</span><span>Registros</span></a>{% endif %}
           </nav>
         </div>
       </div>

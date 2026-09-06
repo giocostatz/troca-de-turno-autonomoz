@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% set title="Receber Passagem" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CONTINUIDADE OPERACIONAL</div>
+      <h1>PASSAGEM DO TURNO</h1>
+      <div class="subtitle">Consulte as informações deixadas pelo operador anterior antes de assumir.</div>
+    </div>
+    <div class="date">{{ data_display }}</div>
+  </div>
+
+  <div class="handover-head reveal delay-1">
+    <div><span>ENTREGUE POR</span><strong>{{ turno.operador }}</strong></div>
+    <div><span>TURNO</span><strong>{{ turno.periodo }}</strong></div>
+    <div><span>MESA</span><strong>{{ turno.mesa }}</strong></div>
+    <div><span>STATUS</span><strong>{% if turno.recebido_por %}🟢 RECEBIDA{% else %}🟠 AGUARDANDO ASSUNÇÃO{% endif %}</strong></div>
+  </div>
+
+  <div class="card report-card reveal delay-2">
+    <div class="report-toolbar"><div class="toolbar-title">REGISTROS DA PASSAGEM</div></div>
+    <div class="portal-passagem-preview">
+      {% if respostas %}
+        {% set ns = namespace(secao='') %}
+        {% for r in respostas %}
+          {% if ns.secao != r.secao %}
+            {% if ns.secao != '' %}</section>{% endif %}
+            <section class="portal-review-section">
+              <h3>{{ r.secao }}</h3>
+              {% set ns.secao = r.secao %}
+          {% endif %}
+          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta }}</strong></div>
+        {% endfor %}
+        </section>
+      {% endif %}
+
+      {% if triagens %}
+      <section class="portal-review-section">
+        <h3>TRIAGEM OPERACIONAL</h3>
+        {% for r in triagens if r.mostrar %}
+        <div class="portal-review-item"><span>{{ r.malha }} · {{ r.cidade }} · {{ r.motorista }}</span><strong>{{ r.status }}{% if r.jornada %} · {{ r.jornada }}{% endif %}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if deslocados %}
+      <section class="portal-review-section">
+        <h3>DESLOCAMENTOS</h3>
+        {% for d in deslocados %}
+        <div class="portal-review-item"><span>{{ d.motorista }}</span><strong>{{ d.origem }} → {{ d.destino }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if ocorrencias %}
+      <section class="portal-review-section">
+        <h3>OCORRÊNCIAS</h3>
+        {% for o in ocorrencias %}
+        <div class="portal-review-item"><span>{{ o.categoria }}</span><strong>{{ o.descricao or o.regiao or o.os }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if os_rows %}
+      <section class="portal-review-section">
+        <h3>SLA</h3>
+        {% for o in os_rows %}
+        <div class="portal-review-item"><span>OS {{ o.os }} · {{ o.cliente }}</span><strong>{{ o.resultado }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if pode_assumir %}
+  <div class="receive-action reveal delay-3">
+    <div><span>CONFIRMAÇÃO DE RECEBIMENTO</span><strong>Você está prestes a assumir este turno.</strong><small>Esta ação será registrada com seu usuário e horário.</small></div>
+    <form method="post" action="{{ url_for('assumir_passagem', turno_id=turno.id) }}">
+      <button class="btn primary" type="submit">✓ CONFIRMAR E ASSUMIR TURNO</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="receive-action done"><span>🟢 TURNO JÁ RECEBIDO</span><strong>{{ turno.recebido_por }}</strong><small>{{ turno.recebido_em }}</small></div>
+  {% endif %}
+</div>
+{% endblock %}

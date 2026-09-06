@@ -1,12 +1,5 @@
-TROCA DE TURNO AUTOMÁTICA — V3.1.2
-
-Correção do reconhecimento do turno atual.
-
-Janelas oficiais:
-1º TURNO — 06:40 às 14:50
-2º TURNO — 15:00 às 22:50
-3º TURNO — 23:00 às 06:40 (dia seguinte)
-
-O sistema usa o horário de São Paulo (America/Sao_Paulo) no servidor para determinar o turno atual. Os intervalos 14:51–14:59 e 22:51–22:59 ficam como intervalo, sem turno ativo.
-
-O 3º turno iniciado às 23:00 de um dia continua sendo o mesmo turno até 06:40 do dia seguinte.
+Troca de Turno Automática — V3.1.5
+Fluxo: Turno -> Passagem -> Triagem -> Salvar e enviar -> Passagem disponibilizada -> Assunção do próximo analista.
+Registros operacionais completos: acesso ADM. Operadores recebem apenas a passagem necessária para continuidade.
+Turnos automáticos: 1º 06:40-14:50 | 2º 15:00-22:50 | 3º 23:00-06:40.
+ADMIN_USERS pode ser definido no ambiente como lista separada por vírgula. Padrão: Supervisão.

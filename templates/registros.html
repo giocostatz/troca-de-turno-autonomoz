@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set title="Registros Operacionais" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">ACESSO ADMINISTRATIVO</div>
+      <h1>REGISTROS OPERACIONAIS</h1>
+      <div class="subtitle">Arquivo completo das passagens, triagens e confirmações de recebimento.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
+  </div>
+
+  <div class="records-admin-note reveal delay-1">
+    <span>🔐</span>
+    <div><strong>VISÃO ADMINISTRATIVA</strong><small>Esta área é restrita aos usuários ADM. Os operadores recebem apenas a passagem necessária para continuidade.</small></div>
+  </div>
+
+  <div class="record-admin-list reveal delay-2">
+  {% for t in turnos %}
+    <a class="record-admin-card" href="{{ url_for('passagem_recebimento', turno_id=t.id) }}">
+      <div><span>REGISTRO #{{ t.id }}</span><strong>{{ t.periodo }} · {{ t.mesa }}</strong><small>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }} · {{ t.operador }}</small></div>
+      <div class="record-admin-stats">
+        <b>{{ t.total_passagem }}</b><span>PASSAGEM</span>
+        <b>{{ t.total_triagem }}</b><span>TRIAGEM</span>
+        <b>{{ t.total_deslocados }}</b><span>DESLOC.</span>
+        <b>{{ t.total_ocorrencias }}</b><span>OCORR.</span>
+      </div>
+      <div class="record-admin-status">{% if t.recebido_por %}🟢 RECEBIDA · {{ t.recebido_por }}{% else %}🟠 AGUARDANDO RECEBIMENTO{% endif %} →</div>
+    </a>
+  {% else %}
+    <div class="history-empty-state"><strong>NENHUM REGISTRO PUBLICADO</strong><span>As passagens concluídas aparecerão aqui.</span></div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

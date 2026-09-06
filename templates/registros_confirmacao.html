@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set title="Passagem Disponibilizada" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">PORTAL DE OPERAÇÕES · PUBLICAÇÃO</div>
+      <h1>PASSAGEM DISPONIBILIZADA</h1>
+      <div class="subtitle">O turno foi registrado e está aguardando a confirmação do próximo analista.</div>
+    </div>
+  </div>
+
+  <div class="published-card reveal delay-1">
+    <div class="published-status">🟢 DISPONÍVEL PARA O PRÓXIMO TURNO</div>
+    <h2>{{ turno.periodo }} · {{ turno.mesa }}</h2>
+    <p>{{ data_display }} · Entregue por <strong>{{ turno.operador }}</strong></p>
+    <div class="published-meta">
+      <span>PASSAGEM ✓</span>
+      <span>TRIAGEM ✓</span>
+      <span>AGUARDANDO ASSUNÇÃO</span>
+    </div>
+    <div class="published-actions">
+      <a class="btn primary" href="{{ url_for('dashboard') }}">VOLTAR AO DASHBOARD</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
