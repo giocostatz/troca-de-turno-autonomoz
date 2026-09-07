@@ -26,6 +26,7 @@
             <a class="nav-link" href="{{ url_for('ocorrencias') }}"><span class="nav-icon">⚠</span><span>Ocorrências</span></a>
             <a class="nav-link" href="{{ url_for('sla') }}"><span class="nav-icon">◇</span><span>Controle de SLA</span></a>
             <a class="nav-link" href="{{ url_for('historico') }}"><span class="nav-icon">◷</span><span>Histórico</span></a>
+            {% if is_acompanhamento_user %}<a class="nav-link nav-link-restricted" href="{{ url_for('acompanhamento') }}"><span class="nav-icon">▦</span><span>Acompanhamento</span><em>RESTRITO</em></a>{% endif %}
           </nav>
         </div>
       </div>

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% set title="Acompanhamento Operacional" %}
+{% block content %}
+<div class="report-shell acompanhamento-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CONTROLE GERENCIAL · ACESSO RESTRITO</div>
+      <h1>ACOMPANHAMENTO</h1>
+      <div class="subtitle">Controle das passagens realizadas no portal, pendências, registros e recebimentos.</div>
+    </div>
+    <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
+  </div>
+
+  <div class="admin-only-banner reveal delay-1">
+    <span>🔐</span>
+    <div><strong>VISÃO DE SUPERVISÃO</strong><small>Área exclusiva para Supervisão e Alisson. Os dados abaixo são administrativos e acompanham a continuidade das passagens.</small></div>
+  </div>
+
+  <form class="acompanhamento-filters reveal delay-1" method="get">
+    <label>DATA<input type="date" name="data" value="{{ data }}"></label>
+    <label>TURNO<select name="periodo"><option {% if periodo=='TODOS' %}selected{% endif %}>TODOS</option><option {% if periodo=='1º TURNO' %}selected{% endif %}>1º TURNO</option><option {% if periodo=='2º TURNO' %}selected{% endif %}>2º TURNO</option><option {% if periodo=='3º TURNO' %}selected{% endif %}>3º TURNO</option></select></label>
+    <label>MESA<select name="mesa"><option {% if mesa=='TODAS' %}selected{% endif %}>TODAS</option>{% for n in range(1,6) %}<option {% if mesa=='MESA '~n|string %}selected{% endif %}>MESA {{ n }}</option>{% endfor %}</select></label>
+    <label>OPERADOR<select name="operador"><option {% if operador=='TODOS' %}selected{% endif %}>TODOS</option>{% for op in operadores %}<option {% if operador==op %}selected{% endif %}>{{ op }}</option>{% endfor %}</select></label>
+    <button class="btn primary" type="submit">APLICAR FILTROS →</button>
+  </form>
+
+  <div class="acompanhamento-metrics reveal delay-2">
+    <div><span>PASSAGENS</span><strong>{{ metricas.total }}</strong></div>
+    <div><span>FINALIZADAS</span><strong>{{ metricas.passagens }}</strong></div>
+    <div><span>TRIAGENS</span><strong>{{ metricas.triagens }}</strong></div>
+    <div><span>RECEBIDAS</span><strong>{{ metricas.recebidas }}</strong></div>
+    <div><span>AGUARDANDO</span><strong>{{ metricas.aguardando }}</strong></div>
+  </div>
+
+  <div class="acompanhamento-section reveal delay-2">
+    <div class="section-heading"><div><div class="eyebrow">{{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}</div><h2>CONTROLE DE PASSAGENS</h2></div><span>{{ turnos|length }} registro(s)</span></div>
+    <div class="acompanhamento-table-wrap">
+      <table class="acompanhamento-table">
+        <thead><tr><th>DATA / TURNO</th><th>MESA</th><th>QUEM FEZ</th><th>PASSAGEM</th><th>REGISTROS</th><th>TRIAGEM</th><th>RECEBIMENTO</th><th>STATUS</th><th></th></tr></thead>
+        <tbody>
+        {% for t in turnos %}
+          <tr>
+            <td><strong>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }}</strong><small>{{ t.periodo }}</small></td>
+            <td><b>{{ t.mesa or '—' }}</b></td>
+            <td><strong>{{ t.operador or '—' }}</strong><small>{{ t.criado_em[11:16] if t.criado_em and t.criado_em|length > 15 else '' }} · registro #{{ t.id }}</small></td>
+            <td>{% if t.passagem_finalizada_em %}<span class="audit-ok">● FEITA</span>{% else %}<span class="audit-pending">● NÃO FINALIZADA</span>{% endif %}</td>
+            <td><b>{{ t.total_passagem }}</b> passagem · <b>{{ t.total_deslocados }}</b> desloc. · <b>{{ t.total_ocorrencias }}</b> ocorr.</td>
+            <td>{% if t.triagem_finalizada_em %}<span class="audit-ok">● FEITA</span>{% elif t.total_triagem %}<span class="audit-pending">● EM ANDAMENTO</span>{% else %}<span class="audit-muted">● NÃO FEITA</span>{% endif %}</td>
+            <td>{% if t.recebido_por %}<strong>{{ t.recebido_por }}</strong><small>{{ t.recebido_em[8:10] }}/{{ t.recebido_em[5:7] }} {{ t.recebido_em[11:16] }}</small>{% else %}<span class="audit-pending">AGUARDANDO</span>{% endif %}</td>
+            <td>{% if t.recebido_por %}<span class="audit-ok">🟢 ASSUMIDA</span>{% elif t.turno_status=='AGUARDANDO_RECEBIMENTO' %}<span class="audit-pending">🟠 ENTREGUE</span>{% elif t.triagem_finalizada_em %}<span class="audit-pending">🟠 FINALIZADA</span>{% else %}<span class="audit-muted">🟡 EM ANDAMENTO</span>{% endif %}</td>
+            <td><a class="audit-open" href="{{ url_for('passagem_recebimento', turno_id=t.id) }}">ABRIR →</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="audit-empty">Nenhuma passagem encontrada para os filtros selecionados.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="acompanhamento-section reveal delay-3">
+    <div class="section-heading"><div><div class="eyebrow">CONTROLE DE PRESENÇA NO PORTAL</div><h2>SEM REGISTRO DE PASSAGEM</h2></div><span>{{ sem_registro|length }} operador(es)</span></div>
+    <div class="no-pass-list">
+      {% for op in sem_registro %}<div class="no-pass-card"><span class="no-pass-dot">●</span><div><strong>{{ op }}</strong><small>Sem registro de passagem no portal em {{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}.</small></div></div>{% else %}<div class="audit-clear">🟢 Todos os operadores possuem ao menos um registro no portal nesta data.</div>{% endfor %}
+    </div>
+    <div class="audit-footnote">“Sem registro” significa que não há passagem cadastrada no portal para a data selecionada; não representa, por si só, ausência ou obrigação de escala.</div>
+  </div>
+</div>
+{% endblock %}
