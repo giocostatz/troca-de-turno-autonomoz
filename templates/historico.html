@@ -1,41 +1,126 @@
 {% extends "base.html" %}{% set title="Histórico" %}{% block content %}
-<div class="top history-home-top">
+<div class="top history-unified-top">
   <div>
     <div class="eyebrow">ARQUIVO OPERACIONAL</div>
     <h1>HISTÓRICO</h1>
-    <div class="subtitle">CONSULTE RAPIDAMENTE AS PASSAGENS DE TURNO E AS TRIAGENS REGISTRADAS.</div>
+    <div class="subtitle">Todas as trocas de turno registradas no portal, organizadas por turno, mesa e analista.</div>
   </div>
   <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
 </div>
 
-<div class="history-home-grid">
-  <a class="history-main-card history-main-card-turno" href="{{ url_for('historico_troca') }}">
-    <div class="history-card-icon">↔</div>
-    <div class="history-main-copy">
-      <span class="history-card-kicker">ARQUIVO 01</span>
-      <h2>TROCA DE TURNO</h2>
-      <p>Veja as passagens enviadas, organizadas por data, operador e conteúdo registrado.</p>
-    </div>
-    <div class="history-card-footer">
-      <strong>{{ troca_count }}</strong><span>PASSAGENS REGISTRADAS</span><b>→</b>
-    </div>
-  </a>
-
-  <a class="history-main-card history-main-card-triagem" href="{{ url_for('historico_triagem') }}">
-    <div class="history-card-icon">◉</div>
-    <div class="history-main-copy">
-      <span class="history-card-kicker">ARQUIVO 02</span>
-      <h2>TRIAGEM</h2>
-      <p>Consulte os registros de disponibilidade feitos em cada turno, por malha e cidade.</p>
-    </div>
-    <div class="history-card-footer">
-      <strong>{{ triagem_count }}</strong><span>REGISTROS DE TURNOS</span><b>→</b>
-    </div>
-  </a>
+<div class="history-unified-filters">
+  <form method="get">
+    <label>DATA<input type="date" name="data" value="{{ data }}"></label>
+    <label>TURNO<select name="periodo">
+      <option value="TODOS" {% if periodo=='TODOS' %}selected{% endif %}>TODOS</option>
+      <option value="1º TURNO" {% if periodo=='1º TURNO' %}selected{% endif %}>1º TURNO</option>
+      <option value="2º TURNO" {% if periodo=='2º TURNO' %}selected{% endif %}>2º TURNO</option>
+      <option value="3º TURNO" {% if periodo=='3º TURNO' %}selected{% endif %}>3º TURNO</option>
+    </select></label>
+    <label>MESA<select name="mesa">
+      <option value="TODAS" {% if mesa=='TODAS' %}selected{% endif %}>TODAS</option>
+      {% for n in range(1,6) %}<option value="MESA {{ n }}" {% if mesa=='MESA '~n|string %}selected{% endif %}>MESA {{ n }}</option>{% endfor %}
+    </select></label>
+    <label>ANALISTA<select name="operador">
+      <option value="TODOS" {% if operador=='TODOS' %}selected{% endif %}>TODOS</option>
+      {% for op in operadores %}<option value="{{ op }}" {% if operador==op %}selected{% endif %}>{{ op }}</option>{% endfor %}
+    </select></label>
+    <button class="btn primary" type="submit">CONSULTAR →</button>
+  </form>
 </div>
 
-<div class="history-home-note">
-  <span>⌕</span>
-  <div><strong>CONSULTA POR DATA</strong><small>Ao entrar em qualquer arquivo, use o calendário no topo para localizar rapidamente o dia desejado.</small></div>
+<div class="history-unified-summary">
+  <div><span>PASSAGENS ENCONTRADAS</span><strong>{{ turnos|length }}</strong></div>
+  <div><span>MESAS COM REGISTRO</span><strong>{{ turnos|map(attribute='mesa')|select|unique|list|length }}</strong></div>
+  <div><span>ANALISTAS COM REGISTRO</span><strong>{{ turnos|map(attribute='operador')|select|unique|list|length }}</strong></div>
+</div>
+
+<div class="history-unified-note">
+  <span>◷</span><div><strong>HISTÓRICO EM UMA ÚNICA TELA</strong><small>Abra uma passagem abaixo para consultar os registros da operação sem sair desta página. A organização segue TURNO → MESA → ANALISTA.</small></div>
+</div>
+
+<div class="history-unified-list">
+{% for t in turnos %}
+  <details class="history-turn-card">
+    <summary>
+      <div class="history-turn-main">
+        <div class="history-turn-badge">{{ t.periodo or 'TURNO' }}</div>
+        <div><strong>{{ t.mesa or 'MESA NÃO INFORMADA' }}</strong><span>{{ t.operador or 'ANALISTA NÃO INFORMADO' }}</span></div>
+      </div>
+      <div class="history-turn-meta">
+        <span>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }}</span>
+        <span>{{ t.criado_em[11:16] if t.criado_em and t.criado_em|length > 15 else '' }}</span>
+        <b>VER REGISTROS ＋</b>
+      </div>
+    </summary>
+
+    <div class="history-turn-body">
+      <div class="history-turn-statusbar">
+        <div><small>PASSAGEM</small><strong>{% if t.passagem_finalizada_em %}🟢 FINALIZADA{% else %}🟡 EM ANDAMENTO{% endif %}</strong></div>
+        <div><small>TRIAGEM</small><strong>{% if t.triagem_finalizada_em %}🟢 FINALIZADA{% elif t.total_triagem %}🟡 EM ANDAMENTO{% else %}— NÃO REGISTRADA{% endif %}</strong></div>
+        <div><small>RECEBIMENTO</small><strong>{% if t.recebido_por %}🟢 {{ t.recebido_por }}{% else %}🟠 AGUARDANDO{% endif %}</strong></div>
+        <div><small>REGISTROS</small><strong>{{ t.total_passagem + t.total_triagem + t.total_deslocados + t.total_ocorrencias + t.total_os }}</strong></div>
+      </div>
+
+      <div class="history-detail-grid">
+        <section class="history-detail-block">
+          <div class="history-detail-title">IDENTIFICAÇÃO DA PASSAGEM</div>
+          <div class="history-detail-lines">
+            <p><span>Analista</span><strong>{{ t.operador or '—' }}</strong></p>
+            <p><span>Mesa</span><strong>{{ t.mesa or '—' }}</strong></p>
+            <p><span>Turno</span><strong>{{ t.periodo or '—' }}</strong></p>
+            <p><span>Data</span><strong>{{ t.data[8:10] }}/{{ t.data[5:7] }}/{{ t.data[0:4] }}</strong></p>
+            <p><span>Finalizada em</span><strong>{{ t.passagem_finalizada_em or '—' }}</strong></p>
+            <p><span>Entregue em</span><strong>{{ t.entregue_em or '—' }}</strong></p>
+            <p><span>Recebida por</span><strong>{{ t.recebido_por or '—' }}</strong></p>
+            <p><span>Recebida em</span><strong>{{ t.recebido_em or '—' }}</strong></p>
+          </div>
+        </section>
+
+        <section class="history-detail-block">
+          <div class="history-detail-title">REGISTROS DA PASSAGEM · {{ t.total_passagem }}</div>
+          {% for q in detalhes[t.id].questionarios %}
+            <div class="history-record-row"><small>{{ q.secao }}</small><strong>{{ q.pergunta }}</strong><span>{{ q.resposta }}</span></div>
+          {% else %}<div class="history-detail-empty">Nenhum registro de checklist.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block">
+          <div class="history-detail-title">TRIAGEM · {{ t.total_triagem }}</div>
+          {% for tr in detalhes[t.id].triagens %}
+            <div class="history-record-row"><small>{{ tr.malha }} · {{ tr.cidade }}</small><strong>{{ tr.motorista }}</strong><span>{{ tr.status or '—' }} · Jornada {{ tr.jornada or '—' }}</span></div>
+          {% else %}<div class="history-detail-empty">Nenhuma triagem registrada.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block">
+          <div class="history-detail-title">DESLOCAMENTOS · {{ t.total_deslocados }}</div>
+          {% for d in detalhes[t.id].deslocados %}
+            <div class="history-record-row"><strong>{{ d.motorista }}</strong><span>{{ d.origem }} → {{ d.destino }}</span></div>
+          {% else %}<div class="history-detail-empty">Nenhum deslocamento registrado.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block">
+          <div class="history-detail-title">OCORRÊNCIAS · {{ t.total_ocorrencias }}</div>
+          {% for o in detalhes[t.id].ocorrencias %}
+            <div class="history-record-row"><small>{{ o.categoria }}{% if o.os %} · OS {{ o.os }}{% endif %}</small><strong>{{ o.municipio_local or 'Local não informado' }}</strong><span>{{ o.descricao or o.classificacao or 'Sem descrição' }}</span></div>
+          {% else %}<div class="history-detail-empty">Nenhuma ocorrência registrada.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block">
+          <div class="history-detail-title">CONTROLE DE SLA · {{ t.total_os }}</div>
+          {% for s in detalhes[t.id].os_sla %}
+            <div class="history-record-row"><small>OS {{ s.os }} · {{ s.cliente }}</small><strong>{{ s.cidade }} · {{ s.tipo }}</strong><span>{{ s.resultado or 'Sem resultado' }}{% if s.chegada %} · chegada {{ s.chegada }}{% endif %}</span></div>
+          {% else %}<div class="history-detail-empty">Nenhum controle de SLA vinculado.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block history-detail-wide">
+          <div class="history-detail-title">OBSERVAÇÕES</div>
+          {% for o in detalhes[t.id].observacoes %}<div class="history-observation"><strong>{{ o.texto }}</strong><small>{{ o.criado_em }}</small></div>{% else %}<div class="history-detail-empty">Nenhuma observação registrada.</div>{% endfor %}
+        </section>
+      </div>
+    </div>
+  </details>
+{% else %}
+  <div class="history-unified-empty"><strong>NENHUMA PASSAGEM ENCONTRADA</strong><span>Não há trocas de turno registradas para os filtros selecionados.</span></div>
+{% endfor %}
 </div>
 {% endblock %}
