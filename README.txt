@@ -1,3 +1,4 @@
-V3.3.7 — confirmação visual da Passagem de Turno.
-Subtexto dos cards: 20px.
-Texto principal dos cards permanece em 30px.
+V3.3.8 — tipografia ajustada nos cards da Passagem de Turno.
+Texto principal: 25px.
+Subtexto: 18px.
+Demais elementos e telas permanecem inalterados.
