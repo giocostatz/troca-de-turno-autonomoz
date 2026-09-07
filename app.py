@@ -753,6 +753,31 @@ def chat_read():
             con.execute("INSERT OR IGNORE INTO chat_reads(message_id,username,read_at) VALUES(?,?,?)",(mid,user,now))
     return jsonify({"ok":True})
 
+@app.get("/chat/unread_sources")
+def chat_unread_sources():
+    user=get_operator_name(); mesas=[f"MESA {i}" for i in range(1,6)]
+    with get_db() as con:
+        rows=con.execute(f"""SELECT m.id,m.sender,m.channel_type,m.channel_key,m.created_at
+            FROM chat_messages m
+            LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+            WHERE r.message_id IS NULL AND m.sender<>?
+            AND (m.channel_type='GERAL' OR (m.channel_type='MESA' AND m.channel_key IN ({','.join('?'*len(mesas))}))
+                 OR (m.channel_type='PRIVADA' AND m.recipient=?))
+            ORDER BY m.id DESC""", (user,user,*mesas,user)).fetchall()
+    sources={}
+    for r in rows:
+        if r['channel_type']=='MESA':
+            kind='MESA'; key=r['channel_key']; label=r['channel_key']; icon='🏢'
+        elif r['channel_type']=='GERAL':
+            kind='GERAL'; key='CCO'; label='CCO — GERAL'; icon='📢'
+        else:
+            kind='PRIVADA'; key=r['sender']; label=r['sender']; icon='💬'
+        sk=f"{kind}:{key}"
+        if sk not in sources:
+            sources[sk]={"kind":kind,"key":key,"label":label,"icon":icon,"count":0,"latest_id":r['id'],"sender":r['sender'],"created_at":r['created_at']}
+        sources[sk]["count"]+=1
+    return jsonify({"ok":True,"total":len(rows),"sources":list(sources.values())})
+
 @app.get("/chat/unread")
 def chat_unread():
     user=get_operator_name(); mesas=[f"MESA {i}" for i in range(1,6)]
