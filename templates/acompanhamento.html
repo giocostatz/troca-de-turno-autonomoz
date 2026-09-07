@@ -44,7 +44,7 @@
             <td><b>{{ t.mesa or '—' }}</b></td>
             <td><strong>{{ t.operador or '—' }}</strong><small>{{ t.criado_em[11:16] if t.criado_em and t.criado_em|length > 15 else '' }} · registro #{{ t.id }}</small></td>
             <td>{% if t.passagem_finalizada_em %}<span class="audit-ok">● FEITA</span>{% else %}<span class="audit-pending">● NÃO FINALIZADA</span>{% endif %}</td>
-            <td><b>{{ t.total_passagem }}</b> passagem · <b>{{ t.total_deslocados }}</b> desloc. · <b>{{ t.total_ocorrencias }}</b> ocorr.</td>
+            <td><b>{{ t.total_passagem }}</b> passagem · <b>{{ t.total_deslocados }}</b> desloc. · <b>{{ t.total_ocorrencias }}</b> ocorr. · <b>{{ t.total_permanencias }}</b> perm. · <b>{{ t.total_agendadas }}</b> agend.</td>
             <td>{% if t.triagem_finalizada_em %}<span class="audit-ok">● FEITA</span>{% elif t.total_triagem %}<span class="audit-pending">● EM ANDAMENTO</span>{% else %}<span class="audit-muted">● NÃO FEITA</span>{% endif %}</td>
             <td>{% if t.recebido_por %}<strong>{{ t.recebido_por }}</strong><small>{{ t.recebido_em[8:10] }}/{{ t.recebido_em[5:7] }} {{ t.recebido_em[11:16] }}</small>{% else %}<span class="audit-pending">AGUARDANDO</span>{% endif %}</td>
             <td>{% if t.recebido_por %}<span class="audit-ok">🟢 ASSUMIDA</span>{% elif t.turno_status=='AGUARDANDO_RECEBIMENTO' %}<span class="audit-pending">🟠 ENTREGUE</span>{% elif t.triagem_finalizada_em %}<span class="audit-pending">🟠 FINALIZADA</span>{% else %}<span class="audit-muted">🟡 EM ANDAMENTO</span>{% endif %}</td>
@@ -58,12 +58,5 @@
     </div>
   </div>
 
-  <div class="acompanhamento-section reveal delay-3">
-    <div class="section-heading"><div><div class="eyebrow">CONTROLE DE PRESENÇA NO PORTAL</div><h2>SEM REGISTRO DE PASSAGEM</h2></div><span>{{ sem_registro|length }} operador(es)</span></div>
-    <div class="no-pass-list">
-      {% for op in sem_registro %}<div class="no-pass-card"><span class="no-pass-dot">●</span><div><strong>{{ op }}</strong><small>Sem registro de passagem no portal em {{ data[8:10] }}/{{ data[5:7] }}/{{ data[0:4] }}.</small></div></div>{% else %}<div class="audit-clear">🟢 Todos os operadores possuem ao menos um registro no portal nesta data.</div>{% endfor %}
-    </div>
-    <div class="audit-footnote">“Sem registro” significa que não há passagem cadastrada no portal para a data selecionada; não representa, por si só, ausência ou obrigação de escala.</div>
-  </div>
 </div>
 {% endblock %}

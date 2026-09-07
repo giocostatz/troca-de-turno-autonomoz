@@ -65,7 +65,7 @@
                   <label for="detail_{{ idx }}">OBSERVAÇÃO DO ENGRENO</label>
                   <textarea name="detail_{{ idx }}" id="detail_{{ idx }}" rows="3" placeholder="REGISTRE O QUE ESTÁ EM ANDAMENTO E O QUE O PRÓXIMO TURNO DEVE ACOMPANHAR..."></textarea>
                 </div>
-              {% else %}
+              {% elif item.tipo == 'deslocamento' %}
                 <div class="turno-card-main special-main displacement-trigger">
                   <span class="card-check static-check">＋</span>
                   <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
@@ -77,6 +77,38 @@
                   <div class="form-field"><label for="desloc_tempo_{{ idx }}">QUANTO TEMPO FICOU LÁ</label><input type="text" name="desloc_tempo_{{ idx }}" id="desloc_tempo_{{ idx }}" placeholder="EX.: 02H30"></div>
                   <div class="form-field full"><label for="desloc_regiao_{{ idx }}">REGIÃO QUE COBRIU</label><input type="text" name="desloc_regiao_{{ idx }}" id="desloc_regiao_{{ idx }}" placeholder="CIDADE / REGIÃO APOIADA"></div>
                 </div>
+              {% elif item.tipo == 'permanencias' %}
+                <div class="turno-card-main special-main permanence-trigger">
+                  <span class="card-check static-check">＋</span>
+                  <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
+                  <span class="card-arrow">＋</span>
+                </div>
+                <div class="permanence-form">
+                  {% for local in ['ITU','APUCARANA'] %}
+                  <div class="permanence-block"><div class="permanence-title">PERMANÊNCIA {{ local }}</div>
+                    <div class="form-field"><label>MOTORISTA</label><input type="text" name="permanencia_{{ local|lower }}_motorista" placeholder="NOME DO MOTORISTA"></div>
+                    <div class="form-field"><label>ATÉ QUE HORAS ESTARÁ ATUANDO</label><input type="time" name="permanencia_{{ local|lower }}_ate"></div>
+                    <div class="form-field full"><label>OBSERVAÇÃO</label><textarea name="permanencia_{{ local|lower }}_observacao" rows="2" placeholder="INFORMAÇÃO ADICIONAL..."></textarea></div>
+                  </div>
+                  {% endfor %}
+                </div>
+              {% elif item.tipo == 'agendadas' %}
+                <div class="turno-card-main special-main scheduled-trigger">
+                  <span class="card-check static-check">＋</span>
+                  <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
+                  <span class="card-arrow">＋</span>
+                </div>
+                <div class="scheduled-form">
+                  <div class="scheduled-rows">
+                    <div class="scheduled-row" data-scheduled-row>
+                      <div class="form-field"><label>NÚMERO DA OS</label><input type="text" name="ag_os_0" placeholder="OS"></div>
+                      <div class="form-field"><label>CLIENTE</label><input type="text" name="ag_cliente_0" placeholder="CLIENTE"></div>
+                      <div class="form-field"><label>REGIÃO</label><input type="text" name="ag_regiao_0" placeholder="ORIGEM / DESTINO / REGIÃO"></div>
+                      <div class="form-field"><label>HORÁRIO AGENDADO</label><input type="time" name="ag_horario_0"></div>
+                    </div>
+                  </div>
+                  <button type="button" class="add-scheduled-btn" data-add-scheduled>＋ ADICIONAR CORRIDA</button>
+                </div>
               {% endif %}
             </article>
             {% set ns.idx = ns.idx + 1 %}
@@ -85,6 +117,11 @@
       </section>
       <div class="turno-session-action"><button type="button" class="session-complete-btn" data-complete-group>CONCLUIR SESSÃO →</button><button type="button" class="session-edit-btn" data-edit-group>EDITAR</button></div>
     {% endfor %}
+
+    <div class="general-observation reveal">
+      <div class="general-observation-head"><div><span class="panel-kicker">REGISTRO COMPLEMENTAR</span><h2>OBSERVAÇÕES GERAIS</h2></div><span>OPCIONAL</span></div>
+      <textarea name="observacao_geral" rows="4" placeholder="REGISTRE INFORMAÇÕES GERAIS QUE O PRÓXIMO TURNO PRECISA SABER..."></textarea>
+    </div>
 
     <div class="turno-bottom reveal">
       <div class="turno-bottom-note"><span>✓</span><div><strong>MENOS TEXTO. MAIS CONTEXTO.</strong><small>A troca final será formada somente pelos pontos registrados.</small></div></div>
@@ -115,13 +152,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   function normalSelected(card){const input=card.querySelector('.card-toggle');return !!input?.checked}
   function yesNoSelected(card){return card.dataset.type==='yesno' && card.querySelector('input[type=radio][value="SIM"]')?.checked}
   function displacementSelected(card){return card.dataset.type==='deslocamento' && [...card.querySelectorAll('input')].some(i=>i.value.trim())}
-  function selected(card){return normalSelected(card)||yesNoSelected(card)||displacementSelected(card)}
+  function specialSelected(card){return ['permanencias','agendadas'].includes(card.dataset.type) && [...card.querySelectorAll('input,textarea')].some(i=>i.value.trim())}
+  function selected(card){return normalSelected(card)||yesNoSelected(card)||displacementSelected(card)||specialSelected(card)}
   function formatDate(v){if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`}
   function sync(){
     cards.forEach(card=>{
       const sel=selected(card); card.classList.toggle('selected',sel);
       const obs=card.querySelector('.card-observation'); if(obs && card.dataset.type!=='deslocamento') obs.classList.toggle('open',sel);
-      if(card.dataset.type==='deslocamento') card.classList.toggle('expanded',sel || card.classList.contains('expanded'));
+      if(['deslocamento','permanencias','agendadas'].includes(card.dataset.type)) card.classList.toggle('expanded',sel || card.classList.contains('expanded'));
       const input=card.querySelector('.card-toggle'); if(input && !input.checked) { const ta=card.querySelector('textarea'); if(ta) ta.value=''; }
     });
     const total=cards.filter(selected).length; document.getElementById('selectedCount').textContent=total; document.getElementById('sendCount').textContent=total;
@@ -131,6 +169,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     const toggle=card.querySelector('.card-toggle'); if(toggle) toggle.addEventListener('change',sync);
     card.querySelectorAll('input[type=radio]').forEach(r=>r.addEventListener('change',()=>{card.classList.toggle('selected',r.value==='SIM');const obs=card.querySelector('.yesno-observation');obs?.classList.toggle('open',r.value==='SIM');sync();}));
     if(card.dataset.type==='deslocamento') card.querySelector('.displacement-trigger').addEventListener('click',()=>{card.classList.add('selected','expanded');sync()});
+    if(card.dataset.type==='permanencias') card.querySelector('.permanence-trigger').addEventListener('click',()=>{card.classList.add('selected','expanded');sync()});
+    if(card.dataset.type==='agendadas') card.querySelector('.scheduled-trigger').addEventListener('click',()=>{card.classList.add('selected','expanded');sync()});
+    card.querySelectorAll('.permanence-form input,.permanence-form textarea,.scheduled-form input').forEach(i=>i.addEventListener('input',()=>{card.classList.add('selected','expanded');sync()}));
+    card.querySelector('[data-add-scheduled]')?.addEventListener('click',()=>{
+      const wrap=card.querySelector('.scheduled-rows'); const n=wrap.querySelectorAll('[data-scheduled-row]').length;
+      const row=document.createElement('div'); row.className='scheduled-row'; row.setAttribute('data-scheduled-row','');
+      row.innerHTML='<div class="form-field"><label>NÚMERO DA OS</label><input type="text" name="ag_os_'+n+'" placeholder="OS"></div><div class="form-field"><label>CLIENTE</label><input type="text" name="ag_cliente_'+n+'" placeholder="CLIENTE"></div><div class="form-field"><label>REGIÃO</label><input type="text" name="ag_regiao_'+n+'" placeholder="ORIGEM / DESTINO / REGIÃO"></div><div class="form-field"><label>HORÁRIO AGENDADO</label><input type="time" name="ag_horario_'+n+'"></div>';
+      wrap.appendChild(row); card.classList.add('selected','expanded'); sync();
+    });
     card.querySelectorAll('.displacement-form input').forEach(i=>i.addEventListener('input',()=>{card.classList.add('selected','expanded');sync()}));
   });
   function buildReview(){
@@ -143,6 +190,10 @@ document.addEventListener('DOMContentLoaded',()=>{
         if(card.dataset.type==='yesno'){note='SIM';const ta=card.querySelector('textarea');if(ta?.value.trim())note+=' — '+ta.value.trim()}
         else if(card.dataset.type==='deslocamento'){
           const m=card.querySelector('[name^=desloc_motorista_]')?.value.trim()||'—';const os=card.querySelector('[name^=desloc_os_]')?.value.trim()||'—';const tempo=card.querySelector('[name^=desloc_tempo_]')?.value.trim()||'—';const reg=card.querySelector('[name^=desloc_regiao_]')?.value.trim()||'—';note=`Motorista: ${m} | OS: ${os} | Tempo no apoio: ${tempo} | Região coberta: ${reg}`;
+        } else if(card.dataset.type==='permanencias'){
+          const parts=[]; card.querySelectorAll('.permanence-block').forEach(b=>{const title=b.querySelector('.permanence-title')?.textContent.trim()||'';const vals=[...b.querySelectorAll('input,textarea')].map(x=>x.value.trim()).filter(Boolean);if(vals.length)parts.push(title+': '+vals.join(' | '));}); note=parts.join(' — ')||'Permanências registradas.';
+        } else if(card.dataset.type==='agendadas'){
+          const parts=[]; card.querySelectorAll('.scheduled-row').forEach(r=>{const vals=[...r.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean);if(vals.length)parts.push(vals.join(' | '));}); note=parts.join(' || ')||'Corridas agendadas registradas.';
         } else note=card.querySelector('textarea')?.value.trim()||'Ponto selecionado para acompanhamento.';
         const li=document.createElement('li');li.innerHTML='<strong>'+title+':</strong> '+note;ul.appendChild(li);
       });box.appendChild(ul);draft.appendChild(box);
@@ -193,6 +244,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function validateGroup(group){
     const chosen=[...group.querySelectorAll('[data-card]')].filter(selected);
+    const optional=[...group.querySelectorAll('[data-card]')].some(c=>['permanencias','agendadas'].includes(c.dataset.type));
+    if(!chosen.length && optional) return true;
     if(!chosen.length){
       showSessionNotice('Selecione pelo menos um item nesta sessão antes de continuar.', group);
       scrollToElement(group);

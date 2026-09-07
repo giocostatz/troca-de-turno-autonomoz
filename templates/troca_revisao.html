@@ -37,6 +37,13 @@
       {% else %}
         <div class="review-empty">Nenhum ponto adicional foi registrado nesta passagem.</div>
       {% endif %}
+      {% if observacoes or permanencias or corridas_agendadas %}
+      <div class="portal-passagem-preview review-extras-preview">
+        {% if observacoes %}<section class="portal-review-section"><h3>OBSERVAÇÕES GERAIS</h3>{% for o in observacoes %}<div class="portal-review-item"><span>OBSERVAÇÃO</span><strong>{{ o.texto }}</strong></div>{% endfor %}</section>{% endif %}
+        {% if permanencias %}<section class="portal-review-section"><h3>PERMANÊNCIAS · MESA 3</h3>{% for x in permanencias %}<div class="portal-review-item"><span>PERMANÊNCIA {{ x.local }} · {{ x.motorista or '—' }}</span><strong>ATÉ {{ x.ate_horas or '—' }}{% if x.observacao %} · {{ x.observacao }}{% endif %}</strong></div>{% endfor %}</section>{% endif %}
+        {% if corridas_agendadas %}<section class="portal-review-section"><h3>CORRIDAS AGENDADAS</h3>{% for x in corridas_agendadas %}<div class="portal-review-item"><span>OS {{ x.os }} · {{ x.cliente or '—' }}</span><strong>{{ x.regiao or '—' }} · {{ x.horario or '—' }}</strong></div>{% endfor %}</section>{% endif %}
+      </div>
+      {% endif %}
     </div>
 
     <div class="copy-passage-row">

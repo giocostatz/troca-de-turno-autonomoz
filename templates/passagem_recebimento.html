@@ -85,6 +85,24 @@
       </section>
       {% endif %}
 
+      {% if observacoes %}
+      <section class="portal-review-section"><h3>OBSERVAÇÕES GERAIS</h3>
+        {% for o in observacoes %}<div class="portal-review-item"><span>OBSERVAÇÃO</span><strong>{{ o.texto }}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
+      {% if permanencias %}
+      <section class="portal-review-section"><h3>PERMANÊNCIAS · MESA 3</h3>
+        {% for p in permanencias %}<div class="portal-review-item"><span>PERMANÊNCIA {{ p.local }} · {{ p.motorista or '—' }}</span><strong>ATÉ {{ p.ate_horas or '—' }}{% if p.observacao %} · {{ p.observacao }}{% endif %}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
+      {% if corridas_agendadas %}
+      <section class="portal-review-section"><h3>CORRIDAS AGENDADAS</h3>
+        {% for c in corridas_agendadas %}<div class="portal-review-item"><span>OS {{ c.os }} · {{ c.cliente or '—' }}</span><strong>{{ c.regiao or 'Região não informada' }} · {{ c.horario or '—' }}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
       {% if os_rows %}
       <section class="portal-review-section">
         <h3>SLA</h3>

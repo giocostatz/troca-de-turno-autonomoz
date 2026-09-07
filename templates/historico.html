@@ -59,7 +59,7 @@
         <div><small>PASSAGEM</small><strong>{% if t.passagem_finalizada_em %}🟢 FINALIZADA{% else %}🟡 EM ANDAMENTO{% endif %}</strong></div>
         <div><small>TRIAGEM</small><strong>{% if t.triagem_finalizada_em %}🟢 FINALIZADA{% elif t.total_triagem %}🟡 EM ANDAMENTO{% else %}— NÃO REGISTRADA{% endif %}</strong></div>
         <div><small>RECEBIMENTO</small><strong>{% if t.recebido_por %}🟢 {{ t.recebido_por }}{% else %}🟠 AGUARDANDO{% endif %}</strong></div>
-        <div><small>REGISTROS</small><strong>{{ t.total_passagem + t.total_triagem + t.total_deslocados + t.total_ocorrencias + t.total_os }}</strong></div>
+        <div><small>REGISTROS</small><strong>{{ t.total_passagem + t.total_triagem + t.total_deslocados + t.total_ocorrencias + t.total_os + t.total_permanencias + t.total_agendadas }}</strong></div>
       </div>
 
       <div class="history-detail-grid">
@@ -115,6 +115,14 @@
         <section class="history-detail-block history-detail-wide">
           <div class="history-detail-title">OBSERVAÇÕES</div>
           {% for o in detalhes[t.id].observacoes %}<div class="history-observation"><strong>{{ o.texto }}</strong><small>{{ o.criado_em }}</small></div>{% else %}<div class="history-detail-empty">Nenhuma observação registrada.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block"><div class="history-detail-title">PERMANÊNCIAS · {{ t.total_permanencias }}</div>
+          {% for p in detalhes[t.id].permanencias %}<div class="history-record-row"><small>{{ p.local }}</small><strong>{{ p.motorista or '—' }}</strong><span>Até {{ p.ate_horas or '—' }}{% if p.observacao %} · {{ p.observacao }}{% endif %}</span></div>{% else %}<div class="history-detail-empty">Nenhuma permanência registrada.</div>{% endfor %}
+        </section>
+
+        <section class="history-detail-block"><div class="history-detail-title">CORRIDAS AGENDADAS · {{ t.total_agendadas }}</div>
+          {% for c in detalhes[t.id].corridas_agendadas %}<div class="history-record-row"><small>OS {{ c.os }} · {{ c.cliente or '—' }}</small><strong>{{ c.regiao or '—' }}</strong><span>{{ c.horario or 'Horário não informado' }}</span></div>{% else %}<div class="history-detail-empty">Nenhuma corrida agendada registrada.</div>{% endfor %}
         </section>
       </div>
     </div>

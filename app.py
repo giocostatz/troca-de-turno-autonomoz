@@ -287,6 +287,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS ocorrencias (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             turno_id INTEGER,
@@ -408,6 +410,8 @@ def migrate_db():
             PRIMARY KEY(username, mesa)
         )""")
         con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
+        con.execute("CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL)")
+        con.execute("CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL)")
         cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
         if "malha" not in cols:
             con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
@@ -585,7 +589,7 @@ def _chat_users(con, username):
 @app.route("/chat")
 def chat():
     user=get_operator_name()
-    mesas=current_user_mesas(user)
+    mesas=[f"MESA {i}" for i in range(1,6)]
     with get_db() as con:
         users=[dict(x) for x in _chat_users(con,user)]
         if mesas:
@@ -605,7 +609,7 @@ def chat():
 @app.get("/chat/messages")
 def chat_messages():
     user=get_operator_name(); kind=request.args.get("kind","MESA").upper(); key=request.args.get("key","")
-    mesas=current_user_mesas(user)
+    mesas=[f"MESA {i}" for i in range(1,6)]
     if kind=="MESA":
         if key not in mesas: return jsonify([]),403
         where="m.channel_type='MESA' AND m.channel_key=?"; params=[key]
@@ -626,7 +630,7 @@ def chat_messages():
 def chat_send():
     user=get_operator_name(); msg=request.form.get("message","").strip(); kind=request.form.get("kind","MESA").upper(); key=request.form.get("key","").strip()
     if not msg: return jsonify({"ok":False,"error":"Mensagem vazia."}),400
-    mesas=current_user_mesas(user)
+    mesas=[f"MESA {i}" for i in range(1,6)]
     if kind=="MESA":
         if key not in mesas:return jsonify({"ok":False,"error":"Você não possui acesso a esta mesa."}),403
         recipient=None
@@ -653,7 +657,7 @@ def chat_read():
 
 @app.get("/chat/unread")
 def chat_unread():
-    user=get_operator_name(); mesas=current_user_mesas(user)
+    user=get_operator_name(); mesas=[f"MESA {i}" for i in range(1,6)]
     with get_db() as con:
         if mesas:
             marks=','.join('?'*len(mesas))
@@ -1023,6 +1027,34 @@ def registrar_troca(turno_id):
         # Evita duplicação caso o navegador reenvie o formulário.
         con.execute("DELETE FROM questionarios WHERE turno_id=?", (turno_id,))
         con.execute("DELETE FROM deslocados WHERE turno_id=?", (turno_id,))
+        con.execute("DELETE FROM observacoes WHERE turno_id=?", (turno_id,))
+        con.execute("DELETE FROM permanencias WHERE turno_id=?", (turno_id,))
+        con.execute("DELETE FROM corridas_agendadas WHERE turno_id=?", (turno_id,))
+
+        observacao_geral = (request.form.get("observacao_geral") or "").strip()
+        if observacao_geral:
+            con.execute("INSERT INTO observacoes(turno_id,texto,criado_em) VALUES(?,?,?)", (turno_id, observacao_geral, now))
+
+        for local in ("ITU", "APUCARANA"):
+            motorista = (request.form.get(f"permanencia_{local.lower()}_motorista") or "").strip()
+            ate = (request.form.get(f"permanencia_{local.lower()}_ate") or "").strip()
+            obs = (request.form.get(f"permanencia_{local.lower()}_observacao") or "").strip()
+            if motorista or ate or obs:
+                con.execute("INSERT INTO permanencias(turno_id,local,motorista,ate_horas,observacao,criado_em) VALUES(?,?,?,?,?,?)", (turno_id, local, motorista, ate, obs, now))
+
+        i=0
+        while True:
+            os_num=(request.form.get(f"ag_os_{i}") or "").strip()
+            cliente=(request.form.get(f"ag_cliente_{i}") or "").strip()
+            regiao=(request.form.get(f"ag_regiao_{i}") or "").strip()
+            horario=(request.form.get(f"ag_horario_{i}") or "").strip()
+            if not any((os_num,cliente,regiao,horario)):
+                if i>30: break
+                i+=1; continue
+            if os_num:
+                con.execute("INSERT INTO corridas_agendadas(turno_id,os,cliente,regiao,horario,criado_em) VALUES(?,?,?,?,?,?)", (turno_id,os_num,cliente,regiao,horario,now))
+            i+=1
+            if i>50: break
 
         idx = 0
         for group in TURN_CARDS:
@@ -1106,9 +1138,13 @@ def questionario():
     if not turno:
         return redirect(url_for("troca_de_turno"))
 
+    turn_cards = list(TURN_CARDS)
+    if (turno["mesa"] or "") == "MESA 3":
+        turn_cards.append({"section":"PERMANÊNCIAS", "items":[{"titulo":"Permanências", "descricao":"Registre atuações prolongadas da Mesa 3 em localidades específicas.", "tipo":"permanencias"}]})
+    turn_cards.append({"section":"CORRIDAS AGENDADAS", "items":[{"titulo":"Corridas agendadas", "descricao":"Registre as corridas que o próximo turno precisa acompanhar.", "tipo":"agendadas"}]})
     return render_template(
         "questionario.html",
-        turn_cards=TURN_CARDS,
+        turn_cards=turn_cards,
         operator_name=get_operator_name(),
         turno=turno,
         turno_id=turno_id,
@@ -1257,7 +1293,15 @@ def triagem_rumo_cidade(mesa, cidade):
 def triagem_malha(malha):
     malha = malha.upper()
     if malha == "MRS":
-        drivers = MRS_DRIVERS
+        drivers = {cidade:list(nomes) for cidade,nomes in MRS_DRIVERS.items()}
+        # Motoristas cadastrados como Jaraguá do Sul passam a aparecer dentro
+        # do card operacional de Corupá, mantendo a origem identificada na interface.
+        with get_db() as con:
+            jaragua_rows = con.execute(
+                "SELECT nome FROM motoristas WHERE cliente='MRS' AND ativo=1 AND (cidade='Jaraguá do Sul/SC' OR cidade='Jaragua do Sul/SC') ORDER BY nome"
+            ).fetchall()
+        if jaragua_rows:
+            drivers.setdefault("Corupá/SC", []).extend([r["nome"] for r in jaragua_rows])
     elif malha == "VLI":
         drivers = VLI_DRIVERS
     else:
@@ -1270,6 +1314,7 @@ def triagem_malha(malha):
     return render_template(
         "triagem_malha.html",
         malha=malha, drivers=drivers,
+        jaragua_drivers=({r["nome"] for r in jaragua_rows} if malha == "MRS" else set()),
         data_default=turno["data"],
         active_turn=turno,
     )
@@ -1367,7 +1412,8 @@ def salvar_triagem():
             for idx, driver in enumerate(drivers):
                 form_key = f"{malha}__{city}__{idx}"
                 jornada = request.form.get(f"jornada_{form_key}", "SEM JORNADA")
-                status = request.form.get(f"status_{form_key}", "INDISPONÍVEL")
+                default_status = "NÃO RESPONDEU" if malha == "MRS" and city == "Corupá/SC" else "INDISPONÍVEL"
+                status = request.form.get(f"status_{form_key}", default_status)
                 mostrar = 1 if request.form.get(f"mostrar_{form_key}") else 0
                 con.execute(
                     """INSERT INTO triagens
@@ -1520,6 +1566,9 @@ def troca_revisao():
         "SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id=? ORDER BY id",
         (turno_id,),
     ).fetchall()
+    observacoes = conn.execute("SELECT texto FROM observacoes WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
+    permanencias = conn.execute("SELECT local, motorista, ate_horas, observacao FROM permanencias WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
+    corridas_agendadas = conn.execute("SELECT os, cliente, regiao, horario FROM corridas_agendadas WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
     conn.close()
 
     respostas = [dict(r) for r in qrows]
@@ -1528,6 +1577,9 @@ def troca_revisao():
         "troca_revisao.html",
         turno=turno,
         respostas=ativos,
+        observacoes=[dict(r) for r in observacoes],
+        permanencias=[dict(r) for r in permanencias],
+        corridas_agendadas=[dict(r) for r in corridas_agendadas],
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
     )
 
@@ -1573,6 +1625,9 @@ def passagem_recebimento(turno_id):
             "SELECT os, cliente, tipo, cidade, resultado, criado_em FROM os_sla WHERE turno_id=? ORDER BY id",
             (turno_id,),
         ).fetchall()
+        observacoes = con.execute("SELECT texto, criado_em FROM observacoes WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
+        permanencias = con.execute("SELECT local, motorista, ate_horas, observacao, criado_em FROM permanencias WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
+        corridas_agendadas = con.execute("SELECT os, cliente, regiao, horario, criado_em FROM corridas_agendadas WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
     triagem_list = [dict(r) for r in triagens if r["mostrar"]]
     # Mantém a ordem operacional: malha -> cidade -> motorista.
     triagem_grouped = {}
@@ -1597,6 +1652,9 @@ def passagem_recebimento(turno_id):
         deslocados=[dict(r) for r in deslocados],
         ocorrencias=[dict(r) for r in ocorrencias],
         os_rows=[dict(r) for r in os_rows],
+        observacoes=[dict(r) for r in observacoes],
+        permanencias=[dict(r) for r in permanencias],
+        corridas_agendadas=[dict(r) for r in corridas_agendadas],
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
         pode_assumir=(
             turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
@@ -1700,7 +1758,9 @@ def acompanhamento():
                       (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id) AS total_triagem,
                       (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
                       (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias,
-                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os
+                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os,
+                      (SELECT COUNT(*) FROM permanencias p WHERE p.turno_id=t.id) AS total_permanencias,
+                      (SELECT COUNT(*) FROM corridas_agendadas c WHERE c.turno_id=t.id) AS total_agendadas
                FROM turnos t
                WHERE {' AND '.join(where)}
                ORDER BY CASE t.periodo WHEN '1º TURNO' THEN 1 WHEN '2º TURNO' THEN 2 WHEN '3º TURNO' THEN 3 ELSE 9 END,
@@ -1708,16 +1768,6 @@ def acompanhamento():
                         t.id DESC""",
             tuple(params),
         ).fetchall()
-
-        all_day = con.execute(
-            """SELECT t.operador, COUNT(*) AS total,
-                      MAX(t.criado_em) AS ultimo_registro
-               FROM turnos t WHERE t.data=? GROUP BY t.operador""",
-            (data,),
-        ).fetchall()
-
-    by_operator = {r["operador"]: r for r in all_day if r["operador"]}
-    sem_registro = [name for name in OPERATORS if name not in by_operator]
 
     metricas = {
         "total": len(turnos),
@@ -1735,7 +1785,6 @@ def acompanhamento():
         mesa=mesa,
         operador=operador,
         operadores=OPERATORS,
-        sem_registro=sem_registro,
         metricas=metricas,
     )
 
@@ -1846,7 +1895,9 @@ def historico():
                       (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem,
                       (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
                       (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias,
-                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os
+                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os,
+                      (SELECT COUNT(*) FROM permanencias p WHERE p.turno_id=t.id) AS total_permanencias,
+                      (SELECT COUNT(*) FROM corridas_agendadas c WHERE c.turno_id=t.id) AS total_agendadas
                FROM turnos t
                WHERE {' AND '.join(where)}
                ORDER BY CASE t.periodo WHEN '1º TURNO' THEN 1 WHEN '2º TURNO' THEN 2 WHEN '3º TURNO' THEN 3 ELSE 9 END,
@@ -1883,6 +1934,8 @@ def historico():
                     "SELECT texto, criado_em FROM observacoes WHERE turno_id=? ORDER BY id",
                     (tid,),
                 ).fetchall(),
+                "permanencias": con.execute("SELECT local, motorista, ate_horas, observacao, criado_em FROM permanencias WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "corridas_agendadas": con.execute("SELECT os, cliente, regiao, horario, criado_em FROM corridas_agendadas WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
             }
 
     return render_template(
@@ -1905,6 +1958,8 @@ def historico_troca():
                       (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_itens,
                       (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem,
                       (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os,
+                      (SELECT COUNT(*) FROM permanencias p WHERE p.turno_id=t.id) AS total_permanencias,
+                      (SELECT COUNT(*) FROM corridas_agendadas c WHERE c.turno_id=t.id) AS total_agendadas,
                       (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados
                FROM turnos t
                WHERE t.data=? AND t.troca_enviada=1
