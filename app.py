@@ -1634,6 +1634,13 @@ def assumir_passagem(turno_id):
 
 @app.route("/turnos")
 def turnos_operacao():
+    # A Visibilidade funciona como uma janela operacional de 24 horas.
+    # O relógio começa quando a passagem é efetivamente disponibilizada
+    # (entregue_em). Depois desse prazo, a passagem deixa de ocupar a
+    # Visibilidade, mas permanece integralmente registrada no Histórico.
+    agora = now_local()
+    limite_24h = (agora - timedelta(hours=24)).isoformat(timespec="seconds")
+
     with get_db() as con:
         turnos = con.execute(
             """SELECT t.*,
@@ -1642,18 +1649,26 @@ def turnos_operacao():
                       (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
                       (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias
                FROM turnos t
-               WHERE t.turno_status IN ('AGUARDANDO_RECEBIMENTO','RECEBIDA')
-                  OR t.triagem_finalizada_em IS NOT NULL
+               WHERE t.entregue_em IS NOT NULL
+                 AND t.entregue_em >= ?
+                 AND t.entregue_em <= ?
+                 AND (t.turno_status IN ('AGUARDANDO_RECEBIMENTO','RECEBIDA')
+                      OR t.triagem_finalizada_em IS NOT NULL)
                ORDER BY
                   CASE t.mesa
                     WHEN 'MESA 1' THEN 1 WHEN 'MESA 2' THEN 2 WHEN 'MESA 3' THEN 3
                     WHEN 'MESA 4' THEN 4 WHEN 'MESA 5' THEN 5 ELSE 9 END,
-                  t.data DESC, t.id DESC"""
+                  t.data DESC, t.id DESC""",
+            (limite_24h, agora.isoformat(timespec="seconds")),
         ).fetchall()
     mesas = {f"MESA {i}": [] for i in range(1, 6)}
     for t in turnos:
         mesas.setdefault(t["mesa"] or "SEM MESA", []).append(t)
-    return render_template("turnos.html", mesas=mesas)
+    return render_template(
+        "turnos.html",
+        mesas=mesas,
+        visibilidade_limite=limite_24h,
+    )
 
 @app.route("/acompanhamento")
 def acompanhamento():
