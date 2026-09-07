@@ -611,6 +611,58 @@ def get_all_user_profiles():
     return [{"username": r[0], "display_name": r[1], "avatar": r[2]}]
 
 
+
+def ensure_mesa_profiles_table():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS mesa_profiles (
+            mesa INTEGER PRIMARY KEY,
+            image_data TEXT
+        )
+    """)
+    for _mesa in range(1, 6):
+        conn.execute("INSERT OR IGNORE INTO mesa_profiles (mesa, image_data) VALUES (?, NULL)", (_mesa,))
+    conn.commit()
+    conn.close()
+
+def get_mesa_profile(mesa):
+    ensure_mesa_profiles_table()
+    conn = get_db()
+    row = conn.execute("SELECT mesa, image_data FROM mesa_profiles WHERE mesa=?", (int(mesa),)).fetchone()
+    conn.close()
+    return {"mesa": int(mesa), "image_data": row[1] if row else None}
+
+
+@app.route('/mesas/perfil-imagem', methods=['POST'])
+def mesas_perfil_imagem():
+    username = session.get("usuario") or session.get("user") or session.get("username")
+    if not username:
+        return jsonify({"ok": False, "error": "Não autenticado"}), 401
+    if str(username).strip().lower() != "alisson":
+        return jsonify({"ok": False, "error": "Apenas o focal pode alterar a imagem da mesa."}), 403
+    data = request.get_json(silent=True) or {}
+    try:
+        mesa = int(data.get("mesa", 0) or 0)
+    except Exception:
+        mesa = 0
+    image_data = data.get("image_data") or ""
+    if mesa not in range(1, 6):
+        return jsonify({"ok": False, "error": "Mesa inválida."}), 400
+    if not image_data.startswith("data:image/"):
+        return jsonify({"ok": False, "error": "Selecione uma imagem válida."}), 400
+    if len(image_data) > 8_000_000:
+        return jsonify({"ok": False, "error": "Imagem muito grande. Escolha uma imagem de até aproximadamente 6 MB."}), 413
+    ensure_mesa_profiles_table()
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO mesa_profiles (mesa, image_data) VALUES (?, ?) "
+        "ON CONFLICT(mesa) DO UPDATE SET image_data=excluded.image_data",
+        (mesa, image_data)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mesa": mesa, "image_data": image_data})
+
 @app.route('/perfil')
 def perfil():
     username = session.get("usuario") or session.get("user") or session.get("username")
@@ -951,7 +1003,7 @@ def chat():
                 LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
                 WHERE r.message_id IS NULL AND m.sender<>?
                 AND (m.channel_type='GERAL' OR (m.channel_type='PRIVADA' AND m.recipient=?))""", (user,user,user)).fetchone()["n"]
-    return render_template("chat.html", users=users, user_mesas=mesas, user_mesa=(mesas[0] if mesas else None), unread=unread, operator_name=user, mesa_assignment=daily_mesa_map(), operators=DISTRIBUTABLE_OPERATORS)
+    return render_template("chat.html", users=users, user_mesas=mesas, user_mesa=(mesas[0] if mesas else None), unread=unread, operator_name=user, mesa_assignment=daily_mesa_map(), operators=DISTRIBUTABLE_OPERATORS, mesa_profiles={i: get_mesa_profile(i).get('image_data') for i in range(1, 6)})
 
 @app.get("/chat/dinamica")
 def chat_dinamica():
