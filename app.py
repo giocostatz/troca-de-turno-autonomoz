@@ -570,6 +570,75 @@ def require_login():
         return redirect(url_for("login"))
 
 
+
+def ensure_user_profiles_table():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS user_profiles (
+            username TEXT PRIMARY KEY,
+            display_name TEXT NOT NULL,
+            avatar TEXT
+        )
+    """)
+    # Seed known users without overwriting existing customizations.
+    for _name in ["Gio", "Bárbara", "Carlos Eduardo", "Fábio", "Nohanna", "Silveira", "Dionísio", "Alisson", "Supervisão"]:
+        conn.execute(
+            "INSERT OR IGNORE INTO user_profiles (username, display_name, avatar) VALUES (?, ?, ?)",
+            (_name, _name, None)
+        )
+    conn.commit()
+    conn.close()
+
+def get_user_profile(username):
+    ensure_user_profiles_table()
+    conn = get_db()
+    row = conn.execute(
+        "SELECT username, display_name, avatar FROM user_profiles WHERE username=?",
+        (username,)
+    ).fetchone()
+    conn.close()
+    if row:
+        return {"username": row[0], "display_name": row[1], "avatar": row[2]}
+    return {"username": username, "display_name": username, "avatar": None}
+
+def get_all_user_profiles():
+    ensure_user_profiles_table()
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT username, display_name, avatar FROM user_profiles ORDER BY display_name COLLATE NOCASE"
+    ).fetchall()
+    conn.close()
+    return [{"username": r[0], "display_name": r[1], "avatar": r[2]}]
+
+
+@app.route('/perfil')
+def perfil():
+    username = session.get("usuario") or session.get("user") or session.get("username")
+    if not username:
+        return redirect(url_for("login"))
+    profile = get_user_profile(username)
+    return render_template("perfil.html", profile=profile)
+
+@app.route('/perfil/salvar', methods=['POST'])
+def perfil_salvar():
+    username = session.get("usuario") or session.get("user") or session.get("username")
+    if not username:
+        return redirect(url_for("login"))
+    display_name = (request.form.get("display_name") or username).strip()
+    avatar = (request.form.get("avatar") or "").strip() or None
+    if not display_name:
+        display_name = username
+    ensure_user_profiles_table()
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO user_profiles (username, display_name, avatar) VALUES (?, ?, ?) "
+        "ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, avatar=excluded.avatar",
+        (username, display_name, avatar)
+    )
+    conn.commit()
+    conn.close()
+    return redirect(url_for("perfil"))
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
