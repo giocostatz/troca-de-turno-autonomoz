@@ -519,7 +519,39 @@ def migrate_db():
 migrate_db()
 
 
+def ensure_chat_schema():
+    """Garante que bancos antigos do portal tenham todas as colunas/tabelas do Chat."""
+    with sqlite3.connect(DB) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
+            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
+            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS chat_reads (
+            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
+            PRIMARY KEY(message_id, username)
+        )""")
+        cols={r[1] for r in con.execute("PRAGMA table_info(chat_messages)").fetchall()}
+        additions={
+            "recipient":"TEXT",
+            "channel_type":"TEXT DEFAULT 'MESA'",
+            "channel_key":"TEXT DEFAULT 'MESA 1'",
+            "message":"TEXT DEFAULT ''",
+            "turn_id":"INTEGER",
+            "is_system":"INTEGER DEFAULT 0",
+            "created_at":"TEXT DEFAULT ''",
+        }
+        for col,definition in additions.items():
+            if col not in cols:
+                con.execute(f"ALTER TABLE chat_messages ADD COLUMN {col} {definition}")
+        read_cols={r[1] for r in con.execute("PRAGMA table_info(chat_reads)").fetchall()}
+        for col,definition in {"message_id":"INTEGER", "username":"TEXT", "read_at":"TEXT DEFAULT ''"}.items():
+            if col not in read_cols:
+                con.execute(f"ALTER TABLE chat_reads ADD COLUMN {col} {definition}")
+
+
 def get_db():
+    ensure_chat_schema()
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     return conn
@@ -899,6 +931,7 @@ def chat_dinamica_salvar():
 
 @app.get("/chat/messages")
 def chat_messages():
+    ensure_chat_schema()
     user=get_operator_name(); kind=request.args.get("kind","MESA").upper(); key=request.args.get("key","")
     mesas=[f"MESA {i}" for i in range(1,6)]
     if kind=="MESA":
@@ -919,6 +952,7 @@ def chat_messages():
 
 @app.post("/chat/send")
 def chat_send():
+    ensure_chat_schema()
     user=get_operator_name(); msg=request.form.get("message","").strip(); kind=request.form.get("kind","MESA").upper(); key=request.form.get("key","").strip()
     if not msg: return jsonify({"ok":False,"error":"Mensagem vazia."}),400
     mesas=[f"MESA {i}" for i in range(1,6)]
@@ -938,6 +972,7 @@ def chat_send():
 
 @app.post("/chat/read")
 def chat_read():
+    ensure_chat_schema()
     user=get_operator_name(); now=now_local().isoformat(timespec="seconds")
     with get_db() as con:
         for raw in request.form.getlist("message_id"):
@@ -948,6 +983,7 @@ def chat_read():
 
 @app.get("/chat/unread_sources")
 def chat_unread_sources():
+    ensure_chat_schema()
     user=get_operator_name(); mesas=[f"MESA {i}" for i in range(1,6)]
     with get_db() as con:
         rows=con.execute(f"""SELECT m.id,m.sender,m.channel_type,m.channel_key,m.created_at
@@ -973,6 +1009,7 @@ def chat_unread_sources():
 
 @app.get("/chat/unread")
 def chat_unread():
+    ensure_chat_schema()
     user=get_operator_name(); mesas=[f"MESA {i}" for i in range(1,6)]
     with get_db() as con:
         if mesas:
