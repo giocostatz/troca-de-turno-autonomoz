@@ -182,6 +182,7 @@ RUMO_DRIVER_SEED = [
 # Operadores autorizados da madrugada.
 # O nome escolhido no login é gravado na sessão e usado no dashboard.
 OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira", "Nohanna", "Dionísio"]
+DISTRIBUTABLE_OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Gio", "Silveira", "Nohanna", "Dionísio"]
 # Usuários autorizados a entrar no sistema. Supervisão possui acesso gerencial,
 # mas não é contabilizada como operador na cobrança/Histórico do 3º turno.
 AUTHORIZED_USERS = OPERATORS + ["Supervisão"]
@@ -422,8 +423,22 @@ def migrate_db():
         con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica (
             data TEXT NOT NULL, username TEXT NOT NULL, mesa TEXT NOT NULL,
             atualizado_por TEXT NOT NULL, atualizado_em TEXT NOT NULL,
-            PRIMARY KEY(data, username)
+            PRIMARY KEY(data, username, mesa)
         )""")
+        # Migração: versões anteriores usavam (data, username) como chave única.
+        # A dinâmica atual permite o mesmo analista em várias mesas no mesmo dia.
+        dyn_cols = [r[1] for r in con.execute("PRAGMA table_info(mesa_dinamica)").fetchall()]
+        dyn_pk = [r for r in con.execute("PRAGMA table_info(mesa_dinamica)").fetchall() if r[5]]
+        if dyn_pk and len(dyn_pk) == 2 and any(r[1] == "username" and r[5] == 2 for r in dyn_pk):
+            con.execute("ALTER TABLE mesa_dinamica RENAME TO mesa_dinamica_old")
+            con.execute("""CREATE TABLE mesa_dinamica (
+                data TEXT NOT NULL, username TEXT NOT NULL, mesa TEXT NOT NULL,
+                atualizado_por TEXT NOT NULL, atualizado_em TEXT NOT NULL,
+                PRIMARY KEY(data, username, mesa)
+            )""")
+            con.execute("""INSERT OR IGNORE INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em)
+                           SELECT data,username,mesa,atualizado_por,atualizado_em FROM mesa_dinamica_old""")
+            con.execute("DROP TABLE mesa_dinamica_old")
         con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
         con.execute("CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL)")
         con.execute("CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL)")
@@ -585,39 +600,42 @@ def ensure_daily_mesa_dinamica(data=None):
     data = data or now_local().strftime("%Y-%m-%d")
     now = now_local().isoformat(timespec="seconds")
     with get_db() as con:
-        for username in OPERATORS:
-            exists = con.execute("SELECT 1 FROM mesa_dinamica WHERE data=? AND username=?", (data, username)).fetchone()
-            if exists:
-                continue
-            fallback = con.execute(
-                "SELECT mesa FROM user_mesa_access WHERE username=? AND ativo=1 ORDER BY mesa LIMIT 1",
+        # Cria a configuração diária a partir dos vínculos-base.
+        # Alisson é focal e nunca entra na distribuição arrastável.
+        for username in DISTRIBUTABLE_OPERATORS:
+            rows = con.execute(
+                "SELECT mesa FROM user_mesa_access WHERE username=? AND ativo=1 AND mesa IS NOT NULL ORDER BY mesa",
                 (username,)
-            ).fetchone()
-            if not fallback:
-                fallback = con.execute(
+            ).fetchall()
+            if not rows:
+                rows = con.execute(
                     "SELECT mesa FROM user_mesas WHERE username=? AND ativo=1 AND mesa IS NOT NULL",
                     (username,)
-                ).fetchone()
-            mesa = fallback["mesa"] if fallback else ""
-            if mesa:
+                ).fetchall()
+            for row in rows:
                 con.execute(
                     "INSERT OR IGNORE INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em) VALUES(?,?,?,?,?)",
-                    (data, username, mesa, "SISTEMA", now)
+                    (data, username, row["mesa"], "SISTEMA", now)
                 )
+        # Remove qualquer vínculo antigo do focal Alisson.
+        con.execute("DELETE FROM mesa_dinamica WHERE data=? AND username=?", (data, "Alisson"))
 
 def daily_mesa_assignment(username, data=None):
     data = data or now_local().strftime("%Y-%m-%d")
     ensure_daily_mesa_dinamica(data)
     with get_db() as con:
-        row = con.execute("SELECT mesa FROM mesa_dinamica WHERE data=? AND username=?", (data, username)).fetchone()
-    return row["mesa"] if row else None
+        rows = con.execute("SELECT mesa FROM mesa_dinamica WHERE data=? AND username=? ORDER BY mesa", (data, username)).fetchall()
+    return [r["mesa"] for r in rows]
 
 def daily_mesa_map(data=None):
     data = data or now_local().strftime("%Y-%m-%d")
     ensure_daily_mesa_dinamica(data)
     with get_db() as con:
-        rows = con.execute("SELECT username, mesa FROM mesa_dinamica WHERE data=? ORDER BY username", (data,)).fetchall()
-    return {r["username"]: r["mesa"] for r in rows}
+        rows = con.execute("SELECT username, mesa FROM mesa_dinamica WHERE data=? ORDER BY username, mesa", (data,)).fetchall()
+    result = {}
+    for r in rows:
+        result.setdefault(r["username"], []).append(r["mesa"])
+    return result
 
 
 def current_user_mesas(username=None):
@@ -665,7 +683,7 @@ def chat():
                 LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
                 WHERE r.message_id IS NULL AND m.sender<>?
                 AND (m.channel_type='GERAL' OR (m.channel_type='PRIVADA' AND m.recipient=?))""", (user,user,user)).fetchone()["n"]
-    return render_template("chat.html", users=users, user_mesas=mesas, user_mesa=(mesas[0] if mesas else None), unread=unread, operator_name=user, mesa_assignment=daily_mesa_map(), operators=OPERATORS)
+    return render_template("chat.html", users=users, user_mesas=mesas, user_mesa=(mesas[0] if mesas else None), unread=unread, operator_name=user, mesa_assignment=daily_mesa_map(), operators=DISTRIBUTABLE_OPERATORS)
 
 @app.get("/chat/dinamica")
 def chat_dinamica():
@@ -686,19 +704,18 @@ def chat_dinamica_salvar():
     payload = request.get_json(silent=True) or {}
     assignments = payload.get("assignments") or {}
     mesas = {f"MESA {i}" for i in range(1,6)}
-    seen = set()
     for mesa, users in assignments.items():
         if mesa not in mesas or not isinstance(users, list):
             return jsonify({"ok": False, "error": "Configuração de mesa inválida."}), 400
+        if len(users) != len(set(users)):
+            return jsonify({"ok": False, "error": "Há analista duplicado dentro da mesma mesa."}), 400
         for username in users:
-            if username not in OPERATORS or username in seen:
-                return jsonify({"ok": False, "error": "Há analista duplicado ou inválido."}), 400
-            seen.add(username)
+            if username not in DISTRIBUTABLE_OPERATORS:
+                return jsonify({"ok": False, "error": "Analista inválido ou não distribuível."}), 400
     data = now_local().strftime("%Y-%m-%d")
     now = now_local().isoformat(timespec="seconds")
     with get_db() as con:
-        for username in OPERATORS:
-            con.execute("DELETE FROM mesa_dinamica WHERE data=? AND username=?", (data, username))
+        con.execute("DELETE FROM mesa_dinamica WHERE data=?", (data,))
         for mesa, users in assignments.items():
             for username in users:
                 con.execute(
