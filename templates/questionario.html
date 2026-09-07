@@ -26,6 +26,34 @@
     </div>
   </div>
 
+  {% if avisos_ativos %}
+  <section class="impact-notices reveal delay-1">
+    <div class="impact-notices-head">
+      <div><span class="panel-kicker">ATENÇÃO OPERACIONAL</span><h2>AVISOS DE IMPACTO</h2><p>Informações temporárias importantes para todos os analistas.</p></div>
+      <span class="impact-live">● ATIVO</span>
+    </div>
+    <div class="impact-notice-list">
+      {% for aviso in avisos_ativos %}
+      <article class="impact-notice">
+        <div class="impact-notice-icon">!</div>
+        <div class="impact-notice-body"><strong>{{ aviso.texto }}</strong><small>Incluído por {{ aviso.criado_por }} · válido até {{ aviso.expira_em|replace('T',' ') }}</small></div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <details class="impact-create reveal delay-1">
+    <summary>＋ CRIAR AVISO DE IMPACTO</summary>
+    <form method="post" action="{{ url_for('criar_aviso_operacional') }}">
+      <div class="impact-create-grid">
+        <div class="form-field impact-text"><label>AVISO</label><textarea name="texto" rows="3" maxlength="500" required placeholder="EX.: NÃO HAVERÁ ATENDIMENTO DO CLIENTE X POR 3 DIAS."></textarea></div>
+        <div class="form-field"><label>DURAÇÃO</label><select name="duracao"><option value="1">1 hora</option><option value="4">4 horas</option><option value="8">8 horas</option><option value="12">12 horas</option><option value="24" selected>24 horas</option><option value="48">48 horas</option><option value="72">72 horas</option></select></div>
+      </div>
+      <div class="impact-create-actions"><span>O aviso ficará visível para todos enquanto estiver ativo.</span><button class="btn primary" type="submit">PUBLICAR AVISO →</button></div>
+    </form>
+  </details>
+
   <div class="turno-guide reveal delay-1">
     <div class="guide-icon">⌁</div>
     <div>
@@ -83,11 +111,14 @@
                   <span class="card-copy"><strong>{{ item.titulo }}</strong><small>{{ item.descricao }}</small></span>
                   <span class="card-arrow">＋</span>
                 </div>
-                <div class="displacement-form">
+                <div class="displacement-form" id="deslocamento-obrigatorio">
+                  <label class="no-displacement-flag"><input type="checkbox" name="nao_houve_deslocamento" value="1" id="nao_houve_deslocamento"> <span>✓ NÃO HOUVE DESLOCAMENTO</span></label>
+                  <div class="displacement-fields">
                   <div class="form-field full"><label for="desloc_motorista_{{ idx }}">MOTORISTA DESLOCADO</label><input type="text" name="desloc_motorista_{{ idx }}" id="desloc_motorista_{{ idx }}" placeholder="NOME DO MOTORISTA"></div>
                   <div class="form-field"><label for="desloc_os_{{ idx }}">OS DO DESLOCAMENTO</label><input type="text" name="desloc_os_{{ idx }}" id="desloc_os_{{ idx }}" placeholder="NÚMERO DA OS"></div>
                   <div class="form-field"><label for="desloc_tempo_{{ idx }}">QUANTO TEMPO FICOU LÁ</label><input type="text" name="desloc_tempo_{{ idx }}" id="desloc_tempo_{{ idx }}" placeholder="EX.: 02H30"></div>
                   <div class="form-field full"><label for="desloc_regiao_{{ idx }}">REGIÃO QUE COBRIU</label><input type="text" name="desloc_regiao_{{ idx }}" id="desloc_regiao_{{ idx }}" placeholder="CIDADE / REGIÃO APOIADA"></div>
+                  </div>
                 </div>
               {% elif item.tipo == 'permanencias' %}
                 <div class="turno-card-main special-main permanence-trigger">
@@ -154,6 +185,30 @@
 </div>
 
 <style>
+.impact-notices{margin:0 0 18px;border:1px solid #7d5a19;border-radius:14px;background:linear-gradient(180deg,#1a160c,#0b121b);padding:18px 20px;}
+.impact-notices-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;}
+.impact-notices-head h2{margin:3px 0 4px;font-size:18px;}
+.impact-notices-head p{margin:0;color:#9db0c3;font-size:13px;}
+.impact-live{color:#f0b83d;font-size:10px;font-weight:800;letter-spacing:.1em;white-space:nowrap;}
+.impact-notice-list{display:grid;gap:8px;margin-top:14px;}
+.impact-notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #4f411f;border-radius:10px;background:#111923;}
+.impact-notice-icon{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#f0b83d;color:#12100a;font-weight:900;flex:0 0 auto;}
+.impact-notice-body{display:grid;gap:4px;}
+.impact-notice-body strong{font-size:14px;color:#f3f6f9;line-height:1.45;}
+.impact-notice-body small{font-size:10px;color:#899caf;}
+.impact-create{margin:0 0 20px;border:1px solid #1e3b55;border-radius:12px;background:#091522;}
+.impact-create summary{cursor:pointer;padding:13px 16px;color:#8fc8ff;font-size:11px;font-weight:800;letter-spacing:.08em;}
+.impact-create form{padding:0 16px 16px;border-top:1px solid #173149;}
+.impact-create-grid{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;padding-top:14px;}
+.impact-text{min-width:0;}
+.impact-create textarea,.impact-create select{width:100%;box-sizing:border-box;}
+.impact-create-actions{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:12px;color:#8094a8;font-size:11px;}
+.no-displacement-flag{display:flex;align-items:center;gap:9px;margin-bottom:13px;padding:10px 12px;border:1px solid #294761;border-radius:9px;background:#0c1a28;color:#dce7f1;font-size:11px;font-weight:800;cursor:pointer;}
+.no-displacement-flag input{accent-color:#9fe32b;}
+.displacement-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.displacement-fields .full{grid-column:1/-1;}
+.displacement-form.disabled .displacement-fields{opacity:.45;}
+@media(max-width:760px){.impact-create-grid,.displacement-fields{grid-template-columns:1fr}.impact-create-actions{align-items:flex-start;flex-direction:column}}
 .mesa-switcher{position:relative;}
 .mesa-switcher-trigger{cursor:pointer;display:flex;align-items:center;gap:8px;}
 .mesa-switcher-trigger span{font-size:12px;opacity:.8;}
@@ -178,10 +233,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   const dateInput=document.getElementById('turnoData');
   const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000); dateInput.value=local.toISOString().slice(0,10);
   const cards=[...document.querySelectorAll('[data-card]')]; const groups=[...document.querySelectorAll('.turno-group')];
+  const noDisplacement=document.getElementById('nao_houve_deslocamento');
+  function syncDisplacementFlag(){
+    const wrap=noDisplacement?.closest('.displacement-form'); if(!wrap||!noDisplacement)return;
+    wrap.classList.toggle('disabled',noDisplacement.checked);
+    wrap.querySelectorAll('.displacement-fields input').forEach(i=>{i.disabled=noDisplacement.checked;});
+    if(noDisplacement.checked) wrap.querySelectorAll('.displacement-fields input').forEach(i=>i.value='');
+  }
+  noDisplacement?.addEventListener('change',()=>{syncDisplacementFlag();sync();});
+  syncDisplacementFlag();
   const panels={1:document.getElementById('step1'),2:document.getElementById('step2'),3:document.getElementById('step3')};
   function normalSelected(card){const input=card.querySelector('.card-toggle');return !!input?.checked}
   function yesNoSelected(card){return card.dataset.type==='yesno' && card.querySelector('input[type=radio][value="SIM"]')?.checked}
-  function displacementSelected(card){return card.dataset.type==='deslocamento' && [...card.querySelectorAll('input')].some(i=>i.value.trim())}
+  function displacementSelected(card){return card.dataset.type==='deslocamento' && (document.getElementById('nao_houve_deslocamento')?.checked || [...card.querySelectorAll('.displacement-fields input')].some(i=>i.value.trim()))}
   function specialSelected(card){return ['permanencias','agendadas'].includes(card.dataset.type) && [...card.querySelectorAll('input,textarea')].some(i=>i.value.trim())}
   function selected(card){return normalSelected(card)||yesNoSelected(card)||displacementSelected(card)||specialSelected(card)}
   function formatDate(v){if(!v)return '—';const [y,m,d]=v.split('-');return `${d}/${m}/${y}`}
@@ -219,7 +283,10 @@ document.addEventListener('DOMContentLoaded',()=>{
         const title=card.querySelector('.card-copy strong').textContent.trim();let note='';
         if(card.dataset.type==='yesno'){note='SIM';const ta=card.querySelector('textarea');if(ta?.value.trim())note+=' — '+ta.value.trim()}
         else if(card.dataset.type==='deslocamento'){
+          if(document.getElementById('nao_houve_deslocamento')?.checked){ note='NÃO HOUVE DESLOCAMENTO'; }
+          else {
           const m=card.querySelector('[name^=desloc_motorista_]')?.value.trim()||'—';const os=card.querySelector('[name^=desloc_os_]')?.value.trim()||'—';const tempo=card.querySelector('[name^=desloc_tempo_]')?.value.trim()||'—';const reg=card.querySelector('[name^=desloc_regiao_]')?.value.trim()||'—';note=`Motorista: ${m} | OS: ${os} | Tempo no apoio: ${tempo} | Região coberta: ${reg}`;
+          }
         } else if(card.dataset.type==='permanencias'){
           const parts=[]; card.querySelectorAll('.permanence-block').forEach(b=>{const title=b.querySelector('.permanence-title')?.textContent.trim()||'';const vals=[...b.querySelectorAll('input,textarea')].map(x=>x.value.trim()).filter(Boolean);if(vals.length)parts.push(title+': '+vals.join(' | '));}); note=parts.join(' — ')||'Permanências registradas.';
         } else if(card.dataset.type==='agendadas'){

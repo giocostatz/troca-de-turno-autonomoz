@@ -11,6 +11,15 @@
     <div class="date">{{ data_display }}</div>
   </div>
 
+  {% if avisos_ativos %}
+  <section class="impact-notices receipt-impact reveal delay-1">
+    <div class="impact-notices-head"><div><span class="panel-kicker">ATENÇÃO OPERACIONAL</span><h2>AVISOS DE IMPACTO</h2><p>Informações temporárias importantes para todos os analistas.</p></div><span class="impact-live">● ATIVO</span></div>
+    <div class="impact-notice-list">
+      {% for aviso in avisos_ativos %}<article class="impact-notice"><div class="impact-notice-icon">!</div><div class="impact-notice-body"><strong>{{ aviso.texto }}</strong><small>Incluído por {{ aviso.criado_por }} · válido até {{ aviso.expira_em|replace('T',' ') }}</small></div></article>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <div class="handover-head reveal delay-1">
     <div><span>ENTREGUE POR</span><strong>{{ turno.operador }}</strong></div>
     <div><span>TURNO</span><strong>{{ turno.periodo }}</strong></div>
@@ -134,6 +143,21 @@
 </form>
 {% endif %}
 </div>
+
+<style>
+.receipt-impact{margin:0 0 18px;}
+.impact-notices{border:1px solid #7d5a19;border-radius:14px;background:linear-gradient(180deg,#1a160c,#0b121b);padding:18px 20px;}
+.impact-notices-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;}
+.impact-notices-head h2{margin:3px 0 4px;font-size:18px;}
+.impact-notices-head p{margin:0;color:#9db0c3;font-size:13px;}
+.impact-live{color:#f0b83d;font-size:10px;font-weight:800;letter-spacing:.1em;white-space:nowrap;}
+.impact-notice-list{display:grid;gap:8px;margin-top:14px;}
+.impact-notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #4f411f;border-radius:10px;background:#111923;}
+.impact-notice-icon{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#f0b83d;color:#12100a;font-weight:900;flex:0 0 auto;}
+.impact-notice-body{display:grid;gap:4px;}
+.impact-notice-body strong{font-size:14px;color:#f3f6f9;line-height:1.45;}
+.impact-notice-body small{font-size:10px;color:#899caf;}
+</style>
 
 <script>
 (function(){

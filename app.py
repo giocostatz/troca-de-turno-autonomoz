@@ -289,6 +289,14 @@ def init_db():
         CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS avisos_operacionais (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            texto TEXT NOT NULL,
+            criado_por TEXT NOT NULL,
+            criado_em TEXT NOT NULL,
+            expira_em TEXT NOT NULL,
+            ativo INTEGER DEFAULT 1
+        );
         CREATE TABLE IF NOT EXISTS ocorrencias (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             turno_id INTEGER,
@@ -412,6 +420,7 @@ def migrate_db():
         con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
         con.execute("CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL)")
         con.execute("CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL)")
+        con.execute("CREATE TABLE IF NOT EXISTS avisos_operacionais (id INTEGER PRIMARY KEY AUTOINCREMENT, texto TEXT NOT NULL, criado_por TEXT NOT NULL, criado_em TEXT NOT NULL, expira_em TEXT NOT NULL, ativo INTEGER DEFAULT 1)")
         cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
         if "malha" not in cols:
             con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
@@ -1024,6 +1033,22 @@ def registrar_troca(turno_id):
         if not turno:
             return redirect(url_for("troca_de_turno"))
 
+        # O bloco de deslocamento é obrigatório: o analista precisa registrar
+        # um deslocamento ou marcar explicitamente que não houve.
+        desloc_ok = (request.form.get("nao_houve_deslocamento") == "1")
+        desloc_idx = 0
+        for g in TURN_CARDS:
+            for it in g["items"]:
+                if it.get("tipo") == "deslocamento":
+                    desloc_idx = sum(len(x["items"]) for x in TURN_CARDS[:TURN_CARDS.index(g)]) + g["items"].index(it)
+                    break
+            else:
+                continue
+            break
+        desloc_preenchido = any((request.form.get(f"desloc_{campo}_{desloc_idx}") or "").strip() for campo in ("motorista","os","tempo","regiao"))
+        if not (desloc_ok or desloc_preenchido):
+            return redirect(url_for("questionario", turno_id=turno_id) + "#deslocamento-obrigatorio")
+
         # Evita duplicação caso o navegador reenvie o formulário.
         con.execute("DELETE FROM questionarios WHERE turno_id=?", (turno_id,))
         con.execute("DELETE FROM deslocados WHERE turno_id=?", (turno_id,))
@@ -1055,6 +1080,10 @@ def registrar_troca(turno_id):
                 con.execute("INSERT INTO corridas_agendadas(turno_id,os,cliente,regiao,horario,criado_em) VALUES(?,?,?,?,?,?)", (turno_id,os_num,cliente,regiao,horario,now))
             i+=1
             if i>50: break
+
+        if desloc_ok and not desloc_preenchido:
+            con.execute("INSERT INTO questionarios(turno_id,secao,pergunta,resposta,criado_em) VALUES(?,?,?,?,?)",
+                         (turno_id, "DESLOCAMENTOS", "Motorista deslocado", "Não houve deslocamento.", now))
 
         idx = 0
         for group in TURN_CARDS:
@@ -1146,6 +1175,37 @@ def alterar_mesa_troca(turno_id):
     session["turno_mesa"] = nova_mesa
     return redirect(url_for("questionario", turno_id=turno_id))
 
+@app.post("/avisos-operacionais/criar")
+def criar_aviso_operacional():
+    texto = (request.form.get("texto") or "").strip()
+    duracao = request.form.get("duracao") or "24"
+    try:
+        horas = int(duracao)
+    except ValueError:
+        horas = 24
+    horas = max(1, min(horas, 168))
+    if texto:
+        agora = now_local()
+        expira = agora + timedelta(hours=horas)
+        with get_db() as con:
+            con.execute("INSERT INTO avisos_operacionais(texto,criado_por,criado_em,expira_em,ativo) VALUES(?,?,?,?,1)",
+                         (texto, get_operator_name(), agora.isoformat(timespec="seconds"), expira.isoformat(timespec="seconds")))
+    return redirect(request.referrer or url_for("dashboard"))
+
+@app.post("/avisos-operacionais/<int:aviso_id>/encerrar")
+def encerrar_aviso_operacional(aviso_id):
+    with get_db() as con:
+        con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE id=?", (aviso_id,))
+    return redirect(request.referrer or url_for("dashboard"))
+
+@app.route("/avisos-operacionais")
+def avisos_operacionais():
+    agora = now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
+        rows = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
+    return {"avisos": [dict(r) for r in rows]}
+
 @app.route("/questionario")
 def questionario():
     turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
@@ -1154,6 +1214,9 @@ def questionario():
 
     with get_db() as con:
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        agora = now_local().isoformat(timespec="seconds")
+        con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
+        avisos_ativos = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
     if not turno:
         return redirect(url_for("troca_de_turno"))
 
@@ -1168,6 +1231,7 @@ def questionario():
         turno=turno,
         turno_id=turno_id,
         mesa=turno["mesa"] or "MESA NÃO INFORMADA",
+        avisos_ativos=avisos_ativos,
     )
 
 
@@ -1599,6 +1663,7 @@ def troca_revisao():
         observacoes=[dict(r) for r in observacoes],
         permanencias=[dict(r) for r in permanencias],
         corridas_agendadas=[dict(r) for r in corridas_agendadas],
+        avisos_ativos=[dict(r) for r in avisos_ativos],
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
     )
 
@@ -1647,6 +1712,9 @@ def passagem_recebimento(turno_id):
         observacoes = con.execute("SELECT texto, criado_em FROM observacoes WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
         permanencias = con.execute("SELECT local, motorista, ate_horas, observacao, criado_em FROM permanencias WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
         corridas_agendadas = con.execute("SELECT os, cliente, regiao, horario, criado_em FROM corridas_agendadas WHERE turno_id=? ORDER BY id", (turno_id,)).fetchall()
+        agora = now_local().isoformat(timespec="seconds")
+        con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
+        avisos_ativos = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
     triagem_list = [dict(r) for r in triagens if r["mostrar"]]
     # Mantém a ordem operacional: malha -> cidade -> motorista.
     triagem_grouped = {}
