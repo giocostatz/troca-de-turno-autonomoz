@@ -1,75 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
 <style>
-.profile-wrap{max-width:900px;margin:35px auto;padding:0 20px;}
-.profile-card{background:#071423;border:1px solid #173451;border-radius:18px;padding:30px;}
-.profile-head{display:flex;align-items:center;gap:18px;margin-bottom:28px;}
-.profile-avatar{width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#d7ff3f;color:#10243b;font-size:28px;font-weight:900;overflow:hidden;border:2px solid #d7ff3f;}
-.profile-avatar img{width:100%;height:100%;object-fit:cover;}
-.profile-label{font-size:11px;letter-spacing:1.5px;color:#49a7ff;text-transform:uppercase;font-weight:800;}
-.profile-title{font-size:28px;margin:5px 0 0;color:#f2f6fb;}
-.profile-field{margin:22px 0;}
-.profile-field label{display:block;font-size:12px;color:#8fa4b9;text-transform:uppercase;margin-bottom:8px;font-weight:700;}
-.profile-field input{width:100%;box-sizing:border-box;background:#0b1b2c;border:1px solid #1b3a58;border-radius:10px;color:#f2f6fb;padding:13px 14px;font-size:15px;outline:none;}
-.profile-field input:focus{border-color:#d7ff3f;}
-.avatar-note{color:#8fa4b9;font-size:12px;line-height:1.5;margin-top:8px;}
-.avatar-grid{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;}
-.avatar-choice{width:72px;height:72px;border-radius:50%;border:1px solid #234766;background:#0b1b2c;display:flex;align-items:center;justify-content:center;color:#8fa4b9;font-weight:800;cursor:pointer;}
-.avatar-choice.selected{border:2px solid #d7ff3f;box-shadow:0 0 0 2px rgba(215,255,63,.12);}
-.avatar-choice img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
-.profile-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:30px;}
-.profile-btn{border:0;border-radius:10px;padding:13px 18px;font-weight:800;cursor:pointer;text-decoration:none;}
-.profile-cancel{background:#132b42;color:#d9e4ee;}
-.profile-save{background:#d7ff3f;color:#10243b;}
+.profile-page{max-width:1080px;margin:34px auto;padding:0 22px 50px}.profile-card{background:#071423;border:1px solid #173651;border-radius:18px;padding:30px}.profile-kicker{font-size:11px;letter-spacing:1.7px;color:#42a8ff;font-weight:800;text-transform:uppercase}.profile-title{font-size:32px;color:#f3f7fb;margin:6px 0}.profile-sub{font-size:13px;color:#8ea4b8}.profile-current{display:flex;align-items:center;gap:18px;padding:18px 20px;background:#0b1b2b;border:1px solid #183b58;border-radius:14px;margin:24px 0}.profile-avatar-preview{width:82px;height:82px;border-radius:50%;overflow:hidden;flex:0 0 82px;background:#d7ff3f;display:flex;align-items:center;justify-content:center;color:#10243b;font-size:28px;font-weight:900;border:2px solid #d7ff3f}.profile-avatar-preview img{width:100%;height:100%;object-fit:cover}.profile-current-name{font-size:22px;font-weight:800;color:#f2f6fb}.profile-label{font-size:10px;color:#6f8ba4;text-transform:uppercase;letter-spacing:1px}.profile-field{margin-top:24px}.profile-field label{display:block;font-size:11px;color:#89a0b4;text-transform:uppercase;letter-spacing:.7px;font-weight:800;margin-bottom:8px}.profile-field input[type=text]{width:100%;box-sizing:border-box;background:#0b1b2c;border:1px solid #1a3c5b;border-radius:10px;color:#f4f7fb;padding:14px 15px;font-size:16px;outline:none}.avatar-grid{display:grid;grid-template-columns:repeat(5,minmax(120px,1fr));gap:14px;margin-top:14px}.avatar-option{position:relative;border:1px solid #1d405f;border-radius:14px;background:#0a1a2a;padding:12px;cursor:pointer}.avatar-option.selected{border:2px solid #d7ff3f;background:#102437;box-shadow:0 0 0 2px rgba(215,255,63,.08)}.avatar-option input{position:absolute;opacity:0}.avatar-option img{width:100%;height:135px;object-fit:contain;display:block;border-radius:10px;background:#06111e}.avatar-name{text-align:center;display:block;margin-top:8px;font-size:12px;font-weight:800;color:#dbe6ef}.profile-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:30px}.profile-btn{border:0;border-radius:10px;padding:13px 20px;font-weight:800;cursor:pointer;text-decoration:none;font-size:12px}.cancel{background:#132b42;color:#d9e4ee}.save{background:#d7ff3f;color:#10243b}@media(max-width:800px){.avatar-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
-
-<div class="profile-wrap">
-  <div class="profile-card">
-    <div class="profile-head">
-      <div class="profile-avatar" id="profilePreview">
-        {% if profile.avatar %}
-          <img src="{{ profile.avatar }}" alt="Avatar">
-        {% else %}
-          {{ profile.display_name[:1]|upper }}
-        {% endif %}
-      </div>
-      <div>
-        <div class="profile-label">MEU PERFIL</div>
-        <div class="profile-title">{{ profile.display_name }}</div>
-      </div>
-    </div>
-
-    <form method="post" action="{{ url_for('perfil_salvar') }}">
-      <div class="profile-field">
-        <label>Nome exibido</label>
-        <input type="text" name="display_name" maxlength="60" value="{{ profile.display_name }}" required>
-      </div>
-
-      <div class="profile-field">
-        <label>Foto de perfil</label>
-        <div class="avatar-grid">
-          <button type="button" class="avatar-choice {% if not profile.avatar %}selected{% endif %}" data-avatar="" onclick="chooseAvatar(this)">A</button>
-          <div class="avatar-choice" style="cursor:default;opacity:.75;">CARROS</div>
-        </div>
-        <input type="hidden" name="avatar" id="avatarValue" value="{{ profile.avatar or '' }}">
-        <div class="avatar-note">Os personagens de <b>Carros</b> poderão ser adicionados aqui assim que você disponibilizar as imagens. Cada usuário poderá escolher o personagem que ficará ao lado do nome.</div>
-      </div>
-
-      <div class="profile-actions">
-        <a class="profile-btn profile-cancel" href="{{ url_for('index') }}">CANCELAR</a>
-        <button class="profile-btn profile-save" type="submit">SALVAR PERFIL →</button>
-      </div>
-    </form>
-  </div>
-</div>
-
+<div class="profile-page"><div class="profile-card">
+<div class="profile-kicker">CONFIGURAÇÃO PESSOAL</div><div class="profile-title">MEU PERFIL</div><div class="profile-sub">Escolha como seu nome e sua foto aparecerão no ATZ TURNO.</div>
+<div class="profile-current"><div class="profile-avatar-preview" id="preview">{% if profile.avatar %}<img src="{{ profile.avatar }}" alt="Foto de perfil">{% else %}{{ profile.display_name[:1]|upper }}{% endif %}</div><div><div class="profile-label">PRÉ-VISUALIZAÇÃO</div><div class="profile-current-name" id="namePreview">{{ profile.display_name }}</div></div></div>
+<form method="post" action="{{ url_for('perfil_salvar') }}">
+<div class="profile-field"><label>Nome exibido</label><input id="nameInput" type="text" name="display_name" maxlength="60" value="{{ profile.display_name }}" required></div>
+<div class="profile-field"><label>Escolha sua foto</label><div class="avatar-grid">
+{% for src,label in avatar_options %}<label class="avatar-option {% if profile.avatar == src %}selected{% endif %}"><input type="radio" name="avatar" value="{{ src }}" {% if profile.avatar == src %}checked{% endif %}><img src="{{ src }}" alt="{{ label }}"><span class="avatar-name">{{ label }}</span></label>{% endfor %}
+</div></div>
+<div class="profile-actions"><a class="profile-btn cancel" href="{{ url_for('index') }}">CANCELAR</a><button class="profile-btn save" type="submit">SALVAR PERFIL →</button></div>
+</form></div></div>
 <script>
-function chooseAvatar(el){
-  document.querySelectorAll('.avatar-choice').forEach(x=>x.classList.remove('selected'));
-  el.classList.add('selected');
-  document.getElementById('avatarValue').value = el.dataset.avatar || '';
-  const preview = document.getElementById('profilePreview');
-  preview.innerHTML = 'A';
-}
+document.getElementById('nameInput')?.addEventListener('input',e=>document.getElementById('namePreview').textContent=e.target.value||'Seu nome');
+document.querySelectorAll('.avatar-option').forEach(card=>card.addEventListener('click',()=>{document.querySelectorAll('.avatar-option').forEach(x=>x.classList.remove('selected'));card.classList.add('selected');const img=card.querySelector('img');if(img)document.getElementById('preview').innerHTML='<img src="'+img.src+'" alt="Foto de perfil">';}));
 </script>
 {% endblock %}

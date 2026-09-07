@@ -38,7 +38,11 @@
         <span>▦</span><span>MESAS</span>
       </a>
       {% endif %}
-      <a class="user-profile-link" href="{{ url_for("perfil") }}"><div class="top-user"><span>{{ operator_name }}</span></a><a href="{{ url_for('logout') }}">SAIR</a></div>
+      <a class="user-profile-link" href="{{ url_for('perfil') }}">
+{% set _profile = get_user_profile(session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")) %}
+{% if _profile.get("avatar") %}<img class="user-profile-avatar" src="{{ _profile.get("avatar") }}" alt="Perfil">{% endif %}
+<span class="user-name">{{ _profile.get("display_name") }}</span>
+</a><a href="{{ url_for('logout') }}">SAIR</a></div>
     </div>
   </header>
   <main class="main">
