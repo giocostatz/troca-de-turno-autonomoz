@@ -1127,6 +1127,25 @@ def questionario_legacy():
         return redirect(url_for("troca_de_turno"))
     return redirect(url_for("troca_de_turno"))
 
+@app.post("/troca-de-turno/<int:turno_id>/alterar-mesa")
+def alterar_mesa_troca(turno_id):
+    """Permite corrigir a mesa enquanto a passagem ainda está em edição."""
+    nova_mesa = (request.form.get("mesa") or "").strip().upper()
+    mesas_validas = {f"MESA {i}" for i in range(1, 6)}
+    if nova_mesa not in mesas_validas:
+        return redirect(url_for("questionario", turno_id=turno_id))
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno or (turno["operador"] or "") != get_operator_name():
+            return redirect(url_for("dashboard"))
+        # A mesa pode ser corrigida somente enquanto a passagem ainda está em edição.
+        if (turno["turno_status"] or "EM_ANDAMENTO") not in ("EM_ANDAMENTO", "AGUARDANDO_TRIAGEM"):
+            return redirect(url_for("questionario", turno_id=turno_id))
+        con.execute("UPDATE turnos SET mesa=? WHERE id=?", (nova_mesa, turno_id))
+    session["turno_id"] = turno_id
+    session["turno_mesa"] = nova_mesa
+    return redirect(url_for("questionario", turno_id=turno_id))
+
 @app.route("/questionario")
 def questionario():
     turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")

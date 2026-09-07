@@ -9,7 +9,19 @@
       <div class="subtitle">Monte uma passagem objetiva. Marque somente o que o próximo turno realmente precisa saber.</div>
     </div>
     <div class="turno-head-actions">
-      <div class="operator-chip">OPERADOR · {{ operator_name }}</div><div class="mesa-chip">{{ mesa }}</div>
+      <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
+      <div class="mesa-switcher">
+        <button type="button" class="mesa-chip mesa-switcher-trigger" id="mesaSwitcherTrigger" aria-expanded="false">{{ mesa }} <span>⌄</span></button>
+        <div class="mesa-switcher-menu" id="mesaSwitcherMenu" hidden>
+          <div class="mesa-switcher-label">ALTERAR MESA</div>
+          {% for m in ['MESA 1','MESA 2','MESA 3','MESA 4','MESA 5'] %}
+          <form method="post" action="{{ url_for('alterar_mesa_troca', turno_id=turno_id) }}">
+            <input type="hidden" name="mesa" value="{{ m }}">
+            <button type="submit" class="mesa-option {{ 'active' if mesa == m else '' }}">{{ m }} {% if mesa == m %}<span>✓</span>{% endif %}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
       <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
     </div>
   </div>
@@ -140,10 +152,28 @@
     </div>
   </form>
 </div>
+
+<style>
+.mesa-switcher{position:relative;}
+.mesa-switcher-trigger{cursor:pointer;display:flex;align-items:center;gap:8px;}
+.mesa-switcher-trigger span{font-size:12px;opacity:.8;}
+.mesa-switcher-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:50;min-width:180px;padding:8px;border:1px solid #24415d;border-radius:12px;background:#071321;box-shadow:0 16px 36px rgba(0,0,0,.35);}
+.mesa-switcher-label{padding:6px 10px 8px;font-size:9px;letter-spacing:.12em;color:#7d96ad;font-weight:700;}
+.mesa-switcher-menu form{margin:0;}
+.mesa-option{width:100%;border:0;background:transparent;color:#dce7f1;text-align:left;padding:10px;border-radius:8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;}
+.mesa-option:hover,.mesa-option.active{background:#10263a;color:#9fe32b;}
+</style>
 {% endblock %}
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
+  const mesaTrigger=document.getElementById('mesaSwitcherTrigger');
+  const mesaMenu=document.getElementById('mesaSwitcherMenu');
+  if(mesaTrigger && mesaMenu){
+    mesaTrigger.addEventListener('click',(e)=>{e.stopPropagation(); const open=!mesaMenu.hidden; mesaMenu.hidden=open; mesaTrigger.setAttribute('aria-expanded',String(!open));});
+    mesaMenu.addEventListener('click',(e)=>e.stopPropagation());
+    document.addEventListener('click',()=>{mesaMenu.hidden=true; mesaTrigger.setAttribute('aria-expanded','false');});
+  }
   const form=document.getElementById('turnForm');
   const dateInput=document.getElementById('turnoData');
   const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000); dateInput.value=local.toISOString().slice(0,10);
