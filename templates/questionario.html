@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     const displacement=chosen.find(c=>c.dataset.type==='deslocamento');
     if(displacement){
-      const fields=[...displacement.querySelectorAll('.displacement-form input')];
+      const fields=[...displacement.querySelectorAll('.displacement-fields input')];
       const missing=fields.some(f=>!f.value.trim());
       if(missing){
         showSessionNotice('Complete os dados do deslocamento antes de concluir a sessão.', group);
