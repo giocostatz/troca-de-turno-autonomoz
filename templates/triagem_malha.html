@@ -13,14 +13,16 @@
 
   {% if active_turn %}<div class="triage-linked-context"><span>TRIAGEM DO TURNO</span><strong>{{ active_turn.mesa }}</strong><small>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }}</small></div>{% endif %}
 
+{% if active_turn %}
 <div class="turn-linked-banner">
   <div>
     <span>TRIAGEM VINCULADA AO TURNO</span>
-    <strong>{{ active_turn.periodo }} · {{ active_turn.mesa }}</strong>
+    <strong>{{ active_turn.periodo or 'TURNO' }} · {{ active_turn.mesa or 'MESA NÃO INFORMADA' }}</strong>
     <small>{{ active_turn.operador }} · {{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }}</small>
   </div>
   <div class="turn-linked-confirm">✓ MESA JÁ DEFINIDA NO INÍCIO</div>
 </div>
+{% endif %}
 <form method="post" action="{{ url_for('salvar_triagem') }}" class="triage-form reveal delay-1" id="triageForm">
     <div class="triage-progress"><div><span>PROGRESSO DA TRIAGEM</span><strong id="triageProgressText">0 / {{ drivers|length }} CIDADES</strong></div><div class="triage-progress-track"><i id="triageProgressBar"></i></div></div>
     <input type="hidden" name="malha" value="{{ malha }}">

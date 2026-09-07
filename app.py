@@ -1326,8 +1326,9 @@ def questionario():
 
 @app.route("/triagem")
 def triagem():
-    # Garante compatibilidade com bancos persistentes de versões anteriores.
-    # A triagem consulta a coluna periodo diretamente.
+    # A triagem pode ser aberta diretamente a partir da revisão, portanto
+    # priorizamos o turno informado na URL/sessão. Isso evita depender de
+    # uma nova busca pelo turno corrente (especialmente em viradas de horário).
     ensure_turno_periodo_column()
     clients = [
         {"key": "MRS", "name": "MRS", "cities": len(MRS_DRIVERS), "drivers": sum(len(v) for v in MRS_DRIVERS.values())},
@@ -1337,17 +1338,25 @@ def triagem():
         {"key": "RAÍZEN", "name": "RAÍZEN", "cities": 0, "drivers": 0, "soon": True},
     ]
     active_turn = None
+    requested_id = request.args.get("turno_id", type=int) or session.get("turno_id")
     with get_db() as con:
-        current = get_current_shift(now_local())
-        if current:
-            d = turno_business_date(now_local(), current)
-            active_turn = con.execute(
-                """SELECT * FROM turnos
-                   WHERE operador=? AND data=? AND periodo=?
-                     AND COALESCE(turno_status,'EM_ANDAMENTO') <> 'RECEBIDA'
-                   ORDER BY id DESC LIMIT 1""",
-                (get_operator_name(), d, current["code"]),
-            ).fetchone()
+        if requested_id:
+            active_turn = con.execute("SELECT * FROM turnos WHERE id=?", (requested_id,)).fetchone()
+            if active_turn:
+                session["turno_id"] = active_turn["id"]
+        if not active_turn:
+            current = get_current_shift(now_local())
+            if current:
+                d = turno_business_date(now_local(), current)
+                active_turn = con.execute(
+                    """SELECT * FROM turnos
+                       WHERE operador=? AND data=? AND periodo=?
+                         AND COALESCE(turno_status,'EM_ANDAMENTO') <> 'RECEBIDA'
+                       ORDER BY id DESC LIMIT 1""",
+                    (get_operator_name(), d, current["code"]),
+                ).fetchone()
+                if active_turn:
+                    session["turno_id"] = active_turn["id"]
     return render_template("triagem_clientes.html", clients=clients, active_turn=active_turn)
 
 @app.route("/triagem/RUMO")
@@ -1483,11 +1492,12 @@ def triagem_malha(malha):
         drivers = VLI_DRIVERS
     else:
         return redirect(url_for("triagem"))
-    turno_id = session.get("turno_id")
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
     with get_db() as con:
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
     if not turno:
-        return redirect(url_for("troca_de_turno"))
+        return redirect(url_for("triagem", turno_id=turno_id) if turno_id else url_for("troca_de_turno"))
+    session["turno_id"] = turno["id"]
     return render_template(
         "triagem_malha.html",
         malha=malha, drivers=drivers,
@@ -1738,6 +1748,14 @@ def troca_revisao():
     if not turno:
         conn.close()
         return redirect(url_for("troca_de_turno"))
+
+    # Expira avisos vencidos e carrega os avisos operacionais ativos para a revisão.
+    agora = now_local().isoformat(timespec="seconds")
+    conn.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
+    avisos_ativos = conn.execute(
+        "SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC",
+        (agora,),
+    ).fetchall()
 
     qrows = conn.execute(
         "SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id=? ORDER BY id",
