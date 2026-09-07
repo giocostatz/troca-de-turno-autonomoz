@@ -1147,3 +1147,7 @@ input[type="password"]{
 
 /* V3.5.15 — navegação dos canais do Chat reforçada */
 .chat-sidebar{position:relative;z-index:5;pointer-events:auto}.chat-sidebar .chat-room,.chat-sidebar .chat-user-row{position:relative;z-index:6;pointer-events:auto}.chat-sidebar .chat-room>*,.chat-sidebar .chat-user-row>*{pointer-events:none}
+/* V3.5.22 — Dinâmica de mesas como área própria do portal */
+.mesas-top-link{display:flex;align-items:center;gap:6px;color:#d7ff3f;text-decoration:none;font-size:9px;font-weight:900;letter-spacing:.06em;padding:8px 11px;border:1px solid rgba(215,255,63,.34);border-radius:9px;background:rgba(215,255,63,.055);box-shadow:0 0 16px rgba(215,255,63,.035)}
+.mesas-top-link:hover{background:rgba(215,255,63,.11);border-color:rgba(215,255,63,.65);color:#efffb1}
+.mesas-top-link span:first-child{font-size:13px;line-height:1}

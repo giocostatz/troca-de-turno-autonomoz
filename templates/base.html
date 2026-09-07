@@ -33,6 +33,11 @@
       <a class="chat-top-link" href="{{ url_for('chat') }}" title="Chat interno">
         <span>💬</span><span>CHAT</span><b id="chatUnreadBadge" class="chat-unread-badge"></b>
       </a>
+      {% if is_focal_user and request.endpoint == 'dashboard' %}
+      <a class="mesas-top-link" href="{{ url_for('mesas') }}" title="Dinâmica das mesas">
+        <span>▦</span><span>MESAS</span>
+      </a>
+      {% endif %}
       <div class="top-user"><span>{{ operator_name }}</span><a href="{{ url_for('logout') }}">SAIR</a></div>
     </div>
   </header>

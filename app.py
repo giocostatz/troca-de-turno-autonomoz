@@ -193,6 +193,8 @@ FULL_ACCESS_USERS = {"Alisson"}
 # Acesso irrestrito aos canais do Chat CCO: todos os canais ficam disponíveis.
 CHAT_ALL_ACCESS_USERS = {"Gio", "Alisson", "Supervisão"}
 ACOMPANHAMENTO_USERS = {"Supervisão", "Alisson"}
+# Focais autorizados a administrar a dinâmica diária das mesas.
+FOCAL_USERS = {x.strip() for x in os.environ.get("FOCAL_USERS", "Alisson").split(",") if x.strip()}
 
 def is_admin_user():
     return get_operator_name() in ADMIN_USERS or get_operator_name() in FULL_ACCESS_USERS
@@ -259,7 +261,7 @@ QUESTION_OPTIONS = ["SIM", "NÃO"]
 @app.context_processor
 def inject_admin_flag():
     user = get_operator_name()
-    return {"is_admin": is_admin_user(), "is_acompanhamento_user": user in ACOMPANHAMENTO_USERS}
+    return {"is_admin": is_admin_user(), "is_acompanhamento_user": user in ACOMPANHAMENTO_USERS, "is_focal_user": user in FOCAL_USERS}
 
 
 def get_operator_name():
@@ -661,6 +663,20 @@ def _chat_users(con, username):
            WHERE u.ativo=1 AND u.username<>?
            ORDER BY u.username""", (data, username)).fetchall()
     return rows
+
+@app.route("/mesas")
+def mesas():
+    user = get_operator_name()
+    if user not in FOCAL_USERS:
+        return redirect(url_for("dashboard"))
+    ensure_daily_mesa_dinamica()
+    return render_template(
+        "mesas.html",
+        operator_name=user,
+        operators=DISTRIBUTABLE_OPERATORS,
+        mesa_assignment=daily_mesa_map(),
+    )
+
 
 @app.route("/chat")
 def chat():

@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% set title="Mesas" %}
+{% block content %}
+<style>
+.mesas-page{max-width:1480px;margin:0 auto;padding-bottom:55px}
+.mesas-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:18px}
+.mesas-head h1{margin:4px 0 5px;font-size:34px}.mesas-head p{margin:0;color:#8ea6bb;font-size:11px}
+.mesas-focal{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid rgba(200,240,0,.35);background:rgba(200,240,0,.06);border-radius:11px;color:#d7ff3f;font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap}.mesas-focal span{width:8px;height:8px;border-radius:50%;background:#d7ff3f;box-shadow:0 0 13px rgba(215,255,63,.45)}
+.mesas-note{padding:13px 16px;border:1px solid rgba(200,240,0,.16);background:rgba(8,26,37,.7);border-radius:12px;color:#8ea6bb;font-size:9px;margin-bottom:18px}.mesas-note strong{color:#d7ff3f}
+.mesas-board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px;align-items:stretch}
+.mesa-board-card{min-height:430px;border:1px solid rgba(88,161,220,.15);border-radius:15px;background:linear-gradient(145deg,rgba(9,27,44,.88),rgba(4,16,29,.94));padding:12px;box-shadow:0 18px 45px rgba(0,0,0,.16)}
+.mesa-board-head{display:flex;justify-content:space-between;align-items:center;padding:3px 3px 10px;border-bottom:1px solid rgba(88,161,220,.1)}.mesa-board-head strong{font-size:12px}.mesa-board-head span{font-size:7px;color:#66839c;letter-spacing:.08em}
+.mesa-board-list{min-height:370px;padding-top:9px;display:flex;flex-direction:column;gap:8px}.mesa-drag-user{position:relative;display:flex;align-items:center;gap:8px;padding:11px 34px 11px 11px;border:1px solid rgba(88,161,220,.14);border-radius:9px;background:#0c2033;color:#dbe8f3;font-size:10px;font-weight:900;cursor:grab;user-select:none}.mesa-drag-user:active{cursor:grabbing}.mesa-drag-user:hover{border-color:rgba(200,240,0,.28);background:rgba(21,50,67,.9)}.mesa-drag-handle{color:#6e8ba1;font-size:9px}.mesa-drag-remove{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#a9bdcd;font-size:16px;line-height:20px;cursor:pointer;font-weight:900}.mesa-drag-remove:hover{background:#d7ff3f;color:#111}
+.mesa-board-card.drag-over{border-color:rgba(215,255,63,.55);box-shadow:0 0 0 1px rgba(215,255,63,.15),0 18px 45px rgba(0,0,0,.18)}
+.mesas-footer{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:16px;padding:14px 2px}.mesas-status{font-size:9px;color:#718ba1}.mesas-actions{display:flex;gap:9px}
+.mesas-available{margin-top:18px;padding:14px;border:1px dashed rgba(88,161,220,.14);border-radius:12px;background:rgba(4,14,25,.45)}.mesas-available-title{font-size:8px;letter-spacing:.1em;color:#66839c;font-weight:900;margin-bottom:9px}.mesa-source-list{display:flex;flex-wrap:wrap;gap:7px}.mesa-source-list .mesa-drag-user{display:inline-flex;min-width:130px;width:auto}
+@media(max-width:1100px){.mesas-board{grid-template-columns:repeat(3,minmax(190px,1fr))}}@media(max-width:700px){.mesas-head{align-items:flex-start;flex-direction:column}.mesas-board{grid-template-columns:1fr}.mesa-board-card{min-height:250px}.mesa-board-list{min-height:180px}}
+</style>
+<div class="mesas-page">
+  <div class="mesas-head">
+    <div><div class="eyebrow">CONFIGURAÇÃO OPERACIONAL</div><h1>DINÂMICA DAS MESAS</h1><p>Defina quem ficará responsável por cada mesa ao longo do dia.</p></div>
+    <div class="mesas-focal"><span></span> FOCAL · {{ operator_name }} · RESPONSÁVEL PELA DINÂMICA</div>
+  </div>
+  <div class="mesas-note"><strong>DINÂMICA VÁLIDA PARA O DIA ATUAL.</strong> Um mesmo analista pode atuar em várias mesas. Ao arrastar um nome para outra mesa, ele será <strong>CLONADO</strong> e permanecerá também nas mesas anteriores. Use o × para remover uma ocorrência específica.</div>
+  <div class="mesas-board" id="mesasBoard">
+    {% for i in range(1,6) %}
+    <section class="mesa-board-card" data-mesa="MESA {{ i }}">
+      <div class="mesa-board-head"><strong>MESA {{ i }}</strong><span>ARRASTE AQUI</span></div>
+      <div class="mesa-board-list" data-list="MESA {{ i }}"></div>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="mesas-available" id="mesasAvailable" hidden>
+    <div class="mesas-available-title">ANALISTAS AINDA NÃO DISTRIBUÍDOS</div><div class="mesa-source-list" id="mesaSourceList"></div>
+  </div>
+  <div class="mesas-footer"><span class="mesas-status" id="mesasStatus">Carregando dinâmica de hoje...</span><div class="mesas-actions"><a class="btn" href="{{ url_for('dashboard') }}">← VOLTAR</a><button type="button" class="btn primary" id="mesasSave">SALVAR DINÂMICA →</button></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(()=>{
+const board=document.getElementById('mesasBoard'),status=document.getElementById('mesasStatus'),save=document.getElementById('mesasSave'),available=document.getElementById('mesasAvailable'),sourceList=document.getElementById('mesaSourceList');
+const operators={{ operators|tojson }}; let dragUser=null;
+function makeCard(username){
+ const card=document.createElement('div'); card.className='mesa-drag-user'; card.draggable=true; card.dataset.username=username;
+ card.innerHTML='<span class="mesa-drag-handle">⋮⋮</span><span>'+esc(username)+'</span><button type="button" class="mesa-drag-remove" title="Remover desta mesa" aria-label="Remover '+esc(username)+'">×</button>';
+ card.addEventListener('dragstart',e=>{dragUser=username; e.dataTransfer.effectAllowed='copy'; e.dataTransfer.setData('text/plain',username); card.classList.add('dragging');});
+ card.addEventListener('dragend',()=>{dragUser=null;card.classList.remove('dragging');document.querySelectorAll('.mesa-board-card').forEach(x=>x.classList.remove('drag-over'));});
+ card.querySelector('.mesa-drag-remove').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();card.remove();renderAvailable();});
+ return card;
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
+function wireZones(){document.querySelectorAll('.mesa-board-card').forEach(zone=>{zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag-over');};zone.ondragleave=()=>zone.classList.remove('drag-over');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drag-over');const u=e.dataTransfer.getData('text/plain')||dragUser;if(!u)return;const list=zone.querySelector('.mesa-board-list');if(Array.from(list.querySelectorAll('.mesa-drag-user')).some(x=>x.dataset.username===u))return;list.appendChild(makeCard(u));renderAvailable();};});}
+function renderAvailable(){const assigned=new Set();document.querySelectorAll('.mesa-drag-user').forEach(x=>assigned.add(x.dataset.username));sourceList.innerHTML='';operators.filter(u=>!assigned.has(u)).forEach(u=>sourceList.appendChild(makeCard(u)));available.hidden=operators.every(u=>assigned.has(u));}
+async function load(){try{const r=await fetch('/chat/dinamica',{credentials:'same-origin'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível carregar a dinâmica.');document.querySelectorAll('.mesa-board-list').forEach(x=>x.innerHTML='');Object.entries(d.assignments||{}).forEach(([mesa,users])=>{const list=document.querySelector('.mesa-board-list[data-list="'+CSS.escape(mesa)+'"]');(users||[]).forEach(u=>{if(operators.includes(u)&&list)list.appendChild(makeCard(u));});});wireZones();renderAvailable();status.textContent='Dinâmica de hoje carregada. Arraste para clonar e use × para remover.';}catch(e){status.textContent=e.message||'Erro ao carregar a dinâmica.';}}
+async function saveDynamics(){const assignments={};document.querySelectorAll('.mesa-board-list').forEach(list=>{assignments[list.dataset.list]=Array.from(list.querySelectorAll('.mesa-drag-user')).map(x=>x.dataset.username);});save.disabled=true;status.textContent='Salvando dinâmica...';try{const r=await fetch('/chat/dinamica/salvar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assignments}),credentials:'same-origin'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível salvar.');status.textContent='Dinâmica salva com sucesso.';}catch(e){status.textContent=e.message||'Erro ao salvar.';}finally{save.disabled=false;}}
+save.addEventListener('click',saveDynamics);load();
+})();
+</script>
+{% endblock %}
