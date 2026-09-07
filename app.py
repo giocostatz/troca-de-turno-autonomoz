@@ -601,6 +601,9 @@ def get_user_profile(username):
         return {"username": row[0], "display_name": row[1], "avatar": row[2]}
     return {"username": username, "display_name": username, "avatar": None}
 
+app.jinja_env.globals['get_user_profile'] = get_user_profile
+
+
 def get_all_user_profiles():
     ensure_user_profiles_table()
     conn = get_db()
@@ -665,11 +668,48 @@ def mesas_perfil_imagem():
 
 @app.route('/perfil')
 def perfil():
-    username = session.get("usuario") or session.get("user") or session.get("username")
+    username = session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")
     if not username:
         return redirect(url_for("login"))
     profile = get_user_profile(username)
-    return render_template("perfil.html", profile=profile)
+    avatar_options = [
+        ("/static/profile_avatars/vw_verde.webp", "Kombi Verde"),
+        ("/static/profile_avatars/carro_amarelo.png", "Carro Amarelo"),
+        ("/static/profile_avatars/mcqueen.png", "McQueen"),
+        ("/static/profile_avatars/carro_azul.jpg", "Carro Azul"),
+        ("/static/profile_avatars/mater.jpg", "Mate"),
+    ]
+    return render_template("perfil.html", profile=profile, avatar_options=avatar_options)
+
+@app.route('/perfil/salvar', methods=['POST'])
+def perfil_salvar():
+    username = session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")
+    if not username:
+        return redirect(url_for("login"))
+
+    display_name = (request.form.get("display_name") or username).strip() or username
+    avatar = (request.form.get("avatar") or "").strip() or None
+
+    allowed = {
+        "/static/profile_avatars/vw_verde.webp",
+        "/static/profile_avatars/carro_amarelo.png",
+        "/static/profile_avatars/mcqueen.png",
+        "/static/profile_avatars/carro_azul.jpg",
+        "/static/profile_avatars/mater.jpg",
+    }
+    if avatar not in allowed:
+        avatar = None
+
+    ensure_user_profiles_table()
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO user_profiles (username, display_name, avatar) VALUES (?, ?, ?) "
+        "ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, avatar=excluded.avatar",
+        (username, display_name, avatar)
+    )
+    conn.commit()
+    conn.close()
+    return redirect(url_for("index"))
 
 @app.route('/perfil/salvar', methods=['POST'])
 def perfil_salvar():
