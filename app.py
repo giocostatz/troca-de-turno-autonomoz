@@ -187,9 +187,11 @@ OPERATORS = ["Carlos Eduardo", "Bárbara", "Fábio", "Alisson", "Gio", "Silveira
 AUTHORIZED_USERS = OPERATORS + ["Supervisão"]
 SUPERVISION_USERS = {"Supervisão"}
 ADMIN_USERS = {x.strip() for x in os.environ.get("ADMIN_USERS", "Supervisão").split(",") if x.strip()}
+# Alisson possui acesso operacional amplo, incluindo recursos administrativos e todas as mesas.
+FULL_ACCESS_USERS = {"Alisson"}
 
 def is_admin_user():
-    return get_operator_name() in ADMIN_USERS
+    return get_operator_name() in ADMIN_USERS or get_operator_name() in FULL_ACCESS_USERS
 
 def require_admin():
     if not is_admin_user():
@@ -366,7 +368,9 @@ def seed_user_mesas():
         "Silveira":["MESA 4"],
         "Carlos Eduardo":["MESA 5"],
         # Gio é folguista e pode atuar em qualquer mesa.
-        "Gio":["MESA 1","MESA 2","MESA 3","MESA 4","MESA 5"]
+        "Gio":["MESA 1","MESA 2","MESA 3","MESA 4","MESA 5"],
+        # Alisson possui acesso a todas as mesas e a todos os canais do CCO.
+        "Alisson":["MESA 1","MESA 2","MESA 3","MESA 4","MESA 5"]
     }
     with sqlite3.connect(DB) as con:
         for username, mesas in bindings.items():
