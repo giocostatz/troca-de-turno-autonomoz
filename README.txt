@@ -1,2 +1,4 @@
-V3.3.12 — Termômetro de Humor acrescentado ao Dashboard, logo abaixo de Visibilidade.
-Cinco opções: Péssimo, Triste, Neutro, Feliz e Ótimo. A seleção é visual nesta versão.
+V3.4 — Chat interno do CCO.
+Canais: mesa vinculada, CCO Geral e conversas individuais.
+Passagens finalizadas publicam automaticamente um alerta no canal da mesa.
+Leitura por usuário e badge de não lidas.

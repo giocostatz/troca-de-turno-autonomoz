@@ -29,6 +29,9 @@
           </nav>
         </div>
       </div>
+      <a class="chat-top-link" href="{{ url_for('chat') }}" title="Chat interno">
+        <span>💬</span><span>CHAT</span><b id="chatUnreadBadge" class="chat-unread-badge"></b>
+      </a>
       <div class="top-user"><span>{{ operator_name }}</span><a href="{{ url_for('logout') }}">SAIR</a></div>
     </div>
   </header>
@@ -38,7 +41,17 @@
   </main>
 </div>
 <script>
-document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('ready'));
+document.addEventListener('DOMContentLoaded',()=>{
+  document.body.classList.add('ready');
+  const badge=document.getElementById('chatUnreadBadge');
+  async function refreshChatBadge(){
+    if(!badge)return;
+    try{const r=await fetch('{{ url_for("chat_unread") }}');const d=await r.json();
+      badge.textContent=d.unread>0?d.unread:''; badge.style.display=d.unread>0?'inline-flex':'none';
+    }catch(e){}
+  }
+  refreshChatBadge(); setInterval(refreshChatBadge,5000);
+});
 </script>
 {% block scripts %}{% endblock %}
 </body>

@@ -322,6 +322,22 @@ def init_db():
             atualizado_em TEXT NOT NULL,
             UNIQUE(turno_id, mesa, cidade, motorista)
         );
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
+            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
+            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS chat_reads (
+            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
+            PRIMARY KEY(message_id, username)
+        );
+        CREATE TABLE IF NOT EXISTS user_mesas (
+            username TEXT PRIMARY KEY, mesa TEXT, ativo INTEGER DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS user_mesa_access (
+            username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
+            PRIMARY KEY(username, mesa)
+        );
         """)
 
 
@@ -342,10 +358,44 @@ def seed_rumo_drivers():
 
 init_db()
 seed_rumo_drivers()
+def seed_user_mesas():
+    bindings = {
+        "Bárbara":["MESA 1"],
+        "Nohanna":["MESA 2"],
+        "Fábio":["MESA 3"],
+        "Silveira":["MESA 4"],
+        "Carlos Eduardo":["MESA 5"],
+        # Gio é folguista e pode atuar em qualquer mesa.
+        "Gio":["MESA 1","MESA 2","MESA 3","MESA 4","MESA 5"]
+    }
+    with sqlite3.connect(DB) as con:
+        for username, mesas in bindings.items():
+            # Mantém compatibilidade com a tabela antiga (uma mesa principal).
+            con.execute("INSERT OR IGNORE INTO user_mesas(username, mesa, ativo) VALUES (?,?,1)", (username, mesas[0]))
+            for mesa in mesas:
+                con.execute("INSERT OR IGNORE INTO user_mesa_access(username, mesa, ativo) VALUES (?,?,1)", (username, mesa))
+seed_user_mesas()
+
 
 
 def migrate_db():
     with sqlite3.connect(DB) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
+            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
+            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS chat_reads (
+            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
+            PRIMARY KEY(message_id, username)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS user_mesas (
+            username TEXT PRIMARY KEY, mesa TEXT, ativo INTEGER DEFAULT 1
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS user_mesa_access (
+            username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
+            PRIMARY KEY(username, mesa)
+        )""")
         con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
         cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
         if "malha" not in cols:
@@ -498,6 +548,127 @@ def dashboard():
         is_admin=is_admin_user()
     )
 
+
+
+def current_user_mesas(username=None):
+    username = username or get_operator_name()
+    with get_db() as con:
+        rows=con.execute(
+            """SELECT mesa FROM user_mesa_access WHERE username=? AND ativo=1
+               UNION SELECT mesa FROM user_mesas WHERE username=? AND ativo=1 AND mesa IS NOT NULL
+               ORDER BY mesa""", (username, username)).fetchall()
+    return [r["mesa"] for r in rows if r["mesa"]]
+
+def current_user_mesa(username=None):
+    mesas=current_user_mesas(username)
+    return mesas[0] if mesas else None
+
+def _chat_users(con, username):
+    return con.execute(
+        """SELECT u.username, GROUP_CONCAT(DISTINCT a.mesa) AS mesas
+           FROM user_mesas u
+           LEFT JOIN user_mesa_access a ON a.username=u.username AND a.ativo=1
+           WHERE u.ativo=1 AND u.username<>?
+           GROUP BY u.username ORDER BY u.username""", (username,)).fetchall()
+
+@app.route("/chat")
+def chat():
+    user=get_operator_name()
+    mesas=current_user_mesas(user)
+    with get_db() as con:
+        users=[dict(x) for x in _chat_users(con,user)]
+        if mesas:
+            marks=','.join('?'*len(mesas))
+            unread=con.execute(f"""SELECT COUNT(*) n FROM chat_messages m
+                LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+                WHERE r.message_id IS NULL AND m.sender<>?
+                AND (m.channel_type='GERAL' OR (m.channel_type='MESA' AND m.channel_key IN ({marks}))
+                     OR (m.channel_type='PRIVADA' AND m.recipient=?))""", [user,user,*mesas,user]).fetchone()["n"]
+        else:
+            unread=con.execute("""SELECT COUNT(*) n FROM chat_messages m
+                LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+                WHERE r.message_id IS NULL AND m.sender<>?
+                AND (m.channel_type='GERAL' OR (m.channel_type='PRIVADA' AND m.recipient=?))""", (user,user,user)).fetchone()["n"]
+    return render_template("chat.html", users=users, user_mesas=mesas, user_mesa=(mesas[0] if mesas else None), unread=unread, operator_name=user)
+
+@app.get("/chat/messages")
+def chat_messages():
+    user=get_operator_name(); kind=request.args.get("kind","MESA").upper(); key=request.args.get("key","")
+    mesas=current_user_mesas(user)
+    if kind=="MESA":
+        if key not in mesas: return jsonify([]),403
+        where="m.channel_type='MESA' AND m.channel_key=?"; params=[key]
+    elif kind=="GERAL":
+        key="CCO"; where="m.channel_type='GERAL'"; params=[]
+    elif kind=="PRIVADA":
+        if not key or key==user: return jsonify([])
+        where="m.channel_type='PRIVADA' AND ((m.sender=? AND m.recipient=?) OR (m.sender=? AND m.recipient=?))"
+        params=[user,key,key,user]
+    else: return jsonify([])
+    with get_db() as con:
+        rows=con.execute(f"""SELECT m.*,CASE WHEN r.message_id IS NULL THEN 0 ELSE 1 END lida
+            FROM chat_messages m LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+            WHERE {where} ORDER BY m.id DESC LIMIT 100""",[user]+params).fetchall()
+    return jsonify([dict(x) for x in reversed(rows)])
+
+@app.post("/chat/send")
+def chat_send():
+    user=get_operator_name(); msg=request.form.get("message","").strip(); kind=request.form.get("kind","MESA").upper(); key=request.form.get("key","").strip()
+    if not msg: return jsonify({"ok":False,"error":"Mensagem vazia."}),400
+    mesas=current_user_mesas(user)
+    if kind=="MESA":
+        if key not in mesas:return jsonify({"ok":False,"error":"Você não possui acesso a esta mesa."}),403
+        recipient=None
+    elif kind=="GERAL": key="CCO"; recipient=None
+    elif kind=="PRIVADA":
+        if not key or key==user:return jsonify({"ok":False,"error":"Destinatário inválido."}),400
+        recipient=key; key="PRIVADA"
+    else:return jsonify({"ok":False,"error":"Canal inválido."}),400
+    now=now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        cur=con.execute("""INSERT INTO chat_messages(sender,recipient,channel_type,channel_key,message,created_at)
+                           VALUES(?,?,?,?,?,?)""",(user,recipient,kind,key,msg,now))
+    return jsonify({"ok":True,"id":cur.lastrowid})
+
+@app.post("/chat/read")
+def chat_read():
+    user=get_operator_name(); now=now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        for raw in request.form.getlist("message_id"):
+            try: mid=int(raw)
+            except ValueError: continue
+            con.execute("INSERT OR IGNORE INTO chat_reads(message_id,username,read_at) VALUES(?,?,?)",(mid,user,now))
+    return jsonify({"ok":True})
+
+@app.get("/chat/unread")
+def chat_unread():
+    user=get_operator_name(); mesas=current_user_mesas(user)
+    with get_db() as con:
+        if mesas:
+            marks=','.join('?'*len(mesas))
+            n=con.execute(f"""SELECT COUNT(*) n FROM chat_messages m
+              LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+              WHERE r.message_id IS NULL AND m.sender<>?
+              AND (m.channel_type='GERAL' OR (m.channel_type='MESA' AND m.channel_key IN ({marks}))
+                   OR (m.channel_type='PRIVADA' AND m.recipient=?))""",(user,user,*mesas,user)).fetchone()["n"]
+        else:
+            n=con.execute("""SELECT COUNT(*) n FROM chat_messages m
+              LEFT JOIN chat_reads r ON r.message_id=m.id AND r.username=?
+              WHERE r.message_id IS NULL AND m.sender<>?
+              AND (m.channel_type='GERAL' OR (m.channel_type='PRIVADA' AND m.recipient=?))""",(user,user,user)).fetchone()["n"]
+    return jsonify({"unread":n})
+
+def notify_mesa_passage(turno_id):
+    now=now_local().isoformat(timespec="seconds")
+    with get_db() as con:
+        t=con.execute("SELECT * FROM turnos WHERE id=?",(turno_id,)).fetchone()
+        if not t or not t["mesa"]: return
+        msg=(f"🟠 NOVA PASSAGEM DE TURNO\n{t['mesa']} · {t['periodo'] or 'TURNO'} · "
+             f"{t['data'][8:10]}/{t['data'][5:7]}/{t['data'][:4]}\n"
+             f"{t['operador']} disponibilizou uma nova passagem.\n"
+             f"ABRA A VISIBILIDADE PARA LER E ASSUMIR.")
+        con.execute("""INSERT INTO chat_messages(sender,channel_type,channel_key,message,turn_id,is_system,created_at)
+                       VALUES(?,?,?,?,?,1,?)""",("ATZ TURNO","MESA",t["mesa"],msg,turno_id,now))
 
 @app.route("/sla")
 def sla():
@@ -1237,6 +1408,7 @@ def finalizar_triagem():
                WHERE id=?""",
             (now, now, now, turno_id),
         )
+    notify_mesa_passage(turno_id)
     return redirect(url_for("registros_confirmacao", turno_id=turno_id))
 
 @app.route("/triagem/RUMO/revisao")
