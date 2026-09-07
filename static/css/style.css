@@ -1002,3 +1002,17 @@ input[type="password"]{
   line-height:1.5 !important;
   color:#E8EEF5 !important;
 }
+
+/* V3.3.11 — campos de digitação legíveis na Passagem de Turno */
+.turno-builder textarea,
+.turno-builder input[type="text"],
+.turno-builder input[type="number"]{
+  font-size:16px !important;
+  line-height:1.5 !important;
+  color:#E8EEF5 !important;
+}
+.turno-builder textarea::placeholder,
+.turno-builder input::placeholder{
+  font-size:16px !important;
+  color:#9FB2C4 !important;
+}

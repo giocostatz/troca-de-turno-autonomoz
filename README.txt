@@ -1,3 +1,2 @@
-V3.3.10 — tipografia final da Passagem de Turno.
-Títulos dos cards: 18px.
-Subtextos: 14px, em branco suave (#E8EEF5) para maior legibilidade.
+V3.3.11 — campos de digitação da Passagem de Turno.
+Textarea e campos de texto/número: 16px, com contraste maior para facilitar a leitura durante a digitação.
