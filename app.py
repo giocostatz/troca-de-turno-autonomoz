@@ -1326,6 +1326,9 @@ def questionario():
 
 @app.route("/triagem")
 def triagem():
+    # Garante compatibilidade com bancos persistentes de versões anteriores.
+    # A triagem consulta a coluna periodo diretamente.
+    ensure_turno_periodo_column()
     clients = [
         {"key": "MRS", "name": "MRS", "cities": len(MRS_DRIVERS), "drivers": sum(len(v) for v in MRS_DRIVERS.values())},
         {"key": "VLI", "name": "VLI", "cities": len(VLI_DRIVERS), "drivers": sum(len(v) for v in VLI_DRIVERS.values())},
@@ -1463,6 +1466,8 @@ def triagem_rumo_cidade(mesa, cidade):
 
 @app.route("/triagem/<malha>")
 def triagem_malha(malha):
+    # Garante que bancos antigos tenham a estrutura usada pelo contexto do turno.
+    ensure_turno_periodo_column()
     malha = malha.upper()
     if malha == "MRS":
         drivers = {cidade:list(nomes) for cidade,nomes in MRS_DRIVERS.items()}
