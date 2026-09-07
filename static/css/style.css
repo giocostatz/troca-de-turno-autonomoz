@@ -896,3 +896,40 @@ input[type="password"]{
 .turno-workspace .selected-count{
   font-size:10px !important;
 }
+
+/* V3.3.4 — aumento forte de legibilidade na Passagem de Turno */
+.turno-workspace .work-card h3,
+.turno-workspace .work-card .card-title{
+  font-size:22px !important;
+  line-height:1.2 !important;
+}
+.turno-workspace .work-card p,
+.turno-workspace .work-card .card-description,
+.turno-workspace .work-card .helper,
+.turno-workspace .work-card small{
+  font-size:13px !important;
+  line-height:1.55 !important;
+}
+.turno-workspace .work-card label,
+.turno-workspace .work-card .option-title{
+  font-size:16px !important;
+  line-height:1.35 !important;
+}
+.turno-workspace .work-card .option-description,
+.turno-workspace .work-card .muted{
+  font-size:12px !important;
+  line-height:1.55 !important;
+}
+.turno-workspace .session-title,
+.turno-workspace .section-title{
+  font-size:22px !important;
+  line-height:1.25 !important;
+}
+.turno-workspace .session-counter,
+.turno-workspace .selected-count{
+  font-size:12px !important;
+}
+.turno-workspace button,
+.turno-workspace .btn{
+  font-size:12px !important;
+}
