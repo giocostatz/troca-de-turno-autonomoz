@@ -273,6 +273,12 @@ document.addEventListener('DOMContentLoaded',()=>{
       wrap.appendChild(row); card.classList.add('selected','expanded'); sync();
     });
     card.querySelectorAll('.displacement-form input').forEach(i=>i.addEventListener('input',()=>{card.classList.add('selected','expanded');sync()}));
+    card.querySelector('#nao_houve_deslocamento')?.addEventListener('change',()=>{
+      const checked=document.getElementById('nao_houve_deslocamento').checked;
+      card.querySelectorAll('.displacement-fields input').forEach(i=>{ i.disabled=checked; if(checked) i.value=''; });
+      card.classList.add('selected','expanded');
+      sync();
+    });
   });
   function buildReview(){
     const draft=document.getElementById('reviewDraft');draft.innerHTML='';
@@ -350,6 +356,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     const displacement=chosen.find(c=>c.dataset.type==='deslocamento');
     if(displacement){
+      const noDisplacement=document.getElementById('nao_houve_deslocamento');
+      // A flag explícita encerra a obrigatoriedade do bloco sem exigir campos.
+      if(noDisplacement?.checked){
+        return true;
+      }
       const fields=[...displacement.querySelectorAll('.displacement-fields input')];
       const missing=fields.some(f=>!f.value.trim());
       if(missing){
