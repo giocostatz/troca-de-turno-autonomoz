@@ -866,3 +866,33 @@ input[type="password"]{
 .exact-dot{display:inline-block;width:21px;margin-right:2px}
 .exact-spacer{height:10px}
 .exact-mesh-spacer{height:6px}
+
+/* V3.3.3 — fonte maior somente na Passagem de Turno */
+.turno-workspace .work-card h3,
+.turno-workspace .work-card .card-title{
+  font-size:16px !important;
+}
+.turno-workspace .work-card p,
+.turno-workspace .work-card .card-description,
+.turno-workspace .work-card .helper,
+.turno-workspace .work-card small{
+  font-size:11px !important;
+  line-height:1.5 !important;
+}
+.turno-workspace .work-card label,
+.turno-workspace .work-card .option-title{
+  font-size:12px !important;
+}
+.turno-workspace .work-card .option-description,
+.turno-workspace .work-card .muted{
+  font-size:10px !important;
+  line-height:1.45 !important;
+}
+.turno-workspace .session-title,
+.turno-workspace .section-title{
+  font-size:17px !important;
+}
+.turno-workspace .session-counter,
+.turno-workspace .selected-count{
+  font-size:10px !important;
+}

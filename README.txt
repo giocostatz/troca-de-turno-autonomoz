@@ -1,3 +1,1 @@
-Troca de Turno Automática — V3.3.2
-Disponibilidade na passagem recebida formatada no padrão solicitado: data, malha, cidade, DISPONIBILIDADE e motoristas com bolinhas de status e jornada.
-Cópia da passagem completa mantida na tela de registros.
+V3.3.3 — fonte maior somente na Passagem de Turno.
