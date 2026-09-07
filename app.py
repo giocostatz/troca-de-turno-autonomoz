@@ -829,10 +829,12 @@ def _chat_users(con, username):
     data = now_local().strftime("%Y-%m-%d")
     # A dinâmica do dia é informativa no chat; o acesso aos canais continua livre.
     rows = con.execute(
-        """SELECT u.username, COALESCE(d.mesa, u.mesa) AS mesa
+        """SELECT u.username,
+                  COALESCE(REPLACE(GROUP_CONCAT(DISTINCT d.mesa), ',', ' · '), u.mesa) AS mesa
            FROM user_mesas u
            LEFT JOIN mesa_dinamica d ON d.username=u.username AND d.data=?
            WHERE u.ativo=1 AND u.username<>?
+           GROUP BY u.username, u.mesa
            ORDER BY u.username""", (data, username)).fetchall()
     return rows
 
