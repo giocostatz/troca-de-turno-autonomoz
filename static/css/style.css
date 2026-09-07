@@ -981,3 +981,13 @@ input[type="password"]{
   font-size:18px !important;
   line-height:1.45 !important;
 }
+
+/* V3.3.9 — tipografia final ajustada nos cards da Passagem de Turno */
+.turno-builder .turno-card .card-copy strong{
+  font-size:20px !important;
+  line-height:1.25 !important;
+}
+.turno-builder .turno-card .card-copy small{
+  font-size:16px !important;
+  line-height:1.45 !important;
+}

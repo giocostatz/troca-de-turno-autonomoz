@@ -1,4 +1,3 @@
-V3.3.8 — tipografia ajustada nos cards da Passagem de Turno.
-Texto principal: 25px.
-Subtexto: 18px.
-Demais elementos e telas permanecem inalterados.
+V3.3.9 — tipografia ajustada nos cards da Passagem de Turno.
+Títulos: 20px.
+Corpo de texto e subtítulos: 16px.
