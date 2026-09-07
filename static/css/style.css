@@ -933,3 +933,41 @@ input[type="password"]{
 .turno-workspace .btn{
   font-size:12px !important;
 }
+
+/* V3.3.5 — fonte GRANDE nos cards reais da Passagem de Turno */
+.turno-builder .turno-card .card-copy strong{
+  font-size:30px !important;
+  line-height:1.2 !important;
+  letter-spacing:.2px !important;
+}
+.turno-builder .turno-card .card-copy small{
+  font-size:18px !important;
+  line-height:1.45 !important;
+  margin-top:8px !important;
+}
+.turno-builder .turno-card-main{
+  min-height:145px !important;
+  padding:22px !important;
+  grid-template-columns:34px 1fr 24px !important;
+  gap:16px !important;
+}
+.turno-builder .turno-card .card-check{
+  width:27px !important;
+  height:27px !important;
+  font-size:15px !important;
+}
+.turno-builder .turno-card .card-arrow{
+  font-size:22px !important;
+}
+
+/* V3.3.6 — subtexto dos cards da Passagem de Turno */
+.turno-builder .turno-card .card-copy small{
+  font-size:20px !important;
+  line-height:1.45 !important;
+}
+
+/* V3.3.7 — confirmação do subtexto em 20px */
+.turno-builder .turno-card .card-copy small {
+  font-size: 20px !important;
+  line-height: 1.45 !important;
+}

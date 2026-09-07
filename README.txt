@@ -1,2 +1,3 @@
-V3.3.4 — aumento forte de fonte exclusivamente na Passagem de Turno.
-Títulos 22px, opções 16px, descrições 13px e textos auxiliares 12px.
+V3.3.7 — confirmação visual da Passagem de Turno.
+Subtexto dos cards: 20px.
+Texto principal dos cards permanece em 30px.
