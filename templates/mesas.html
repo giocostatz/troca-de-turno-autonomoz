@@ -13,14 +13,14 @@
 .mesa-board-card.drag-over{border-color:rgba(215,255,63,.55);box-shadow:0 0 0 1px rgba(215,255,63,.15),0 18px 45px rgba(0,0,0,.18)}
 .mesas-footer{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:16px;padding:14px 2px}.mesas-status{font-size:9px;color:#718ba1}.mesas-actions{display:flex;gap:9px}
 .mesas-available{margin-top:18px;padding:14px;border:1px dashed rgba(88,161,220,.14);border-radius:12px;background:rgba(4,14,25,.45)}.mesas-available-title{font-size:8px;letter-spacing:.1em;color:#66839c;font-weight:900;margin-bottom:9px}.mesa-source-list{display:flex;flex-wrap:wrap;gap:7px}.mesa-source-list .mesa-drag-user{display:inline-flex;min-width:130px;width:auto}
-@media(max-width:1100px){.mesas-board{grid-template-columns:repeat(3,minmax(190px,1fr))}}@media(max-width:700px){.mesas-head{align-items:flex-start;flex-direction:column}.mesas-board{grid-template-columns:1fr}.mesa-board-card{min-height:250px}.mesa-board-list{min-height:180px}}
+.mesas-history-panel{margin-top:28px;padding:20px;border:1px solid rgba(88,161,220,.14);border-radius:16px;background:rgba(4,14,25,.48)}.mesas-history-head h2{margin:4px 0 4px;font-size:20px}.mesas-history-head p{margin:0;color:#8199ad;font-size:9px}.mesas-history-list{margin-top:14px;display:grid;gap:7px}.mesas-history-row{display:grid;grid-template-columns:1fr auto auto;gap:18px;align-items:center;padding:12px 14px;border:1px solid rgba(88,161,220,.11);border-radius:10px;background:rgba(8,26,37,.55)}.mesas-history-row strong{display:block;color:#e8eef5;font-size:12px}.mesas-history-row small{display:block;color:#7890a4;font-size:8px;margin-top:3px}.mesas-history-row span,.mesas-history-row b{font-size:8px;color:#8ca4b7}.mesas-history-row b{color:#d7ff3f}.mesas-history-empty{color:#6f8799;font-size:9px;padding:12px}.mesas-viewonly .mesa-drag-remove{display:none}@media(max-width:1100px){.mesas-board{grid-template-columns:repeat(3,minmax(190px,1fr))}}@media(max-width:700px){.mesas-head{align-items:flex-start;flex-direction:column}.mesas-board{grid-template-columns:1fr}.mesa-board-card{min-height:250px}.mesa-board-list{min-height:180px}}
 </style>
 <div class="mesas-page">
   <div class="mesas-head">
-    <div><div class="eyebrow">CONFIGURAÇÃO OPERACIONAL</div><h1>DINÂMICA DAS MESAS</h1><p>Defina quem ficará responsável por cada mesa ao longo do dia.</p></div>
-    <div class="mesas-focal"><span></span> FOCAL · {{ operator_name }} · RESPONSÁVEL PELA DINÂMICA</div>
+    <div><div class="eyebrow">CONFIGURAÇÃO OPERACIONAL</div><h1>DINÂMICA DAS MESAS</h1><p>Consulte a dinâmica operacional do turno e, para o focal, ajuste a distribuição ao longo do dia.</p></div>
+    <div class="mesas-focal"><span></span> {% if is_focal %}FOCAL · {{ operator_name }} · RESPONSÁVEL PELA DINÂMICA{% else %}VISUALIZAÇÃO · DINÂMICA DAS MESAS{% endif %}</div>
   </div>
-  <div class="mesas-note"><strong>DINÂMICA VÁLIDA PARA O DIA ATUAL.</strong> Um mesmo analista pode atuar em várias mesas. Ao arrastar um nome para outra mesa, ele será <strong>CLONADO</strong> e permanecerá também nas mesas anteriores. Use o × para remover uma ocorrência específica.</div>
+  <div class="mesas-note"><strong>{% if current_dynamic %}DINÂMICA VÁLIDA ATÉ {{ current_dynamic.fim_em[11:16] }} · {{ current_dynamic.periodo }}{% else %}DINÂMICA AINDA NÃO SALVA PARA O TURNO ATUAL{% endif %}</strong> Um mesmo analista pode atuar em várias mesas. {% if is_focal %}Ao arrastar um nome para outra mesa, ele será <strong>CLONADO</strong> e permanecerá também nas mesas anteriores. Use o × para remover uma ocorrência específica.{% else %}Esta é uma visualização compartilhada da configuração atual.{% endif %}</div>
   <div class="mesas-board" id="mesasBoard">
     {% for i in range(1,6) %}
     <section class="mesa-board-card" data-mesa="MESA {{ i }}">
@@ -32,7 +32,20 @@
   <div class="mesas-available" id="mesasAvailable" hidden>
     <div class="mesas-available-title">ANALISTAS AINDA NÃO DISTRIBUÍDOS</div><div class="mesa-source-list" id="mesaSourceList"></div>
   </div>
-  <div class="mesas-footer"><span class="mesas-status" id="mesasStatus">Carregando dinâmica de hoje...</span><div class="mesas-actions"><a class="btn" href="{{ url_for('dashboard') }}">← VOLTAR</a><button type="button" class="btn primary" id="mesasSave">SALVAR DINÂMICA →</button></div></div>
+  <section class="mesas-history-panel">
+    <div class="mesas-history-head"><div><div class="eyebrow">REGISTRO OPERACIONAL</div><h2>HISTÓRICO DAS DINÂMICAS</h2><p>Quando o turno termina, a dinâmica salva é arquivada aqui como registro.</p></div></div>
+    <div class="mesas-history-list">
+      {% if history %}
+        {% for item in history %}
+        <a class="mesas-history-row" href="{{ url_for('mesas_historico_detalhe', hid=item.id) }}">
+          <div><strong>{{ item.data[8:10] }}/{{ item.data[5:7] }}/{{ item.data[0:4] }}</strong><small>{{ item.periodo }} · SALVA POR {{ item.salvo_por }}</small></div>
+          <span>{{ item.total_itens }} VÍNCULOS</span><b>ABRIR →</b>
+        </a>
+        {% endfor %}
+      {% else %}<div class="mesas-history-empty">Nenhuma dinâmica arquivada ainda.</div>{% endif %}
+    </div>
+  </section>
+  <div class="mesas-footer"><span class="mesas-status" id="mesasStatus">Carregando dinâmica de hoje...</span><div class="mesas-actions"><a class="btn" href="{{ url_for('dashboard') }}">← VOLTAR</a>{% if is_focal %}<button type="button" class="btn primary" id="mesasSave">SALVAR DINÂMICA →</button>{% endif %}</div></div>
 </div>
 {% endblock %}
 {% block scripts %}
@@ -41,11 +54,11 @@
 const board=document.getElementById('mesasBoard'),status=document.getElementById('mesasStatus'),save=document.getElementById('mesasSave'),available=document.getElementById('mesasAvailable'),sourceList=document.getElementById('mesaSourceList');
 const operators={{ operators|tojson }}; let dragUser=null;
 function makeCard(username){
- const card=document.createElement('div'); card.className='mesa-drag-user'; card.draggable=true; card.dataset.username=username;
+ const card=document.createElement('div'); card.className='mesa-drag-user'; card.draggable={{ "true" if is_focal else "false" }}; card.dataset.username=username;
  card.innerHTML='<span class="mesa-drag-handle">⋮⋮</span><span>'+esc(username)+'</span><button type="button" class="mesa-drag-remove" title="Remover desta mesa" aria-label="Remover '+esc(username)+'">×</button>';
- card.addEventListener('dragstart',e=>{dragUser=username; e.dataTransfer.effectAllowed='copy'; e.dataTransfer.setData('text/plain',username); card.classList.add('dragging');});
+ card.addEventListener('dragstart',e=>{if(!{{ 'true' if is_focal else 'false' }})return;dragUser=username; e.dataTransfer.effectAllowed='copy'; e.dataTransfer.setData('text/plain',username); card.classList.add('dragging');});
  card.addEventListener('dragend',()=>{dragUser=null;card.classList.remove('dragging');document.querySelectorAll('.mesa-board-card').forEach(x=>x.classList.remove('drag-over'));});
- card.querySelector('.mesa-drag-remove').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();card.remove();renderAvailable();});
+ card.querySelector('.mesa-drag-remove').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();{% if is_focal %}card.remove();renderAvailable();{% endif %}});
  return card;
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
@@ -53,7 +66,7 @@ function wireZones(){document.querySelectorAll('.mesa-board-card').forEach(zone=
 function renderAvailable(){const assigned=new Set();document.querySelectorAll('.mesa-drag-user').forEach(x=>assigned.add(x.dataset.username));sourceList.innerHTML='';operators.filter(u=>!assigned.has(u)).forEach(u=>sourceList.appendChild(makeCard(u)));available.hidden=operators.every(u=>assigned.has(u));}
 async function load(){try{const r=await fetch('/chat/dinamica',{credentials:'same-origin'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível carregar a dinâmica.');document.querySelectorAll('.mesa-board-list').forEach(x=>x.innerHTML='');Object.entries(d.assignments||{}).forEach(([mesa,users])=>{const list=document.querySelector('.mesa-board-list[data-list="'+CSS.escape(mesa)+'"]');(users||[]).forEach(u=>{if(operators.includes(u)&&list)list.appendChild(makeCard(u));});});wireZones();renderAvailable();status.textContent='Dinâmica de hoje carregada. Arraste para clonar e use × para remover.';}catch(e){status.textContent=e.message||'Erro ao carregar a dinâmica.';}}
 async function saveDynamics(){const assignments={};document.querySelectorAll('.mesa-board-list').forEach(list=>{assignments[list.dataset.list]=Array.from(list.querySelectorAll('.mesa-drag-user')).map(x=>x.dataset.username);});save.disabled=true;status.textContent='Salvando dinâmica...';try{const r=await fetch('/chat/dinamica/salvar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assignments}),credentials:'same-origin'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível salvar.');status.textContent='Dinâmica salva com sucesso.';}catch(e){status.textContent=e.message||'Erro ao salvar.';}finally{save.disabled=false;}}
-save.addEventListener('click',saveDynamics);load();
+if(save)save.addEventListener('click',saveDynamics);load();
 })();
 </script>
 {% endblock %}

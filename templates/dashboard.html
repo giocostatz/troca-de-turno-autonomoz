@@ -60,6 +60,25 @@
     </a>
   </div>
 
+  {% if mesa_dinamica %}
+  <div class="mesa-dinamica-dashboard-card reveal delay-3">
+    <div class="mesa-dinamica-dashboard-copy">
+      <span>DINÂMICA OPERACIONAL · {{ mesa_dinamica.periodo }}</span>
+      <strong>MESAS DE HOJE</strong>
+      <small>Configurada por {{ mesa_dinamica.salvo_por }} · disponível até {{ mesa_dinamica.fim_em[11:16] }}.</small>
+    </div>
+    <div class="mesa-dinamica-mini-grid">
+      {% for mesa, users in mesa_dinamica.mesas.items() %}
+      <div class="mesa-dinamica-mini">
+        <b>{{ mesa }}</b>
+        <div>{% if users %}{{ users|join(' · ') }}{% else %}<span>SEM ANALISTA</span>{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <a class="mesa-dinamica-card-action" href="{{ url_for('mesas') }}"><span>ABRIR MESAS</span><b>→</b></a>
+  </div>
+  {% endif %}
+
   <div class="humor-dashboard-card reveal delay-3">
     <div class="humor-card-copy">
       <span>TERMÔMETRO DE HUMOR</span>

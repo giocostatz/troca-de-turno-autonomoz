@@ -362,6 +362,23 @@ def init_db():
             username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
             PRIMARY KEY(username, mesa)
         );
+        CREATE TABLE IF NOT EXISTS mesa_dinamica_ciclos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data TEXT NOT NULL, periodo TEXT NOT NULL, inicio_em TEXT NOT NULL,
+            fim_em TEXT NOT NULL, atualizado_em TEXT NOT NULL, atualizado_por TEXT,
+            salvo INTEGER DEFAULT 0, status TEXT DEFAULT 'ATIVA',
+            UNIQUE(data, periodo)
+        );
+        CREATE TABLE IF NOT EXISTS mesa_dinamica_historico (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, ciclo_id INTEGER NOT NULL UNIQUE,
+            data TEXT NOT NULL, periodo TEXT NOT NULL, salvo_em TEXT NOT NULL,
+            salvo_por TEXT NOT NULL, arquivado_em TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS mesa_dinamica_historico_itens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, historico_id INTEGER NOT NULL,
+            mesa TEXT NOT NULL, username TEXT NOT NULL,
+            UNIQUE(historico_id, mesa, username)
+        );
         """)
 
 
@@ -421,6 +438,22 @@ def migrate_db():
         con.execute("""CREATE TABLE IF NOT EXISTS user_mesa_access (
             username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
             PRIMARY KEY(username, mesa)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_ciclos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, periodo TEXT NOT NULL,
+            inicio_em TEXT NOT NULL, fim_em TEXT NOT NULL, atualizado_em TEXT NOT NULL,
+            atualizado_por TEXT, salvo INTEGER DEFAULT 0, status TEXT DEFAULT 'ATIVA',
+            UNIQUE(data, periodo)
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_historico (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, ciclo_id INTEGER NOT NULL UNIQUE,
+            data TEXT NOT NULL, periodo TEXT NOT NULL, salvo_em TEXT NOT NULL,
+            salvo_por TEXT NOT NULL, arquivado_em TEXT NOT NULL
+        )""")
+        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_historico_itens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, historico_id INTEGER NOT NULL,
+            mesa TEXT NOT NULL, username TEXT NOT NULL,
+            UNIQUE(historico_id, mesa, username)
         )""")
         con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica (
             data TEXT NOT NULL, username TEXT NOT NULL, mesa TEXT NOT NULL,
@@ -593,34 +626,96 @@ def dashboard():
         total_deslocados=total_deslocados, operator_name=operator,
         current_shift=current_shift, shift_cards=shift_cards,
         active_turn=active_turn, pending_passages=pending_passages,
-        is_admin=is_admin_user()
+        is_admin=is_admin_user(), mesa_dinamica=current_mesa_dinamica_dashboard()
     )
 
 
 
-def ensure_daily_mesa_dinamica(data=None):
-    data = data or now_local().strftime("%Y-%m-%d")
-    now = now_local().isoformat(timespec="seconds")
+def _mesa_ciclo_fim(now, shift):
+    """Calcula o fim real do turno atual para a validade da dinâmica."""
+    from datetime import datetime, time
+    end_h, end_m = map(int, shift["end"].split(":"))
+    end_date = now.date()
+    if shift["code"] == "3º TURNO" and now.time() >= time(23, 0):
+        end_date = end_date + timedelta(days=1)
+    return datetime.combine(end_date, time(end_h, end_m))
+
+
+def _archive_expired_mesa_ciclos(now=None):
+    """Ao virar o turno, transforma a dinâmica salva em histórico e encerra o ciclo."""
+    now = now or now_local()
+    now_iso = now.isoformat(timespec="seconds")
     with get_db() as con:
-        # Cria a configuração diária a partir dos vínculos-base.
-        # Alisson é focal e nunca entra na distribuição arrastável.
-        for username in DISTRIBUTABLE_OPERATORS:
-            rows = con.execute(
-                "SELECT mesa FROM user_mesa_access WHERE username=? AND ativo=1 AND mesa IS NOT NULL ORDER BY mesa",
-                (username,)
-            ).fetchall()
-            if not rows:
+        expired = con.execute(
+            "SELECT * FROM mesa_dinamica_ciclos WHERE status='ATIVA' AND fim_em<=?",
+            (now_iso,),
+        ).fetchall()
+        for ciclo in expired:
+            if ciclo["salvo"]:
+                cur = con.execute(
+                    "SELECT 1 FROM mesa_dinamica_historico WHERE ciclo_id=?",
+                    (ciclo["id"],),
+                ).fetchone()
+                if not cur:
+                    cur = con.execute(
+                        "INSERT INTO mesa_dinamica_historico(ciclo_id,data,periodo,salvo_em,salvo_por,arquivado_em) VALUES(?,?,?,?,?,?)",
+                        (ciclo["id"], ciclo["data"], ciclo["periodo"], ciclo["atualizado_em"], ciclo["atualizado_por"] or "Alisson", now_iso),
+                    )
+                    hid = cur.lastrowid
+                    rows = con.execute(
+                        "SELECT mesa, username FROM mesa_dinamica WHERE data=?",
+                        (ciclo["data"],),
+                    ).fetchall()
+                    for row in rows:
+                        con.execute(
+                            "INSERT OR IGNORE INTO mesa_dinamica_historico_itens(historico_id,mesa,username) VALUES(?,?,?)",
+                            (hid, row["mesa"], row["username"]),
+                        )
+            con.execute("UPDATE mesa_dinamica_ciclos SET status='HISTORICO' WHERE id=?", (ciclo["id"],))
+            con.execute("DELETE FROM mesa_dinamica WHERE data=?", (ciclo["data"],))
+
+
+def ensure_daily_mesa_dinamica(data=None):
+    """Garante uma dinâmica para o turno atual; ela só aparece como oficial após SALVAR."""
+    now = now_local()
+    _archive_expired_mesa_ciclos(now)
+    shift = get_current_shift(now)
+    if not shift:
+        return
+    data = data or now.strftime("%Y-%m-%d")
+    fim = _mesa_ciclo_fim(now, shift)
+    now_iso = now.isoformat(timespec="seconds")
+    with get_db() as con:
+        ciclo = con.execute(
+            "SELECT * FROM mesa_dinamica_ciclos WHERE data=? AND periodo=?",
+            (data, shift["code"]),
+        ).fetchone()
+        if ciclo and ciclo["status"] == "ATIVA":
+            return
+        con.execute(
+            "INSERT OR IGNORE INTO mesa_dinamica_ciclos(data,periodo,inicio_em,fim_em,atualizado_em,atualizado_por,salvo,status) VALUES(?,?,?,?,?,?,0,'ATIVA')",
+            (data, shift["code"], now_iso, fim.isoformat(timespec="seconds"), now_iso, "SISTEMA"),
+        )
+        # Só a primeira abertura do ciclo recebe a distribuição-base.
+        exists = con.execute("SELECT COUNT(*) n FROM mesa_dinamica WHERE data=?", (data,)).fetchone()["n"]
+        if exists == 0:
+            for username in DISTRIBUTABLE_OPERATORS:
                 rows = con.execute(
-                    "SELECT mesa FROM user_mesas WHERE username=? AND ativo=1 AND mesa IS NOT NULL",
-                    (username,)
+                    "SELECT mesa FROM user_mesa_access WHERE username=? AND ativo=1 AND mesa IS NOT NULL ORDER BY mesa",
+                    (username,),
                 ).fetchall()
-            for row in rows:
-                con.execute(
-                    "INSERT OR IGNORE INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em) VALUES(?,?,?,?,?)",
-                    (data, username, row["mesa"], "SISTEMA", now)
-                )
-        # Remove qualquer vínculo antigo do focal Alisson.
+                if not rows:
+                    rows = con.execute(
+                        "SELECT mesa FROM user_mesas WHERE username=? AND ativo=1 AND mesa IS NOT NULL",
+                        (username,),
+                    ).fetchall()
+                for row in rows:
+                    con.execute(
+                        "INSERT OR IGNORE INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em) VALUES(?,?,?,?,?)",
+                        (data, username, row["mesa"], "SISTEMA", now_iso),
+                    )
         con.execute("DELETE FROM mesa_dinamica WHERE data=? AND username=?", (data, "Alisson"))
+
 
 def daily_mesa_assignment(username, data=None):
     data = data or now_local().strftime("%Y-%m-%d")
@@ -628,6 +723,7 @@ def daily_mesa_assignment(username, data=None):
     with get_db() as con:
         rows = con.execute("SELECT mesa FROM mesa_dinamica WHERE data=? AND username=? ORDER BY mesa", (data, username)).fetchall()
     return [r["mesa"] for r in rows]
+
 
 def daily_mesa_map(data=None):
     data = data or now_local().strftime("%Y-%m-%d")
@@ -638,6 +734,50 @@ def daily_mesa_map(data=None):
     for r in rows:
         result.setdefault(r["username"], []).append(r["mesa"])
     return result
+
+
+def current_mesa_dinamica_dashboard():
+    now = now_local()
+    _archive_expired_mesa_ciclos(now)
+    shift = get_current_shift(now)
+    if not shift:
+        return None
+    data = now.strftime("%Y-%m-%d")
+    ensure_daily_mesa_dinamica(data)
+    with get_db() as con:
+        ciclo = con.execute(
+            "SELECT * FROM mesa_dinamica_ciclos WHERE data=? AND periodo=? AND status='ATIVA' AND salvo=1",
+            (data, shift["code"]),
+        ).fetchone()
+        if not ciclo:
+            return None
+        rows = con.execute("SELECT mesa, username FROM mesa_dinamica WHERE data=? ORDER BY mesa, username", (data,)).fetchall()
+    mesas = {f"MESA {i}": [] for i in range(1, 6)}
+    for r in rows:
+        if r["mesa"] in mesas:
+            mesas[r["mesa"]].append(r["username"])
+    return {"data": data, "periodo": shift["code"], "fim_em": ciclo["fim_em"], "salvo_em": ciclo["atualizado_em"], "salvo_por": ciclo["atualizado_por"], "mesas": mesas}
+
+
+def mesa_dinamica_historico():
+    with get_db() as con:
+        rows = con.execute(
+            "SELECT h.*, COUNT(i.id) AS total_itens FROM mesa_dinamica_historico h LEFT JOIN mesa_dinamica_historico_itens i ON i.historico_id=h.id GROUP BY h.id ORDER BY h.data DESC, h.arquivado_em DESC"
+        ).fetchall()
+        return rows
+
+
+def mesa_dinamica_historico_detalhe(hid):
+    with get_db() as con:
+        hist = con.execute("SELECT * FROM mesa_dinamica_historico WHERE id=?", (hid,)).fetchone()
+        if not hist:
+            return None, {}
+        rows = con.execute("SELECT mesa, username FROM mesa_dinamica_historico_itens WHERE historico_id=? ORDER BY mesa, username", (hid,)).fetchall()
+    mesas = {f"MESA {i}": [] for i in range(1, 6)}
+    for r in rows:
+        if r["mesa"] in mesas:
+            mesas[r["mesa"]].append(r["username"])
+    return hist, mesas
 
 
 def current_user_mesas(username=None):
@@ -667,15 +807,24 @@ def _chat_users(con, username):
 @app.route("/mesas")
 def mesas():
     user = get_operator_name()
-    if user not in FOCAL_USERS:
-        return redirect(url_for("dashboard"))
     ensure_daily_mesa_dinamica()
     return render_template(
         "mesas.html",
         operator_name=user,
         operators=DISTRIBUTABLE_OPERATORS,
         mesa_assignment=daily_mesa_map(),
+        is_focal=(user in FOCAL_USERS),
+        current_dynamic=current_mesa_dinamica_dashboard(),
+        history=mesa_dinamica_historico(),
     )
+
+
+@app.get("/mesas/historico/<int:hid>")
+def mesas_historico_detalhe(hid):
+    hist, assignments = mesa_dinamica_historico_detalhe(hid)
+    if not hist:
+        return redirect(url_for("mesas"))
+    return render_template("mesas_historico_detalhe.html", operator_name=get_operator_name(), history_item=hist, assignments=assignments)
 
 
 @app.route("/chat")
@@ -730,6 +879,9 @@ def chat_dinamica_salvar():
                 return jsonify({"ok": False, "error": "Analista inválido ou não distribuível."}), 400
     data = now_local().strftime("%Y-%m-%d")
     now = now_local().isoformat(timespec="seconds")
+    shift = get_current_shift(now_local())
+    if not shift:
+        return jsonify({"ok": False, "error": "Não há turno operacional ativo neste momento."}), 400
     with get_db() as con:
         con.execute("DELETE FROM mesa_dinamica WHERE data=?", (data,))
         for mesa, users in assignments.items():
@@ -738,7 +890,11 @@ def chat_dinamica_salvar():
                     "INSERT INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em) VALUES(?,?,?,?,?)",
                     (data, username, mesa, "Alisson", now)
                 )
-    return jsonify({"ok": True, "data": data, "assignments": assignments})
+        con.execute(
+            "UPDATE mesa_dinamica_ciclos SET salvo=1, atualizado_em=?, atualizado_por='Alisson', status='ATIVA' WHERE data=? AND periodo=?",
+            (now, data, shift["code"]),
+        )
+    return jsonify({"ok": True, "data": data, "periodo": shift["code"], "fim_em": _mesa_ciclo_fim(now_local(), shift).isoformat(timespec="seconds"), "assignments": assignments})
 
 
 @app.get("/chat/messages")

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% set title="Histórico · Dinâmica das Mesas" %}
+{% block content %}
+<div class="mesas-page mesas-history-detail">
+  <div class="mesas-head"><div><div class="eyebrow">REGISTRO OPERACIONAL</div><h1>DINÂMICA ARQUIVADA</h1><p>{{ history_item.data[8:10] }}/{{ history_item.data[5:7] }}/{{ history_item.data[0:4] }} · {{ history_item.periodo }} · salva por {{ history_item.salvo_por }}</p></div><a class="btn secondary" href="{{ url_for('mesas') }}">← VOLTAR ÀS MESAS</a></div>
+  <div class="mesas-note"><strong>REGISTRO HISTÓRICO.</strong> Esta foi a configuração que ficou ativa ao encerramento do período. Ela não pode mais ser alterada.</div>
+  <div class="mesas-board">
+    {% for i in range(1,6) %}
+    <section class="mesa-board-card"><div class="mesa-board-head"><strong>MESA {{ i }}</strong><span>REGISTRADA</span></div><div class="mesa-board-list history-list-static">{% for u in assignments['MESA ' ~ i] %}<div class="mesa-drag-user history-static-user"><span>{{ u }}</span></div>{% else %}<div class="mesas-history-empty">SEM ANALISTA</div>{% endfor %}</div></section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
