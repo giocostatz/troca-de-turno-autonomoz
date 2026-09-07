@@ -1016,3 +1016,81 @@ input[type="password"]{
   font-size:16px !important;
   color:#9FB2C4 !important;
 }
+
+/* V3.3.12 — Termômetro de Humor no Dashboard */
+.humor-dashboard-card{
+  margin-top:18px;
+  padding:24px 28px;
+  border:1px solid #183c5a;
+  border-radius:18px;
+  background:linear-gradient(135deg,#0d2135,#0a1a2a);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:28px;
+}
+.humor-card-copy{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.humor-card-copy > span{
+  color:#59c68a;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.14em;
+}
+.humor-card-copy > strong{
+  color:#eef4fb;
+  font-size:18px;
+  line-height:1.25;
+  font-weight:800;
+}
+.humor-card-copy > small{
+  color:#c7d2df;
+  font-size:14px;
+  line-height:1.4;
+}
+.humor-options{
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  flex-shrink:0;
+}
+.humor-option{
+  min-width:78px;
+  padding:10px 9px 9px;
+  border:1px solid #244a68;
+  border-radius:12px;
+  background:#0b1d30;
+  color:#e8eef5;
+  cursor:pointer;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+}
+.humor-option:hover{
+  transform:translateY(-2px);
+  border-color:#4f8fbd;
+}
+.humor-option.selected{
+  border-color:#59c68a;
+  background:#103326;
+  box-shadow:0 0 0 1px rgba(89,198,138,.16);
+}
+.humor-option span{
+  font-size:28px;
+  line-height:1;
+}
+.humor-option small{
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.05em;
+  color:#cbd6e1;
+}
+@media (max-width:900px){
+  .humor-dashboard-card{flex-direction:column;align-items:flex-start}
+  .humor-options{width:100%;overflow-x:auto}
+}

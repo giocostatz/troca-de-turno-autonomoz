@@ -60,6 +60,31 @@
     </a>
   </div>
 
+  <div class="humor-dashboard-card reveal delay-3">
+    <div class="humor-card-copy">
+      <span>TERMÔMETRO DE HUMOR</span>
+      <strong>COMO VOCÊ ESTÁ SAINDO DESTE TURNO?</strong>
+      <small>Uma leitura rápida do seu encerramento. 💚</small>
+    </div>
+    <div class="humor-options" role="group" aria-label="Termômetro de humor">
+      <button type="button" class="humor-option" data-humor="PÉSSIMO" aria-label="Péssimo">
+        <span>😭</span><small>PÉSSIMO</small>
+      </button>
+      <button type="button" class="humor-option" data-humor="TRISTE" aria-label="Triste">
+        <span>😔</span><small>TRISTE</small>
+      </button>
+      <button type="button" class="humor-option" data-humor="NEUTRO" aria-label="Neutro">
+        <span>😐</span><small>NEUTRO</small>
+      </button>
+      <button type="button" class="humor-option" data-humor="FELIZ" aria-label="Feliz">
+        <span>🙂</span><small>FELIZ</small>
+      </button>
+      <button type="button" class="humor-option" data-humor="ÓTIMO" aria-label="Ótimo">
+        <span>😄</span><small>ÓTIMO</small>
+      </button>
+    </div>
+  </div>
+
   {% if pending_passages %}
   <div class="pending-handover reveal delay-3">
     <div class="panel-kicker">CONTINUIDADE DO PRÓXIMO TURNO</div>
@@ -90,6 +115,17 @@
   }
   updateClock();
   setInterval(updateClock,1000);
+  </script>
+
+  <script>
+  document.querySelectorAll(".humor-option").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".humor-option").forEach(function(item){
+        item.classList.remove("selected");
+      });
+      btn.classList.add("selected");
+    });
+  });
   </script>
 </div>
 {% endblock %}
