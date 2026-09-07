@@ -189,6 +189,8 @@ SUPERVISION_USERS = {"Supervisão"}
 ADMIN_USERS = {x.strip() for x in os.environ.get("ADMIN_USERS", "Supervisão").split(",") if x.strip()}
 # Alisson possui acesso operacional amplo, incluindo recursos administrativos e todas as mesas.
 FULL_ACCESS_USERS = {"Alisson"}
+# Acesso irrestrito aos canais do Chat CCO: todos os canais ficam disponíveis.
+CHAT_ALL_ACCESS_USERS = {"Gio", "Alisson", "Supervisão"}
 ACOMPANHAMENTO_USERS = {"Supervisão", "Alisson"}
 
 def is_admin_user():
@@ -645,6 +647,8 @@ def _chat_users(con, username):
 @app.route("/chat")
 def chat():
     user=get_operator_name()
+    # Gio é folguista e deve ter acesso direto a todos os canais.
+    # Todos os demais analistas também podem visualizar os canais das mesas.
     mesas=[f"MESA {i}" for i in range(1,6)]
     ensure_daily_mesa_dinamica()
     with get_db() as con:
@@ -730,7 +734,7 @@ def chat_send():
     if not msg: return jsonify({"ok":False,"error":"Mensagem vazia."}),400
     mesas=[f"MESA {i}" for i in range(1,6)]
     if kind=="MESA":
-        if key not in mesas:return jsonify({"ok":False,"error":"Você não possui acesso a esta mesa."}),403
+        if key not in mesas:return jsonify({"ok":False,"error":"Canal de mesa inválido."}),403
         recipient=None
     elif kind=="GERAL": key="CCO"; recipient=None
     elif kind=="PRIVADA":
