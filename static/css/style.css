@@ -1230,3 +1230,21 @@ input[type="password"]{
     margin-bottom:6px !important;
   }
 }
+
+/* V3.5.48 — ajuste fino de alinhamento do cabeçalho dos turnos */
+/* Aproxima o bloco CCO/BOM DIA do controle de turnos, removendo o vazio inferior. */
+.dashboard-only-shifts .top{
+  margin-bottom:14px;
+}
+
+/* Aumenta somente o título, aproximando-o visualmente do conteúdo abaixo. */
+.dashboard-only-shifts .shift-section .section-heading h2{
+  font-size:22px;
+  position:relative;
+  top:4px;
+}
+
+/* Mantém o botão exatamente onde está e sobe apenas o relógio para criar mais respiro entre eles. */
+.dashboard-only-shifts .shift-section .live-clock{
+  transform:translateY(-9px);
+}
