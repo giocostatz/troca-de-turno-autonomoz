@@ -1105,8 +1105,7 @@ def chat_send():
             f"{user}: {msg}",
             target_type="MESA",
             target_value=key,
-            link=f"/chat?kind=MESA&key={quote(key)}",
-            read_for=user
+            link=f"/chat?kind=MESA&key={quote(key)}"
         )
     elif kind == "PRIVADA":
         create_notification(
@@ -1123,8 +1122,7 @@ def chat_send():
             "Nova mensagem · CCO — GERAL",
             f"{user}: {msg}",
             target_type="ALL",
-            link="/chat?kind=GERAL&key=CCO",
-            read_for=user
+            link="/chat?kind=GERAL&key=CCO"
         )
 
     return jsonify({"ok":True,"id":message_id})
