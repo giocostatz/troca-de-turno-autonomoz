@@ -10,19 +10,10 @@
     </div>
     <div class="turno-head-actions">
       <div class="operator-chip">OPERADOR · {{ operator_name }}</div>
-      <div class="mesa-switcher">
-        <button type="button" class="mesa-chip mesa-switcher-trigger" id="mesaSwitcherTrigger" aria-expanded="false">{{ mesa }} <span>⌄</span></button>
-        <div class="mesa-switcher-menu" id="mesaSwitcherMenu" hidden>
-          <div class="mesa-switcher-label">ALTERAR MESA</div>
-          {% for m in ['MESA 1','MESA 2','MESA 3','MESA 4','MESA 5'] %}
-          <form method="post" action="{{ url_for('alterar_mesa_troca', turno_id=turno_id) }}">
-            <input type="hidden" name="mesa" value="{{ m }}">
-            <button type="submit" class="mesa-option {{ 'active' if mesa == m else '' }}">{{ m }} {% if mesa == m %}<span>✓</span>{% endif %}</button>
-          </form>
-          {% endfor %}
-        </div>
-      </div>
-      <a class="btn secondary" href="{{ url_for('dashboard') }}">← INÍCIO</a>
+      <div class="mesa-chip mesa-locked" title="A mesa permanece travada durante esta troca">{{ mesa }} <span>🔒</span></div>
+      <form method="post" action="{{ url_for('cancelar_troca', turno_id=turno_id) }}" onsubmit="return confirm('Cancelar a troca inteira e recomeçar? Os registros ainda não publicados desta troca serão descartados.');">
+        <button class="btn secondary" type="submit">CANCELAR TROCA</button>
+      </form>
     </div>
   </div>
 
@@ -222,13 +213,6 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
-  const mesaTrigger=document.getElementById('mesaSwitcherTrigger');
-  const mesaMenu=document.getElementById('mesaSwitcherMenu');
-  if(mesaTrigger && mesaMenu){
-    mesaTrigger.addEventListener('click',(e)=>{e.stopPropagation(); const open=!mesaMenu.hidden; mesaMenu.hidden=open; mesaTrigger.setAttribute('aria-expanded',String(!open));});
-    mesaMenu.addEventListener('click',(e)=>e.stopPropagation());
-    document.addEventListener('click',()=>{mesaMenu.hidden=true; mesaTrigger.setAttribute('aria-expanded','false');});
-  }
   const form=document.getElementById('turnForm');
   const dateInput=document.getElementById('turnoData');
   const local=new Date(new Date().getTime()-new Date().getTimezoneOffset()*60000); dateInput.value=local.toISOString().slice(0,10);

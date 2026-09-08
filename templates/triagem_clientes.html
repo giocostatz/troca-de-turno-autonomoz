@@ -11,25 +11,33 @@
   </div>
 
   {% if active_turn %}
-<div class="turno-link-banner reveal delay-1"><div><span>TRIAGEM VINCULADA AO TURNO</span><strong>{{ active_turn.mesa }}</strong><small>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }}</small></div><a class="btn secondary" href="{{ url_for('questionario', turno_id=active_turn.id) }}">IR PARA PASSAGEM →</a></div>
+<div class="turno-link-banner reveal delay-1"><div><span>TRIAGEM VINCULADA AO TURNO · MESA TRAVADA</span><strong>{{ active_turn.mesa }}</strong><small>{{ active_turn.data[8:10] }}/{{ active_turn.data[5:7] }}/{{ active_turn.data[0:4] }} · {{ active_turn.operador }} · Para trocar de mesa, cancele a troca e recomece.</small></div><form method="post" action="{{ url_for('cancelar_troca', turno_id=active_turn.id) }}" onsubmit="return confirm('Cancelar a troca inteira e recomeçar?');"><button class="btn secondary" type="submit">CANCELAR TROCA</button></form></div>
 {% else %}
 <div class="turno-link-banner warning reveal delay-1"><div><span>NENHUM TURNO ABERTO</span><strong>Inicie uma passagem para vincular a triagem.</strong><small>A triagem continua sendo um trabalho separado.</small></div><a class="btn primary" href="{{ url_for('troca_de_turno') }}">INICIAR TURNO →</a></div>
 {% endif %}
 <div class="client-grid reveal delay-2">
     {% for client in clients %}
-    {% if client.soon %}
-      <div class="client-card client-card-soon">
-        <div class="client-kicker">CLIENTE</div>
-        <div class="client-name">{{ client.name }}</div>
-        <div class="client-meta">EM PREPARAÇÃO</div>
-      </div>
+    {% if client.allowed %}
+      {% if client.soon %}
+        <div class="client-card client-card-soon">
+          <div class="client-kicker">CLIENTE · {{ active_turn.mesa }}</div>
+          <div class="client-name">{{ client.name }}</div>
+          <div class="client-meta">EM PREPARAÇÃO</div>
+        </div>
+      {% else %}
+        <a class="client-card" href="{{ client.href }}">
+          <div class="client-kicker">CLIENTE · {{ active_turn.mesa }}</div>
+          <div class="client-name">{{ client.name }}</div>
+          <div class="client-meta">{{ client.cities }} CIDADES · {{ client.drivers }} MOTORISTAS</div>
+          <div class="client-arrow">ABRIR TRIAGEM →</div>
+        </a>
+      {% endif %}
     {% else %}
-      <a class="client-card" href="{{ url_for('triagem_malha', malha=client.key) }}">
-        <div class="client-kicker">CLIENTE</div>
+      <div class="client-card client-card-locked" aria-disabled="true">
+        <div class="client-kicker">CLIENTE · FORA DA MESA</div>
         <div class="client-name">{{ client.name }}</div>
-        <div class="client-meta">{{ client.cities }} CIDADES · {{ client.drivers }} MOTORISTAS</div>
-        <div class="client-arrow">ABRIR TRIAGEM →</div>
-      </a>
+        <div class="client-meta">🔒 INDISPONÍVEL PARA {{ active_turn.mesa }}</div>
+      </div>
     {% endif %}
     {% endfor %}
   </div>
@@ -41,5 +49,12 @@
       <p>MRS, VLI e Rumo já estão disponíveis. Loram e Raízen seguem em preparação.</p>
     </div>
   </div>
+<style>
+.client-card-locked{opacity:.42;filter:saturate(.35);cursor:not-allowed;pointer-events:none;border-style:dashed;}
+.client-card-locked .client-meta{color:#718296;}
+.turno-link-banner form{margin:0;}
+.mesa-locked{cursor:default;opacity:.95;}
+</style>
+
 </div>
 {% endblock %}

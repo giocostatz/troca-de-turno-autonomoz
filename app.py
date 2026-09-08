@@ -1454,6 +1454,20 @@ def focal():
 
 
 
+MESA_CLIENTES = {
+    "MESA 1": {"RUMO"},
+    "MESA 2": {"RUMO"},
+    "MESA 3": {"MOBILIDADE CONTÍNUA"},
+    "MESA 4": {"VLI", "G4S"},
+    "MESA 5": {"MRS", "LORAM", "RAÍZEN"},
+}
+
+def cliente_permitido_na_mesa(mesa, cliente):
+    mesa = (mesa or "").strip().upper()
+    cliente = (cliente or "").strip().upper()
+    return cliente in MESA_CLIENTES.get(mesa, set())
+
+
 @app.route("/troca-de-turno", methods=["GET", "POST"])
 def troca_de_turno():
     mesas = [
@@ -1493,6 +1507,17 @@ def troca_de_turno():
             "icon": "05",
         },
     ]
+
+    if request.method == "GET":
+        # Uma troca em andamento não pode voltar à escolha de mesa.
+        # Para trocar de mesa, o operador precisa cancelar a troca inteira.
+        with get_db() as con:
+            ativo = con.execute(
+                "SELECT id FROM turnos WHERE operador=? AND COALESCE(turno_status,'EM_ANDAMENTO') IN ('EM_ANDAMENTO','AGUARDANDO_TRIAGEM') ORDER BY id DESC LIMIT 1",
+                (get_operator_name(),),
+            ).fetchone()
+        if ativo:
+            return redirect(url_for("questionario", turno_id=ativo["id"]))
 
     if request.method == "POST":
         mesa = (request.form.get("mesa") or "").strip().upper()
@@ -1670,22 +1695,24 @@ def questionario_legacy():
 
 @app.post("/troca-de-turno/<int:turno_id>/alterar-mesa")
 def alterar_mesa_troca(turno_id):
-    """Permite corrigir a mesa enquanto a passagem ainda está em edição."""
-    nova_mesa = (request.form.get("mesa") or "").strip().upper()
-    mesas_validas = {f"MESA {i}" for i in range(1, 6)}
-    if nova_mesa not in mesas_validas:
-        return redirect(url_for("questionario", turno_id=turno_id))
+    # A mesa é definida no início e permanece travada durante toda a troca.
+    # Para corrigir uma escolha, a troca inteira deve ser cancelada e reiniciada.
+    return redirect(url_for("questionario", turno_id=turno_id))
+
+@app.post("/troca-de-turno/<int:turno_id>/cancelar")
+def cancelar_troca(turno_id):
     with get_db() as con:
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno or (turno["operador"] or "") != get_operator_name():
             return redirect(url_for("dashboard"))
-        # A mesa pode ser corrigida somente enquanto a passagem ainda está em edição.
         if (turno["turno_status"] or "EM_ANDAMENTO") not in ("EM_ANDAMENTO", "AGUARDANDO_TRIAGEM"):
-            return redirect(url_for("questionario", turno_id=turno_id))
-        con.execute("UPDATE turnos SET mesa=? WHERE id=?", (nova_mesa, turno_id))
-    session["turno_id"] = turno_id
-    session["turno_mesa"] = nova_mesa
-    return redirect(url_for("questionario", turno_id=turno_id))
+            return redirect(url_for("dashboard"))
+        con.execute("UPDATE turnos SET turno_status='CANCELADA', troca_enviada=0 WHERE id=?", (turno_id,))
+    if session.get("turno_id") == turno_id:
+        session.pop("turno_id", None)
+        session.pop("turno_mesa", None)
+    return redirect(url_for("troca_de_turno"))
+
 
 @app.post("/avisos-operacionais/criar")
 def criar_aviso_operacional():
@@ -1731,6 +1758,10 @@ def questionario():
         avisos_ativos = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
     if not turno:
         return redirect(url_for("troca_de_turno"))
+    if (turno["operador"] or "") != get_operator_name():
+        return redirect(url_for("dashboard"))
+    if (turno["turno_status"] or "EM_ANDAMENTO") not in ("EM_ANDAMENTO", "AGUARDANDO_TRIAGEM"):
+        return redirect(url_for("triagem", turno_id=turno_id))
 
     turn_cards = list(TURN_CARDS)
     if (turno["mesa"] or "") == "MESA 3":
@@ -1780,11 +1811,32 @@ def triagem():
                 ).fetchone()
                 if active_turn:
                     session["turno_id"] = active_turn["id"]
+
+    if active_turn and (active_turn["operador"] or "") != get_operator_name():
+        return redirect(url_for("triagem"))
+
+    # A tela de escolha de malha mostra todas as opções, mas somente as que
+    # pertencem à mesa escolhida ficam habilitadas. A trava também existe no
+    # servidor, para impedir acesso por URL manual.
+    mesa_atual = (active_turn["mesa"] if active_turn else "") or ""
+    for client in clients:
+        client["allowed"] = bool(active_turn) and cliente_permitido_na_mesa(mesa_atual, client["key"])
+        if client["allowed"] and client["key"] in {"MRS", "VLI"}:
+            client["href"] = url_for("triagem_malha", malha=client["key"], turno_id=active_turn["id"])
+        elif client["allowed"] and client["key"] == "RUMO":
+            client["href"] = url_for("triagem_rumo")
+        else:
+            client["href"] = "#"
+
     return render_template("triagem_clientes.html", clients=clients, active_turn=active_turn)
 
 @app.route("/triagem/RUMO")
 def triagem_rumo():
     turno_id = session.get("turno_id")
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+    if not turno or (turno["operador"] or "") != get_operator_name() or not cliente_permitido_na_mesa(turno["mesa"], "RUMO"):
+        return redirect(url_for("triagem", turno_id=turno_id) if turno_id else url_for("troca_de_turno"))
     conn = get_db()
     mesas = []
     total_completed = 0
@@ -1820,6 +1872,10 @@ def triagem_rumo_mesa(mesa):
         return redirect(url_for("triagem_rumo"))
 
     turno_id = session.get("turno_id")
+    with get_db() as con_guard:
+        turno_guard = con_guard.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+    if not turno_guard or (turno_guard["operador"] or "") != get_operator_name() or turno_guard["mesa"] not in {"MESA 1", "MESA 2"}:
+        return redirect(url_for("triagem", turno_id=turno_id) if turno_id else url_for("troca_de_turno"))
     conn = get_db()
     blocos = []
     total_completed = 0
@@ -1856,13 +1912,17 @@ def triagem_rumo_cidade(mesa, cidade):
         return redirect(url_for("triagem_rumo"))
     bloco = next(b for b,cities in RUMO_CITIES[mesa].items() if cidade in cities)
 
+    turno_id = session.get("turno_id")
+    with get_db() as con_guard:
+        turno_guard = con_guard.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+    if not turno_guard or (turno_guard["operador"] or "") != get_operator_name() or turno_guard["mesa"] not in {"MESA 1", "MESA 2"}:
+        return redirect(url_for("triagem", turno_id=turno_id) if turno_id else url_for("troca_de_turno"))
     conn = get_db()
     rows = conn.execute(
         "SELECT nome, telefone, carro, placa FROM motoristas WHERE cliente='RUMO' AND mesa=? AND bloco=? AND cidade=? AND ativo=1 ORDER BY nome",
         (mesa, bloco, cidade)
     ).fetchall()
 
-    turno_id = session.get("turno_id")
     draft = {}
     visited = False
     if turno_id:
@@ -1898,13 +1958,22 @@ def triagem_rumo_cidade(mesa, cidade):
 
 @app.route("/triagem/<malha>")
 def triagem_malha(malha):
-    # Garante que bancos antigos tenham a estrutura usada pelo contexto do turno.
+    # A malha só pode ser aberta se pertencer à mesa escolhida no início.
+    # A validação é feita no servidor para impedir mistura por URL manual.
     ensure_turno_periodo_column()
     malha = malha.upper()
+    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
+    if not turno:
+        return redirect(url_for("triagem"))
+    if (turno["operador"] or "") != get_operator_name():
+        return redirect(url_for("dashboard"))
+    if not cliente_permitido_na_mesa(turno["mesa"], malha):
+        return redirect(url_for("triagem", turno_id=turno_id))
+
     if malha == "MRS":
         drivers = {cidade:list(nomes) for cidade,nomes in MRS_DRIVERS.items()}
-        # Motoristas cadastrados como Jaraguá do Sul passam a aparecer dentro
-        # do card operacional de Corupá, mantendo a origem identificada na interface.
         with get_db() as con:
             jaragua_rows = con.execute(
                 "SELECT nome FROM motoristas WHERE cliente='MRS' AND ativo=1 AND (cidade='Jaraguá do Sul/SC' OR cidade='Jaragua do Sul/SC') ORDER BY nome"
@@ -1913,13 +1982,10 @@ def triagem_malha(malha):
             drivers.setdefault("Corupá/SC", []).extend([r["nome"] for r in jaragua_rows])
     elif malha == "VLI":
         drivers = VLI_DRIVERS
+        jaragua_rows = []
     else:
-        return redirect(url_for("triagem"))
-    turno_id = request.args.get("turno_id", type=int) or session.get("turno_id")
-    with get_db() as con:
-        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone() if turno_id else None
-    if not turno:
-        return redirect(url_for("triagem", turno_id=turno_id) if turno_id else url_for("troca_de_turno"))
+        return redirect(url_for("triagem", turno_id=turno_id))
+
     session["turno_id"] = turno["id"]
     return render_template(
         "triagem_malha.html",
@@ -1935,6 +2001,14 @@ def salvar_triagem():
     data = request.form.get("data") or now_local().strftime("%Y-%m-%d")
     now = now_local().isoformat(timespec="seconds")
     malha = request.form.get("malha", "MRS").upper()
+    turno_id_guard = session.get("turno_id")
+    with get_db() as con_guard:
+        turno_guard = con_guard.execute("SELECT * FROM turnos WHERE id=?", (turno_id_guard,)).fetchone() if turno_id_guard else None
+    if not turno_guard or (turno_guard["operador"] or "") != get_operator_name():
+        return redirect(url_for("triagem"))
+    cliente_guard = "RUMO" if malha.startswith("RUMO - MESA ") else malha
+    if not cliente_permitido_na_mesa(turno_guard["mesa"], cliente_guard):
+        return redirect(url_for("triagem", turno_id=turno_id_guard))
     if malha not in {"MRS", "VLI"} and not malha.startswith("RUMO - MESA "):
         return redirect(url_for("triagem"))
 
