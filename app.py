@@ -627,21 +627,11 @@ def get_visible_notifications(username):
         if target_type == "USER":
             ok = str(target_value or "").strip().lower() == username.lower()
         elif target_type == "MESA":
-            if is_global_admin:
-                ok = True
-            else:
-                # Dynamic table is optional across older DBs; if unavailable, do not expose.
-                try:
-                    c = get_db()
-                    mesa_rows = c.execute(
-                        "SELECT mesa FROM mesa_dinamica WHERE analista=?",
-                        (username,)
-                    ).fetchall()
-                    c.close()
-                    mesas = {str(x[0]) for x in mesa_rows}
-                    ok = str(target_value or "") in mesas
-                except Exception:
-                    ok = False
+            # A Central de Notificações é global: qualquer usuário autenticado
+            # pode visualizar eventos operacionais, independentemente da mesa
+            # em que esteja alocado na dinâmica do dia. O campo target_value
+            # continua preservando a mesa de origem para filtro/contexto.
+            ok = True
         if ok:
             rs = _notification_read_set(read_by)
             visible.append({
