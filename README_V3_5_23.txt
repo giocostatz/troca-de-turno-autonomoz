@@ -9,3 +9,6 @@ Melhoria: Dinâmica das Mesas funcional por ciclo de turno.
 - Usuários comuns visualizam a dinâmica; somente focais editam.
 - Alisson permanece fora da distribuição e como responsável/focal.
 - A clonagem de analistas e o X de remoção continuam funcionando.
+
+
+V4.0 — PAINEL CENTRAL: central de continuidade operacional, filtros por mesa/status, busca, métricas e navegação própria.

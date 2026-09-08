@@ -2403,14 +2403,13 @@ def assumir_passagem(turno_id):
     return redirect(url_for("dashboard"))
 
 
-@app.route("/turnos")
-def turnos_operacao():
-    # A Visibilidade funciona como uma janela operacional de 24 horas.
-    # O relógio começa quando a passagem é efetivamente disponibilizada
-    # (entregue_em). Depois desse prazo, a passagem deixa de ocupar a
-    # Visibilidade, mas permanece integralmente registrada no Histórico.
+@app.route("/painel-central")
+def painel_central():
+    """Central operacional de consulta das passagens de turno."""
+    ensure_turno_periodo_column()
     agora = now_local()
     limite_24h = (agora - timedelta(hours=24)).isoformat(timespec="seconds")
+    inicio_7d = (agora - timedelta(days=7)).isoformat(timespec="seconds")
 
     with get_db() as con:
         turnos = con.execute(
@@ -2432,14 +2431,42 @@ def turnos_operacao():
                   t.data DESC, t.id DESC""",
             (limite_24h, agora.isoformat(timespec="seconds")),
         ).fetchall()
+
+        historico_7d = con.execute(
+            """SELECT COUNT(*) AS n FROM turnos
+               WHERE entregue_em IS NOT NULL
+                 AND entregue_em >= ?
+                 AND entregue_em <= ?""",
+            (inicio_7d, agora.isoformat(timespec="seconds")),
+        ).fetchone()["n"]
+
     mesas = {f"MESA {i}": [] for i in range(1, 6)}
     for t in turnos:
         mesas.setdefault(t["mesa"] or "SEM MESA", []).append(t)
+
+    metricas = {
+        "mesas": 5,
+        "disponiveis": len(turnos),
+        "andamento": sum(1 for t in turnos if t["turno_status"] == "AGUARDANDO_RECEBIMENTO"),
+        "finalizadas": sum(1 for t in turnos if t["recebido_por"]),
+        "historico_7d": historico_7d,
+    }
+
     return render_template(
-        "turnos.html",
+        "painel_central.html",
         mesas=mesas,
+        metricas=metricas,
         visibilidade_limite=limite_24h,
+        agora=agora,
+        current_shift=get_current_shift(agora),
+        operator_name=get_operator_name(),
     )
+
+@app.route("/turnos")
+def turnos_operacao():
+    """Rota legada: mantém links antigos apontando para o Painel Central."""
+    return redirect(url_for("painel_central"))
+
 
 @app.route("/acompanhamento")
 def acompanhamento():
