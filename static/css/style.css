@@ -1192,3 +1192,12 @@ input[type="password"]{
     margin: 10px 0 8px;
   }
 }
+
+/* V3.5.45 — títulos de Controle de Turnos mais próximos dos cards */
+.shift-section .dashboard-current-action{
+  min-height:30px;
+  margin-bottom:2px;
+}
+.shift-section .shift-grid{
+  margin-top:0;
+}
