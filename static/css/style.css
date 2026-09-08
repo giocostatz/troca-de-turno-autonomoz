@@ -1201,3 +1201,20 @@ input[type="password"]{
 .shift-section .shift-grid{
   margin-top:0;
 }
+
+/* V3.5.46 — ajuste fino: somente posição do letreiro e botão de início */
+.shift-section .section-heading{
+  margin-bottom:-4px;
+}
+.shift-section .dashboard-current-action{
+  position:relative !important;
+  top:-8px !important;
+  margin-bottom:-6px;
+}
+@media(max-width:650px){
+  .shift-section .section-heading{margin-bottom:0;}
+  .shift-section .dashboard-current-action{
+    top:-4px !important;
+    margin-bottom:4px;
+  }
+}
