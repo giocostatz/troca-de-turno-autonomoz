@@ -1,10 +1,6 @@
 {% extends "base.html" %}{% set title="Chat" %}
 {% block content %}
 <style>
-.mesa-photo-settings{display:none;margin-left:6px;width:32px;height:32px;border:1px solid #294a68;border-radius:8px;background:#0a1b2c;color:#d7ff3f;cursor:pointer;font-size:15px;align-items:center;justify-content:center;}
-.mesa-photo-settings:hover{border-color:#d7ff3f;background:#10283d;box-shadow:0 0 0 2px rgba(215,255,63,.08);}
-.mesa-photo-settings.visible{display:inline-flex;}
-.mesa-room-img{width:30px;height:30px;display:block;border-radius:8px;object-fit:cover;}
 .mesa-room-icon{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:0 0 30px;}
 .mesa-room-icon img{width:30px;height:30px;display:block;border-radius:8px;object-fit:contain;}
 .mesa-header-icon{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;margin-right:6px;}
@@ -20,15 +16,13 @@
   </div>
   <div class="chat-shell">
     <aside class="chat-sidebar">
-      {% for i in range(1,6) %}<button type="button" class="chat-room {% if i == 1 %}active{% endif %}" data-kind="MESA" data-key="MESA {{ i }}"><span class="mesa-room-icon"><img class="mesa-room-img" data-mesa="{{ i }}" src="{{ mesa_profiles.get(i) or '/static/img/mesa_' ~ i ~ '.png' }}" alt="MESA {{ i }}"></span><div><strong>MESA {{ i }}</strong><small>Canal operacional · alertas</small></div><b class="chat-source-badge" data-source="MESA:MESA {{ i }}"></b></button>{% endfor %}
+      {% for i in range(1,6) %}<button type="button" class="chat-room {% if i == 1 %}active{% endif %}" data-kind="MESA" data-key="MESA {{ i }}"><span class="mesa-room-icon"><img src="/static/img/mesa_{{ i }}.png" alt="ATZ"></span><div><strong>MESA {{ i }}</strong><small>Canal operacional · alertas</small></div><b class="chat-source-badge" data-source="MESA:MESA {{ i }}"></b></button>{% endfor %}
       <button type="button" class="chat-room" data-kind="GERAL" data-key="CCO"><span>📢</span><div><strong>CCO — GERAL</strong><small>Todos os analistas</small></div><b class="chat-source-badge" data-source="GERAL:CCO"></b></button>
       <div class="chat-side-title">ANALISTAS</div>
       {% for u in users %}<button type="button" class="chat-user-row" data-kind="PRIVADA" data-key="{{ u.username }}" data-username="{{ u.username }}"><span class="presence-dot">●</span><div><strong>{{ u.username }}</strong><small class="chat-user-mesa">{{ u.mesa or 'Mesa não vinculada' }}</small></div><b class="chat-source-badge" data-source="PRIVADA:{{ u.username }}"></b></button>{% endfor %}
     </aside>
     <section class="chat-main">
-      <div class="chat-conversation-head"><div><span id="chatChannelIcon" class="mesa-header-icon"><img id="chatChannelIconImg" src="/static/img/mesa_1.png" alt="ATZ"></span>
-      <button id="mesaPhotoSettings" class="mesa-photo-settings" type="button" title="Alterar foto da mesa" aria-label="Alterar foto da mesa">⚙</button>
-      <input id="mesaPhotoInput" type="file" accept="image/*" hidden><strong id="chatChannelName">{{ user_mesas[0] if user_mesas else 'Minha mesa' }}</strong><small id="chatChannelSub">Canal operacional da mesa</small></div><div class="chat-tools"><span class="chat-live">● ATUALIZAÇÃO AUTOMÁTICA</span><div class="chat-font-control" title="Ajuste o tamanho do texto das mensagens"><span>TEXTO</span><button type="button" id="chatFontMinus" aria-label="Diminuir texto">A−</button><b id="chatFontSize">15px</b><button type="button" id="chatFontPlus" aria-label="Aumentar texto">A+</button></div></div></div>
+      <div class="chat-conversation-head"><div><span id="chatChannelIcon" class="mesa-header-icon"><img id="chatChannelIconImg" src="/static/img/mesa_1.png" alt="ATZ"></span><strong id="chatChannelName">{{ user_mesas[0] if user_mesas else 'Minha mesa' }}</strong><small id="chatChannelSub">Canal operacional da mesa</small></div><div class="chat-tools"><span class="chat-live">● ATUALIZAÇÃO AUTOMÁTICA</span><div class="chat-font-control" title="Ajuste o tamanho do texto das mensagens"><span>TEXTO</span><button type="button" id="chatFontMinus" aria-label="Diminuir texto">A−</button><b id="chatFontSize">15px</b><button type="button" id="chatFontPlus" aria-label="Aumentar texto">A+</button></div></div></div>
       <div id="chatSourceNotice" class="chat-source-notice" aria-live="polite"></div>
       <div id="chatMessages" class="chat-messages"><div class="chat-empty">Carregando conversa...</div></div>
       <form id="chatForm" class="chat-compose"><input type="hidden" id="chatKind" value="MESA"><input type="hidden" id="chatKey" value="{{ user_mesa or '' }}"><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Digite sua mensagem..." autocomplete="off"></textarea><button class="btn primary" type="submit">ENVIAR →</button></form>
@@ -38,49 +32,6 @@
 {% endblock %}
 {% block scripts %}
 <script>
-
-let activeMesaForPhoto = null;
-const mesaPhotoMap = {{ mesa_profiles|tojson }};
-
-function updateMesaHeaderPhoto(mesa){
-  const img = document.getElementById('chatChannelIconImg');
-  const src = mesaPhotoMap[String(mesa)] || mesaPhotoMap[mesa] || '/static/img/mesa_'+mesa+'.png';
-  if(img) img.src = src;
-}
-
-function prepareMesaPhotoButton(){
-  const btn = document.getElementById('mesaPhotoSettings');
-  const input = document.getElementById('mesaPhotoInput');
-  if(!btn || !input) return;
-  const currentUser = {{ (session.get("usuario") or session.get("user") or session.get("username") or "")|tojson }};
-  if(String(currentUser).trim().toLowerCase() === 'alisson') btn.classList.add('visible');
-  btn.addEventListener('click', ()=>{ if(activeMesaForPhoto) input.click(); });
-  input.addEventListener('change', (e)=>{
-    const file = e.target.files && e.target.files[0];
-    if(!file || !activeMesaForPhoto) return;
-    if(!file.type.startsWith('image/')) return alert('Selecione uma imagem.');
-    if(file.size > 6*1024*1024) return alert('Escolha uma imagem de até aproximadamente 6 MB.');
-    const reader = new FileReader();
-    reader.onload = async ()=>{
-      try{
-        const res = await fetch('/mesas/perfil-imagem', {
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({mesa:activeMesaForPhoto,image_data:reader.result})
-        });
-        const data = await res.json().catch(()=>({}));
-        if(!res.ok || !data.ok) throw new Error(data.error || 'Não foi possível salvar a imagem.');
-        mesaPhotoMap[String(activeMesaForPhoto)] = reader.result;
-        updateMesaHeaderPhoto(activeMesaForPhoto);
-        document.querySelectorAll('.mesa-room-img[data-mesa="'+activeMesaForPhoto+'"]').forEach(x=>x.src=reader.result);
-        alert('Foto da mesa atualizada.');
-      }catch(err){ alert(err.message); }
-      input.value='';
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 (()=>{
 const el=document.getElementById('chatMessages'), form=document.getElementById('chatForm'), inp=document.getElementById('chatInput'), kind=document.getElementById('chatKind'), key=document.getElementById('chatKey'), name=document.getElementById('chatChannelName'), sub=document.getElementById('chatChannelSub'), icon=document.getElementById('chatChannelIcon'), fontMinus=document.getElementById('chatFontMinus'), fontPlus=document.getElementById('chatFontPlus'), fontLabel=document.getElementById('chatFontSize');
 let ck='MESA', cKey='MESA 1', audioCtx=null, seenUnreadIds=new Set(), unreadInitialized=false;
@@ -94,7 +45,7 @@ function unlockAudio(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window
 function playHorn(){try{unlockAudio();if(!audioCtx)return;const n=audioCtx.currentTime,g=audioCtx.createGain(),o=audioCtx.createOscillator();g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.05,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.25);o.frequency.setValueAtTime(300,n);o.frequency.exponentialRampToValueAtTime(220,n+.23);o.connect(g);g.connect(audioCtx.destination);o.start(n);o.stop(n+.27);}catch(e){}}
 function render(rows){if(!rows.length){el.innerHTML='<div class="chat-empty">Nenhuma mensagem ainda.<br><span>Comece a conversa por aqui.</span></div>';return;}el.innerHTML=rows.map(m=>{const mine=m.sender===operator,sys=Number(m.is_system)===1;return `<div class="chat-message ${mine?'mine':''} ${sys?'system':''}"><span class="chat-sender">${!mine&&!sys?esc(m.sender):''}</span><div class="chat-bubble">${esc(m.message).replace(/\n/g,'<br>')}</div><small>${esc((m.created_at||'').slice(11,16))}</small></div>`}).join('');el.scrollTop=el.scrollHeight;}
 async function load(mark=true){el.innerHTML='<div class="chat-empty">Carregando conversa...</div>';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await fetch(`/chat/messages?kind=${encodeURIComponent(ck)}&key=${encodeURIComponent(cKey)}`,{credentials:'same-origin',cache:'no-store',signal:controller.signal});const text=await r.text();let data;try{data=JSON.parse(text)}catch(_){throw new Error(r.status+' — o servidor retornou uma resposta inválida.')}if(!r.ok)throw new Error(data.error||('Erro HTTP '+r.status));render(Array.isArray(data)?data:[]);if(mark){const ids=(Array.isArray(data)?data:[]).filter(x=>!x.lida&&x.sender!==operator).map(x=>x.id);if(ids.length){const fd=new FormData();ids.forEach(x=>fd.append('message_id',x));fetch('/chat/read',{method:'POST',body:fd,credentials:'same-origin'}).catch(()=>{});}}}catch(err){el.innerHTML=`<div class="chat-empty">${esc(err.name==='AbortError'?'Tempo esgotado ao carregar a conversa.':err.message||'Erro ao carregar conversa.')}</div>`}finally{clearTimeout(timer)}}
-function selectChatTarget(btn){if(!btn)return;unlockAudio();document.querySelectorAll('.chat-room,.chat-user-row').forEach(x=>x.classList.remove('active'));btn.classList.add('active');ck=(btn.dataset.kind||'MESA').toUpperCase();cKey=btn.dataset.key||'';kind.value=ck;key.value=cKey;if(ck==='GERAL'){icon.textContent='📢';name.textContent='CCO — GERAL';sub.textContent='Todos os analistas'}else if(ck==='MESA'){activeMesaForPhoto=parseInt((cKey.match(/(\d+)/)||['','1'])[1],10);updateMesaHeaderPhoto(activeMesaForPhoto);
+function selectChatTarget(btn){if(!btn)return;unlockAudio();document.querySelectorAll('.chat-room,.chat-user-row').forEach(x=>x.classList.remove('active'));btn.classList.add('active');ck=(btn.dataset.kind||'MESA').toUpperCase();cKey=btn.dataset.key||'';kind.value=ck;key.value=cKey;if(ck==='GERAL'){icon.textContent='📢';name.textContent='CCO — GERAL';sub.textContent='Todos os analistas'}else if(ck==='MESA'){
   icon.textContent='';
   const iconImg=document.getElementById('chatChannelIconImg');
   if(iconImg){const m=(cKey.match(/(\\d+)/)||['','1'])[1];iconImg.src='/static/img/mesa_'+m+'.png';iconImg.alt=cKey;}
@@ -110,7 +61,5 @@ async function refreshUnreadSources(playSound=false){try{const r=await fetch('/c
 async function refreshMesaDynamics(){try{const r=await fetch('/chat/dinamica',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)return;const map={};Object.entries(d.assignments||{}).forEach(([mesa,users])=>(users||[]).forEach(u=>{map[u]=map[u]?[...map[u],mesa]:[mesa]}));document.querySelectorAll('.chat-user-row[data-username]').forEach(row=>{const small=row.querySelector('.chat-user-mesa');if(small)small.textContent=(map[row.dataset.username]||[]).join(' · ')||'Mesa não vinculada'})}catch(e){}}
 const initial=document.querySelector('.chat-room[data-kind="MESA"][data-key="MESA 1"]');if(initial)selectChatTarget(initial);else load();refreshUnreadSources(false);refreshMesaDynamics();setInterval(()=>{load(false);refreshUnreadSources(true);refreshMesaDynamics()},5000);
 })();
-
-prepareMesaPhotoButton();
 </script>
 {% endblock %}
