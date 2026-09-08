@@ -1,0 +1,166 @@
+"""Small DB-API compatibility layer: keeps SQLite locally and uses PostgreSQL when DATABASE_URL is set."""
+import re
+import sqlite3 as _sqlite3
+import os
+
+_SQLITE_CONNECT = _sqlite3.connect
+
+_ID_TABLES = {
+    'turnos','triagens','deslocados','os_sla','observacoes','permanencias',
+    'corridas_agendadas','avisos_operacionais','ocorrencias','questionarios',
+    'motoristas','rumo_draft_cities','rumo_draft_triagens','chat_messages',
+    'mesa_dinamica_ciclos','mesa_dinamica_historico','mesa_dinamica_historico_itens',
+    'notifications'
+}
+
+_PRAGMA_RE = re.compile(r'^\s*PRAGMA\s+table_info\(([^)]+)\)\s*;?\s*$', re.I)
+_INSERT_RE = re.compile(r'^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(["\w]+)', re.I)
+
+
+def _translate_sql(sql):
+    sql = re.sub(r"datetime\(\s*'now'\s*\)", 'CURRENT_TIMESTAMP', sql, flags=re.I)
+    sql = re.sub(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', 'INSERT INTO', sql, flags=re.I)
+    sql = sql.replace('?', '%s')
+    sql = re.sub(r'\bAUTOINCREMENT\b', '', sql, flags=re.I)
+    return sql
+
+
+def _pragma_sql(table):
+    table = table.strip().strip('"').strip("'")
+    return """
+        SELECT a.attnum - 1 AS cid,
+               a.attname AS name,
+               pg_catalog.format_type(a.atttypid, a.atttypmod) AS type,
+               CASE WHEN a.attnotnull THEN 1 ELSE 0 END AS notnull,
+               pg_catalog.pg_get_expr(d.adbin, d.adrelid) AS dflt_value,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM pg_index i
+                   WHERE i.indrelid = a.attrelid
+                     AND i.indisprimary
+                     AND a.attnum = ANY(i.indkey)
+               ) THEN 1 ELSE 0 END AS pk
+        FROM pg_catalog.pg_attribute a
+        LEFT JOIN pg_catalog.pg_attrdef d
+          ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+        WHERE a.attrelid = %s::regclass
+          AND a.attnum > 0
+          AND NOT a.attisdropped
+        ORDER BY a.attnum
+    """, (table,)
+
+
+class CursorCompat:
+    def __init__(self, cur):
+        self._cur = cur
+        self._lastrowid = None
+
+    @property
+    def lastrowid(self):
+        return self._lastrowid
+
+    def execute(self, sql, params=None):
+        m = _PRAGMA_RE.match(sql)
+        if m:
+            sql, params = _pragma_sql(m.group(1))
+        else:
+            original = sql
+            sql = _translate_sql(sql)
+            ins = _INSERT_RE.match(original)
+            if ins and ' RETURNING ' not in sql.upper():
+                table = ins.group(1).strip('"').lower()
+                if table in _ID_TABLES:
+                    sql = sql.rstrip().rstrip(';') + ' RETURNING id'
+        try:
+            self._cur.execute(sql, params)
+        except Exception as exc:
+            if exc.__class__.__name__ == 'UniqueViolation':
+                raise _sqlite3.IntegrityError(str(exc)) from exc
+            raise
+        if sql.upper().lstrip().startswith('INSERT') and 'RETURNING ID' in sql.upper():
+            row = self._cur.fetchone()
+            self._lastrowid = row[0] if row else None
+        return self
+
+    def executemany(self, sql, seq_of_params):
+        self._cur.executemany(_translate_sql(sql), seq_of_params)
+        self._lastrowid = None
+        return self
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+    def fetchmany(self, size=None):
+        return self._cur.fetchmany(size) if size is not None else self._cur.fetchmany()
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+    @property
+    def description(self):
+        return self._cur.description
+
+    def close(self):
+        return self._cur.close()
+
+    def __iter__(self):
+        return iter(self._cur)
+
+    def __getattr__(self, name):
+        return getattr(self._cur, name)
+
+
+class ConnectionCompat:
+    def __init__(self, conn):
+        self._conn = conn
+        self.row_factory = None
+
+    def cursor(self):
+        return CursorCompat(self._conn.cursor())
+
+    def execute(self, sql, params=None):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def executemany(self, sql, seq_of_params):
+        cur = self.cursor()
+        cur.executemany(sql, seq_of_params)
+        return cur
+
+    def commit(self):
+        return self._conn.commit()
+
+    def rollback(self):
+        return self._conn.rollback()
+
+    def close(self):
+        return self._conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is None:
+            self.commit()
+        else:
+            self.rollback()
+        self.close()
+        return False
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+def connect(database=None, *args, **kwargs):
+    url = os.environ.get('DATABASE_URL', '').strip()
+    if not url:
+        return _SQLITE_CONNECT(database, *args, **kwargs)
+
+    import psycopg2
+    from psycopg2.extras import DictCursor
+    conn = psycopg2.connect(url, cursor_factory=DictCursor)
+    return ConnectionCompat(conn)
