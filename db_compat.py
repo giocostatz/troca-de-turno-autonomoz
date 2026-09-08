@@ -19,9 +19,12 @@ _INSERT_RE = re.compile(r'^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(["\w]+)', re.I
 
 def _translate_sql(sql):
     sql = re.sub(r"datetime\(\s*'now'\s*\)", 'CURRENT_TIMESTAMP', sql, flags=re.I)
+    had_ignore = bool(re.search(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', sql, flags=re.I))
     sql = re.sub(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', 'INSERT INTO', sql, flags=re.I)
     sql = sql.replace('?', '%s')
     sql = re.sub(r'\bAUTOINCREMENT\b', '', sql, flags=re.I)
+    if had_ignore and not re.search(r'\bON\s+CONFLICT\b', sql, flags=re.I):
+        sql = sql.rstrip().rstrip(';') + ' ON CONFLICT DO NOTHING'
     return sql
 
 
@@ -73,8 +76,11 @@ class CursorCompat:
         try:
             self._cur.execute(sql, params)
         except Exception as exc:
-            if exc.__class__.__name__ == 'UniqueViolation':
+            name = exc.__class__.__name__
+            if name == 'UniqueViolation':
                 raise _sqlite3.IntegrityError(str(exc)) from exc
+            if name in {'OperationalError', 'UndefinedTable', 'UndefinedColumn', 'SyntaxError'}:
+                raise _sqlite3.OperationalError(str(exc)) from exc
             raise
         if sql.upper().lstrip().startswith('INSERT') and 'RETURNING ID' in sql.upper():
             row = self._cur.fetchone()
