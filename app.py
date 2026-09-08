@@ -746,7 +746,13 @@ def dashboard():
         active_turn = None
         if current_shift:
             shift_date = turno_business_date(now, current_shift)
-            active_turn = con.execute("SELECT * FROM turnos WHERE operador=? AND data=? AND periodo=? ORDER BY id DESC LIMIT 1", (operator, shift_date, current_shift["code"])).fetchone()
+            active_turn = con.execute(
+                """SELECT * FROM turnos
+                   WHERE operador=? AND data=? AND periodo=?
+                     AND COALESCE(turno_status,'EM_ANDAMENTO') IN ('EM_ANDAMENTO','AGUARDANDO_TRIAGEM')
+                   ORDER BY id DESC LIMIT 1""",
+                (operator, shift_date, current_shift["code"]),
+            ).fetchone()
         shift_cards=[]
         for sh in SHIFT_WINDOWS:
             d=turno_business_date(now, sh)
@@ -1691,17 +1697,38 @@ def alterar_mesa_troca(turno_id):
 
 @app.post("/troca-de-turno/<int:turno_id>/cancelar")
 def cancelar_troca(turno_id):
+    """Cancela e elimina integralmente um rascunho de troca ainda não publicado.
+
+    Cancelar não é um estado de retomada: a troca é descartada e o analista
+    volta ao início para montar uma nova passagem do zero.
+    """
     with get_db() as con:
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno or (turno["operador"] or "") != get_operator_name():
             return redirect(url_for("dashboard"))
         if (turno["turno_status"] or "EM_ANDAMENTO") not in ("EM_ANDAMENTO", "AGUARDANDO_TRIAGEM"):
             return redirect(url_for("dashboard"))
-        con.execute("UPDATE turnos SET turno_status='CANCELADA', troca_enviada=0 WHERE id=?", (turno_id,))
+
+        # Remove todos os dados vinculados ao rascunho antes de apagar o turno.
+        # Assim, uma nova passagem não herda nada da tentativa cancelada.
+        child_tables = (
+            "questionarios", "triagens", "deslocados", "os_sla",
+            "observacoes", "permanencias", "corridas_agendadas",
+            "rumo_draft_triagens", "rumo_draft_cities",
+        )
+        for table in child_tables:
+            try:
+                con.execute(f"DELETE FROM {table} WHERE turno_id=?", (turno_id,))
+            except sqlite3.OperationalError:
+                # Algumas instalações antigas podem ainda não possuir uma
+                # tabela de rascunho; isso não impede o cancelamento.
+                pass
+        con.execute("DELETE FROM turnos WHERE id=?", (turno_id,))
+
     if session.get("turno_id") == turno_id:
         session.pop("turno_id", None)
         session.pop("turno_mesa", None)
-    return redirect(url_for("troca_de_turno"))
+    return redirect(url_for("dashboard"))
 
 
 @app.post("/avisos-operacionais/criar")
