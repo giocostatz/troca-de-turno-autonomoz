@@ -31,7 +31,8 @@
         </div>
       </div>
       <a class="chat-top-link" href="{{ url_for('chat') }}" title="Chat interno">
-        <span>💬</span><span>CHAT</span><b id="chatUnreadBadge" class="chat-unread-badge"></b>
+        <span>💬</span><span>CHAT</span><button id="notificationsButton" class="top-notifications-btn" type="button" title="Notificações">🔔 <span>NOTIFICAÇÕES</span><b id="notificationBadge" hidden>0</b></button>
+<b id="chatUnreadBadge" class="chat-unread-badge"></b>
       </a>
       {% if is_focal_user and request.endpoint == 'dashboard' %}
       <a class="mesas-top-link" href="{{ url_for('mesas') }}" title="Dinâmica das mesas">
@@ -60,5 +61,111 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script>
 {% block scripts %}{% endblock %}
+
+<div id="notificationPanel" class="notification-panel" aria-hidden="true">
+  <div class="notification-head">
+    <div>
+      <strong>CENTRAL DE NOTIFICAÇÕES</strong>
+      <small id="notificationCount">Nenhuma notificação nova</small>
+    </div>
+    <button type="button" id="markAllNotifications">✓ MARCAR TODAS COMO LIDAS</button>
+  </div>
+  <div class="notification-filters">
+    <button class="notif-filter active" data-filter="ALL">TODAS</button>
+    <button class="notif-filter" data-filter="PASSAGEM">PASSAGENS</button>
+    <button class="notif-filter" data-filter="MESAS">MESAS</button>
+    <button class="notif-filter" data-filter="OCORRENCIAS">OCORRÊNCIAS</button>
+    <button class="notif-filter" data-filter="CHAT">CHAT</button>
+    <button class="notif-filter" data-filter="INFO">SISTEMA</button>
+  </div>
+  <div id="notificationList" class="notification-list">
+    <div class="notification-empty">Nenhuma notificação.</div>
+  </div>
+</div>
+
+
+<style>
+.top-notifications-btn{position:relative;display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:#dbe7f0;padding:9px 11px;border-radius:9px;font-weight:800;font-size:11px;cursor:pointer}
+.top-notifications-btn:hover{background:#10283d;color:#d7ff3f}
+.top-notifications-btn b{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#ff6b35;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+.notification-panel{position:fixed;top:64px;right:22px;width:520px;max-height:72vh;background:#071423;border:1px solid #214665;border-radius:16px;box-shadow:0 18px 45px rgba(0,0,0,.45);z-index:9999;display:none;overflow:hidden}
+.notification-panel.open{display:block}
+.notification-head{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border-bottom:1px solid #183750}
+.notification-head strong{display:block;color:#f3f7fb;font-size:13px;letter-spacing:.5px}
+.notification-head small{display:block;color:#7e97ac;margin-top:4px;font-size:11px}
+.notification-head button{border:0;background:transparent;color:#8fb0c7;font-size:10px;font-weight:800;cursor:pointer}
+.notification-head button:hover{color:#d7ff3f}
+.notification-filters{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid #143149;overflow:auto}
+.notif-filter{border:1px solid #1b3c58;background:#0a1b2b;color:#91a8ba;border-radius:7px;padding:7px 9px;font-size:9px;font-weight:800;white-space:nowrap;cursor:pointer}
+.notif-filter.active{background:#d7ff3f;color:#10243b;border-color:#d7ff3f}
+.notification-list{max-height:52vh;overflow:auto}
+.notification-item{display:block;padding:14px 16px;border-bottom:1px solid #112b42;color:inherit;text-decoration:none;cursor:pointer}
+.notification-item:hover{background:#0c2134}
+.notification-item.unread{border-left:3px solid #d7ff3f;background:#0a1d2e}
+.notification-item .ni-top{display:flex;justify-content:space-between;gap:10px}
+.notification-item .ni-kind{font-size:9px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:#64b3ff}
+.notification-item .ni-time{font-size:9px;color:#668198}
+.notification-item .ni-title{font-size:13px;font-weight:800;color:#edf4f9;margin:6px 0 3px}
+.notification-item .ni-msg{font-size:12px;line-height:1.45;color:#a7bac9}
+.notification-empty{padding:35px 20px;text-align:center;color:#71899e;font-size:12px}
+@media(max-width:650px){.notification-panel{left:12px;right:12px;top:58px;width:auto}.top-notifications-btn span{display:none}}
+</style>
+<script>
+(function(){
+  let notifications=[];
+  let currentFilter='ALL';
+  const btn=document.getElementById('notificationsButton');
+  const panel=document.getElementById('notificationPanel');
+  const badge=document.getElementById('notificationBadge');
+  const list=document.getElementById('notificationList');
+  const count=document.getElementById('notificationCount');
+
+  function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+  function fmtTime(v){
+    if(!v)return '';
+    try{return new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return v;}
+  }
+  function render(){
+    const shown=notifications.filter(n=>currentFilter==='ALL'||n.kind===currentFilter);
+    if(!shown.length){list.innerHTML='<div class="notification-empty">Nenhuma notificação neste filtro.</div>';}
+    else list.innerHTML=shown.map(n=>`
+      <a class="notification-item ${n.read?'':'unread'}" data-id="${n.id}" ${n.link?'href="'+esc(n.link)+'"':''}>
+        <div class="ni-top"><span class="ni-kind">${esc(n.kind)}</span><span class="ni-time">${esc(fmtTime(n.created_at))}</span></div>
+        <div class="ni-title">${esc(n.title)}</div><div class="ni-msg">${esc(n.message)}</div>
+      </a>`).join('');
+    const unread=notifications.filter(n=>!n.read).length;
+    badge.hidden=!unread; badge.textContent=unread>99?'99+':unread;
+    count.textContent=unread?`${unread} não lida${unread>1?'s':''}`:'Tudo lido';
+  }
+  async function load(){
+    try{
+      const r=await fetch('/notificacoes',{cache:'no-store'});
+      const d=await r.json();
+      if(d.ok){notifications=d.items||[];render();}
+    }catch(e){}
+  }
+  if(btn){
+    btn.addEventListener('click',()=>{panel.classList.toggle('open');panel.setAttribute('aria-hidden',panel.classList.contains('open')?'false':'true');load();});
+  }
+  document.addEventListener('click',async e=>{
+    const item=e.target.closest('.notification-item');
+    if(!item)return;
+    const id=item.dataset.id;
+    try{await fetch('/notificacoes/'+id+'/ler',{method:'POST'});}catch(err){}
+    setTimeout(load,80);
+  });
+  document.getElementById('markAllNotifications')?.addEventListener('click',async()=>{
+    try{await fetch('/notificacoes/ler-todas',{method:'POST'});}catch(e){}
+    await load();
+  });
+  document.querySelectorAll('.notif-filter').forEach(f=>f.addEventListener('click',()=>{
+    document.querySelectorAll('.notif-filter').forEach(x=>x.classList.remove('active'));
+    f.classList.add('active');currentFilter=f.dataset.filter;render();
+  }));
+  load();
+  setInterval(load,5000);
+})();
+</script>
+
 </body>
 </html>

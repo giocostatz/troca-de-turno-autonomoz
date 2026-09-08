@@ -570,6 +570,126 @@ def require_login():
         return redirect(url_for("login"))
 
 
+
+def ensure_notifications_tables():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'INFO',
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            target_type TEXT NOT NULL DEFAULT 'ALL',
+            target_value TEXT,
+            link TEXT,
+            read_by TEXT
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+def _notification_read_set(value):
+    if not value:
+        return set()
+    return {x.strip() for x in str(value).split(",") if x.strip()}
+
+def create_notification(kind, title, message, target_type="ALL", target_value=None, link=None):
+    ensure_notifications_tables()
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO notifications (created_at, kind, title, message, target_type, target_value, link, read_by) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, '')",
+        (datetime.now().isoformat(timespec="seconds"), kind, title, message, target_type, target_value, link)
+    )
+    conn.commit()
+    conn.close()
+
+def get_visible_notifications(username):
+    ensure_notifications_tables()
+    username = str(username or "").strip()
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT id, created_at, kind, title, message, target_type, target_value, link, read_by "
+        "FROM notifications ORDER BY id DESC LIMIT 150"
+    ).fetchall()
+    conn.close()
+
+    is_global_admin = username.lower() in {"alisson", "supervisão"}
+    visible = []
+    for r in rows:
+        nid, created_at, kind, title, message, target_type, target_value, link, read_by = r
+        ok = target_type == "ALL"
+        if target_type == "USER":
+            ok = str(target_value or "").strip().lower() == username.lower()
+        elif target_type == "MESA":
+            if is_global_admin:
+                ok = True
+            else:
+                # Dynamic table is optional across older DBs; if unavailable, do not expose.
+                try:
+                    c = get_db()
+                    mesa_rows = c.execute(
+                        "SELECT mesa FROM mesa_dinamica WHERE analista=?",
+                        (username,)
+                    ).fetchall()
+                    c.close()
+                    mesas = {str(x[0]) for x in mesa_rows}
+                    ok = str(target_value or "") in mesas
+                except Exception:
+                    ok = False
+        if ok:
+            rs = _notification_read_set(read_by)
+            visible.append({
+                "id": nid, "created_at": created_at, "kind": kind,
+                "title": title, "message": message,
+                "target_type": target_type, "target_value": target_value,
+                "link": link, "read": username in rs
+            })
+    return visible
+
+def mark_notification_read(notification_id, username):
+    ensure_notifications_tables()
+    conn = get_db()
+    row = conn.execute("SELECT read_by FROM notifications WHERE id=?", (notification_id,)).fetchone()
+    if not row:
+        conn.close()
+        return False
+    users = _notification_read_set(row[0])
+    users.add(str(username or "").strip())
+    conn.execute("UPDATE notifications SET read_by=? WHERE id=?", (",".join(sorted(users)), notification_id))
+    conn.commit()
+    conn.close()
+    return True
+
+
+@app.route('/notificacoes')
+def notificacoes():
+    username = session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")
+    if not username:
+        return jsonify({"ok": False, "error": "Não autenticado"}), 401
+    items = get_visible_notifications(username)
+    return jsonify({"ok": True, "items": items, "unread": sum(1 for x in items if not x["read"])})
+
+@app.route('/notificacoes/<int:notification_id>/ler', methods=['POST'])
+def notificacoes_ler(notification_id):
+    username = session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")
+    if not username:
+        return jsonify({"ok": False, "error": "Não autenticado"}), 401
+    return jsonify({"ok": mark_notification_read(notification_id, username)})
+
+@app.route('/notificacoes/ler-todas', methods=['POST'])
+def notificacoes_ler_todas():
+    username = session.get("usuario") or session.get("user") or session.get("username") or session.get("login_user") or session.get("operator_name")
+    if not username:
+        return jsonify({"ok": False, "error": "Não autenticado"}), 401
+    ensure_notifications_tables()
+    items = get_visible_notifications(username)
+    for item in items:
+        if not item["read"]:
+            mark_notification_read(item["id"], username)
+    return jsonify({"ok": True})
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
