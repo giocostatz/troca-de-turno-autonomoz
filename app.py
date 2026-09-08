@@ -1,4 +1,5 @@
 from flask import Flask, render_template, request, redirect, url_for, session, jsonify
+from urllib.parse import quote
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -594,16 +595,19 @@ def _notification_read_set(value):
         return set()
     return {x.strip() for x in str(value).split(",") if x.strip()}
 
-def create_notification(kind, title, message, target_type="ALL", target_value=None, link=None):
+def create_notification(kind, title, message, target_type="ALL", target_value=None, link=None, read_for=None):
     ensure_notifications_tables()
     conn = get_db()
-    conn.execute(
+    read_by = str(read_for or "").strip()
+    cur = conn.execute(
         "INSERT INTO notifications (created_at, kind, title, message, target_type, target_value, link, read_by) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, '')",
-        (datetime.now().isoformat(timespec="seconds"), kind, title, message, target_type, target_value, link)
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (datetime.now().isoformat(timespec="seconds"), kind, title, message, target_type, target_value, link, read_by)
     )
     conn.commit()
+    nid = cur.lastrowid
     conn.close()
+    return nid
 
 def get_visible_notifications(username):
     ensure_notifications_tables()
@@ -1090,7 +1094,40 @@ def chat_send():
     with get_db() as con:
         cur=con.execute("""INSERT INTO chat_messages(sender,recipient,channel_type,channel_key,message,created_at)
                            VALUES(?,?,?,?,?,?)""",(user,recipient,kind,key,msg,now))
-    return jsonify({"ok":True,"id":cur.lastrowid})
+        message_id=cur.lastrowid
+
+    # Toda nova mensagem também gera uma notificação na Central,
+    # apontando diretamente para o canal/conversa correspondente.
+    if kind == "MESA":
+        create_notification(
+            "CHAT",
+            f"Nova mensagem · {key}",
+            f"{user}: {msg}",
+            target_type="MESA",
+            target_value=key,
+            link=f"/chat?kind=MESA&key={quote(key)}",
+            read_for=user
+        )
+    elif kind == "PRIVADA":
+        create_notification(
+            "CHAT",
+            f"Nova mensagem de {user}",
+            msg,
+            target_type="USER",
+            target_value=recipient,
+            link=f"/chat?kind=PRIVADA&key={quote(user)}"
+        )
+    else:  # GERAL
+        create_notification(
+            "CHAT",
+            "Nova mensagem · CCO — GERAL",
+            f"{user}: {msg}",
+            target_type="ALL",
+            link="/chat?kind=GERAL&key=CCO",
+            read_for=user
+        )
+
+    return jsonify({"ok":True,"id":message_id})
 
 @app.post("/chat/read")
 def chat_read():
@@ -1159,6 +1196,15 @@ def notify_mesa_passage(turno_id):
              f"ABRA A VISIBILIDADE PARA LER E ASSUMIR.")
         con.execute("""INSERT INTO chat_messages(sender,channel_type,channel_key,message,turn_id,is_system,created_at)
                        VALUES(?,?,?,?,?,1,?)""",("ATZ TURNO","MESA",t["mesa"],msg,turno_id,now))
+    create_notification(
+        "PASSAGENS",
+        "Nova passagem de turno",
+        f'{t["mesa"]} · {t["periodo"] or "TURNO"} · {t["operador"]} disponibilizou uma nova passagem.',
+        target_type="MESA",
+        target_value=t["mesa"],
+        link="/turnos",
+        read_for=t["operador"]
+    )
 
 @app.route("/sla")
 def sla():
