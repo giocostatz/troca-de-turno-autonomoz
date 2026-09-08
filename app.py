@@ -1194,14 +1194,16 @@ def notify_mesa_passage(turno_id):
              f"ABRA A VISIBILIDADE PARA LER E ASSUMIR.")
         con.execute("""INSERT INTO chat_messages(sender,channel_type,channel_key,message,turn_id,is_system,created_at)
                        VALUES(?,?,?,?,?,1,?)""",("ATZ TURNO","MESA",t["mesa"],msg,turno_id,now))
+    # A notificação nasce NÃO LIDA para todos os usuários que podem vê-la,
+    # inclusive para o operador que gerou o evento. O badge só diminui quando
+    # o usuário abre/clica na notificação ou usa "marcar todas como lidas".
     create_notification(
         "PASSAGENS",
         "Nova passagem de turno",
         f'{t["mesa"]} · {t["periodo"] or "TURNO"} · {t["operador"]} disponibilizou uma nova passagem.',
         target_type="MESA",
         target_value=t["mesa"],
-        link="/turnos",
-        read_for=t["operador"]
+        link="/turnos"
     )
 
 @app.route("/sla")
