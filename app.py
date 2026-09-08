@@ -711,26 +711,6 @@ def perfil_salvar():
     conn.close()
     return redirect(url_for("index"))
 
-@app.route('/perfil/salvar', methods=['POST'])
-def perfil_salvar():
-    username = session.get("usuario") or session.get("user") or session.get("username")
-    if not username:
-        return redirect(url_for("login"))
-    display_name = (request.form.get("display_name") or username).strip()
-    avatar = (request.form.get("avatar") or "").strip() or None
-    if not display_name:
-        display_name = username
-    ensure_user_profiles_table()
-    conn = get_db()
-    conn.execute(
-        "INSERT INTO user_profiles (username, display_name, avatar) VALUES (?, ?, ?) "
-        "ON CONFLICT(username) DO UPDATE SET display_name=excluded.display_name, avatar=excluded.avatar",
-        (username, display_name, avatar)
-    )
-    conn.commit()
-    conn.close()
-    return redirect(url_for("perfil"))
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
     error = None
