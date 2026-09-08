@@ -1218,3 +1218,15 @@ input[type="password"]{
     margin-bottom:4px;
   }
 }
+
+/* V3.5.47 — ajuste fino: afastar o botão dos cards sem alterar o restante */
+.shift-section .dashboard-current-action{
+  top:-12px !important;
+  margin-bottom:2px !important;
+}
+@media(max-width:650px){
+  .shift-section .dashboard-current-action{
+    top:-6px !important;
+    margin-bottom:6px !important;
+  }
+}
