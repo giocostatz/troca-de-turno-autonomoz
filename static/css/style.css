@@ -1155,3 +1155,40 @@ input[type="password"]{
 /* Dinâmica das mesas — card compacto no dashboard */
 .mesa-dinamica-dashboard-card{display:grid;grid-template-columns:220px 1fr auto;gap:18px;align-items:center;margin-top:18px;padding:18px 22px;border:1px solid rgba(242,140,40,.92);border-radius:18px;background:linear-gradient(110deg,rgba(36,49,64,.99),rgba(10,25,41,.99));box-shadow:0 0 0 1px rgba(242,140,40,.14),0 18px 42px rgba(0,0,0,.22),0 0 28px rgba(242,140,40,.06);position:relative;overflow:hidden}.mesa-dinamica-dashboard-card:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:#f28c28}.mesa-dinamica-dashboard-card:hover{border-color:#ff9f3f;box-shadow:0 0 0 1px rgba(242,140,40,.18),0 20px 44px rgba(0,0,0,.24),0 0 30px rgba(242,140,40,.08)}
 .mesa-dinamica-dashboard-copy span{display:block;color:#8ed39a;font-size:8px;font-weight:900;letter-spacing:.11em;margin-bottom:5px}.mesa-dinamica-dashboard-copy strong{display:block;font-size:20px;color:#f1f6fb}.mesa-dinamica-dashboard-copy small{display:block;color:#9ab0c2;font-size:9px;margin-top:6px;line-height:1.4}.mesa-dinamica-mini-grid{display:grid;grid-template-columns:repeat(5,minmax(100px,1fr));gap:7px}.mesa-dinamica-mini{min-height:52px;padding:9px 10px;border:1px solid rgba(88,161,220,.15);border-radius:10px;background:rgba(4,16,27,.48)}.mesa-dinamica-mini b{display:block;color:#d7ff3f;font-size:8px;margin-bottom:5px}.mesa-dinamica-mini div{color:#d8e2ea;font-size:8px;line-height:1.35}.mesa-dinamica-mini div span{color:#718ba1}.mesa-dinamica-card-action{display:flex;align-items:center;gap:9px;padding:11px 14px;border:1px solid rgba(215,255,63,.3);border-radius:10px;background:rgba(215,255,63,.07);color:#d7ff3f;font-size:8px;font-weight:900;white-space:nowrap}.mesa-dinamica-card-action b{font-size:14px}@media(max-width:1050px){.mesa-dinamica-dashboard-card{grid-template-columns:1fr}.mesa-dinamica-mini-grid{grid-template-columns:repeat(2,1fr)}.mesa-dinamica-card-action{justify-self:start}}
+
+
+/* V3.5.36 — relógio acima do botão de iniciar passagem */
+.shift-section {
+  position: relative;
+}
+
+.shift-section .dashboard-current-action {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 42px;
+  margin: 0 0 8px;
+  z-index: 3;
+}
+
+.shift-section .section-heading {
+  position: relative;
+  z-index: 2;
+}
+
+.shift-section .live-clock {
+  display: block;
+  margin-left: auto;
+  margin-top: 2px;
+}
+
+@media (max-width: 650px) {
+  .shift-section .dashboard-current-action {
+    position: relative !important;
+    justify-content: flex-start;
+    margin: 10px 0 8px;
+  }
+}
