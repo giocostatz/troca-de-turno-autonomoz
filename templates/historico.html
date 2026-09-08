@@ -2,8 +2,8 @@
 <div class="top history-unified-top">
   <div>
     <div class="eyebrow">ARQUIVO OPERACIONAL</div>
-    <h1>HISTÓRICO</h1>
-    <div class="subtitle">Todas as trocas de turno registradas no portal, organizadas por turno, mesa e analista.</div>
+    <h1>{% if mesa != 'TODAS' %}HISTÓRICO · {{ mesa }}{% else %}HISTÓRICO{% endif %}</h1>
+    <div class="subtitle">{% if mesa != 'TODAS' %}Passagens registradas para {{ mesa }}, organizadas por turno e analista.{% else %}Todas as trocas de turno registradas no portal, organizadas por turno, mesa e analista.{% endif %}</div>
   </div>
   <a class="btn secondary" href="{{ url_for('dashboard') }}">⌂ INÍCIO</a>
 </div>
