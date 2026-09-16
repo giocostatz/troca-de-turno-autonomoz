@@ -16,7 +16,7 @@ def now_local():
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'troca-de-turno-prototipo-local')
-app.config['TRUSTED_HOSTS'] = ['localhost', '127.0.0.1', 'trocadeturnoautonomoz.localhost', '.onrender.com']
+app.config['TRUSTED_HOSTS'] = ['localhost', '127.0.0.1', 'trocadeturnoautonomoz.localhost', '.onrender.com', '.fly.dev']
 APP_USER = os.environ.get('APP_USER', 'gio')
 APP_PASSWORD = os.environ.get('APP_PASSWORD', 'autonomoz')
 
