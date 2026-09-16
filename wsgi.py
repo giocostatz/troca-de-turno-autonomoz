@@ -1,0 +1,74 @@
+"""Render entrypoint: use Supabase as the persistent PostgreSQL backend and
+keep the operational History permanent while retaining optional date filtering.
+"""
+import os
+
+supabase_url = os.environ.get("SUPABASE_DATABASE_URL", "").strip()
+if supabase_url:
+    os.environ["DATABASE_URL"] = supabase_url
+
+import app as _base
+from flask import render_template, request
+
+app = _base.app
+
+
+def historico_permanente():
+    """Show the complete permanent archive unless a date is selected."""
+    _base.ensure_turno_periodo_column()
+    data = (request.args.get("data") or "").strip()
+    periodo = (request.args.get("periodo") or "TODOS").strip()
+    mesa = (request.args.get("mesa") or "TODAS").strip().upper()
+    operador = (request.args.get("operador") or "TODOS").strip()
+
+    where = []
+    params = []
+    if data:
+        where.append("t.data=?")
+        params.append(data)
+    if periodo != "TODOS":
+        where.append("t.periodo=?")
+        params.append(periodo)
+    if mesa != "TODAS":
+        where.append("t.mesa=?")
+        params.append(mesa)
+    if operador != "TODOS":
+        where.append("t.operador=?")
+        params.append(operador)
+
+    with _base.get_db() as con:
+        turnos = con.execute(
+            f"""SELECT t.*,
+                      (SELECT COUNT(*) FROM questionarios q WHERE q.turno_id=t.id) AS total_passagem,
+                      (SELECT COUNT(*) FROM triagens tr WHERE tr.turno_id=t.id AND tr.mostrar=1) AS total_triagem,
+                      (SELECT COUNT(*) FROM deslocados d WHERE d.turno_id=t.id) AS total_deslocados,
+                      (SELECT COUNT(*) FROM ocorrencias o WHERE o.turno_id=t.id) AS total_ocorrencias,
+                      (SELECT COUNT(*) FROM os_sla s WHERE s.turno_id=t.id) AS total_os,
+                      (SELECT COUNT(*) FROM permanencias p WHERE p.turno_id=t.id) AS total_permanencias,
+                      (SELECT COUNT(*) FROM corridas_agendadas c WHERE c.turno_id=t.id) AS total_agendadas
+               FROM turnos t
+               {('WHERE ' + ' AND '.join(where)) if where else ''}
+               ORDER BY CASE t.periodo WHEN '1º TURNO' THEN 1 WHEN '2º TURNO' THEN 2 WHEN '3º TURNO' THEN 3 ELSE 9 END,
+                        CASE t.mesa WHEN 'MESA 1' THEN 1 WHEN 'MESA 2' THEN 2 WHEN 'MESA 3' THEN 3 WHEN 'MESA 4' THEN 4 WHEN 'MESA 5' THEN 5 ELSE 9 END,
+                        t.id DESC""",
+            tuple(params),
+        ).fetchall()
+
+        detalhes = {}
+        for t in turnos:
+            tid = t["id"]
+            detalhes[tid] = {
+                "questionarios": con.execute("SELECT secao, pergunta, resposta FROM questionarios WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "triagens": con.execute("SELECT malha, cidade, motorista, jornada, status, mostrar FROM triagens WHERE turno_id=? ORDER BY CASE WHEN malha='MRS' THEN 1 WHEN malha='VLI' THEN 2 WHEN malha LIKE 'RUMO - %' THEN 3 ELSE 4 END, malha, cidade, motorista", (tid,)).fetchall(),
+                "deslocados": con.execute("SELECT motorista, origem, destino, criado_em FROM deslocados WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "ocorrencias": con.execute("SELECT categoria, classificacao, os, municipio_local, descricao, criado_em FROM ocorrencias WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "os_sla": con.execute("SELECT os, cliente, tipo, cidade, disparo, aceite, agendamento, chegada, resultado FROM os_sla WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "observacoes": con.execute("SELECT texto, criado_em FROM observacoes WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "permanencias": con.execute("SELECT local, motorista, ate_horas, observacao, criado_em FROM permanencias WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+                "corridas_agendadas": con.execute("SELECT os, cliente, regiao, horario, criado_em FROM corridas_agendadas WHERE turno_id=? ORDER BY id", (tid,)).fetchall(),
+            }
+
+    return render_template("historico.html", turnos=turnos, detalhes=detalhes, data=data, periodo=periodo, mesa=mesa, operador=operador, operadores=_base.OPERATORS)
+
+
+app.view_functions["historico"] = historico_permanente
