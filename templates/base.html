@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       badge.textContent=d.unread>0?d.unread:''; badge.style.display=d.unread>0?'inline-flex':'none';
     }catch(e){}
   }
-  refreshChatBadge(); setInterval(refreshChatBadge,5000);
+  refreshChatBadge(); setInterval(refreshChatBadge,20000);
 });
 </script>
 {% block scripts %}{% endblock %}
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     f.classList.add('active');currentFilter=f.dataset.filter;render();
   }));
   load();
-  setInterval(load,5000);
+  setInterval(load,20000);
 })();
 </script>
 
