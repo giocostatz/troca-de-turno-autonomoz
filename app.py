@@ -1513,7 +1513,7 @@ def troca_de_turno():
                 (get_operator_name(),),
             ).fetchone()
         if ativo:
-            return redirect(url_for("questionario", turno_id=ativo["id"]))
+            return redirect(url_for("turno_opcoes", turno_id=ativo["id"]))
 
     if request.method == "POST":
         mesa = (request.form.get("mesa") or "").strip().upper()
@@ -1548,13 +1548,35 @@ def troca_de_turno():
                 turno_id = cur.lastrowid
         session["turno_id"] = turno_id
         session["turno_mesa"] = mesa
-        return redirect(url_for("questionario", turno_id=turno_id))
+        return redirect(url_for("turno_opcoes", turno_id=turno_id))
 
     return render_template(
         "troca_mesas.html",
         mesas=mesas,
         operator_name=get_operator_name(),
         data_default=now_local().strftime("%Y-%m-%d"),
+    )
+
+
+@app.route("/turno/<int:turno_id>/opcoes")
+def turno_opcoes(turno_id):
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("troca_de_turno"))
+        if (turno["operador"] or "") != get_operator_name():
+            return redirect(url_for("dashboard"))
+        total_triagem = con.execute(
+            "SELECT COUNT(*) n FROM triagens WHERE turno_id=?", (turno_id,)
+        ).fetchone()["n"]
+    session["turno_id"] = turno_id
+    session["turno_mesa"] = turno["mesa"]
+    return render_template(
+        "turno_opcoes.html",
+        turno=turno,
+        turno_id=turno_id,
+        troca_concluida=bool(turno["troca_enviada"]),
+        triagem_iniciada=total_triagem > 0,
     )
 
 
@@ -1778,7 +1800,7 @@ def questionario():
     if (turno["operador"] or "") != get_operator_name():
         return redirect(url_for("dashboard"))
     if (turno["turno_status"] or "EM_ANDAMENTO") not in ("EM_ANDAMENTO", "AGUARDANDO_TRIAGEM"):
-        return redirect(url_for("triagem", turno_id=turno_id))
+        return redirect(url_for("turno_opcoes", turno_id=turno_id))
 
     turn_cards = list(TURN_CARDS)
     if (turno["mesa"] or "") == "MESA 3":
@@ -2314,13 +2336,80 @@ def passagem_recebimento(turno_id):
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno:
             return redirect(url_for("dashboard"))
-        qrows = con.execute(
-            "SELECT secao, pergunta, resposta, criado_em FROM questionarios WHERE turno_id=? ORDER BY id",
-            (turno_id,),
-        ).fetchall()
+        total_triagem = con.execute(
+            "SELECT COUNT(*) n FROM triagens WHERE turno_id=? AND mostrar=1", (turno_id,)
+        ).fetchone()["n"]
+        total_itens_troca = con.execute(
+            "SELECT COUNT(*) n FROM questionarios WHERE turno_id=?", (turno_id,)
+        ).fetchone()["n"]
+        agora = now_local().isoformat(timespec="seconds")
+        con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
+        avisos_ativos = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
+    return render_template(
+        "passagem_recebimento.html",
+        turno=turno,
+        total_triagem=total_triagem,
+        total_itens_troca=total_itens_troca,
+        avisos_ativos=[dict(r) for r in avisos_ativos],
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+        pode_assumir=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] != get_operator_name()
+        ),
+        bloqueio_auto_assuncao=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] == get_operator_name()
+        ),
+        assumido=bool(turno["recebido_por"]),
+    )
+
+
+@app.route("/passagem/<int:turno_id>/disponibilidade")
+def passagem_disponibilidade(turno_id):
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("dashboard"))
+        if not turno["recebido_por"]:
+            return redirect(url_for("passagem_recebimento", turno_id=turno_id))
         triagens = con.execute(
             """SELECT malha, cidade, motorista, jornada, status, mostrar
                FROM triagens WHERE turno_id=? ORDER BY malha, cidade, motorista""",
+            (turno_id,),
+        ).fetchall()
+    triagem_list = [dict(r) for r in triagens if r["mostrar"]]
+    triagem_grouped = {}
+    for item in triagem_list:
+        malha = item.get("malha") or "OUTRAS"
+        cidade = item.get("cidade") or "CIDADE NÃO INFORMADA"
+        triagem_grouped.setdefault(malha, {}).setdefault(cidade, []).append(item)
+    triagem_grouped = {
+        malha: {
+            cidade: sorted(motoristas, key=lambda x: (x.get("motorista") or "").upper())
+            for cidade, motoristas in cidades.items()
+        }
+        for malha, cidades in triagem_grouped.items()
+    }
+    return render_template(
+        "passagem_disponibilidade.html",
+        turno=turno,
+        triagem_grouped=triagem_grouped,
+        data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+    )
+
+
+@app.route("/passagem/<int:turno_id>/troca")
+def passagem_troca_detalhe(turno_id):
+    with get_db() as con:
+        turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
+        if not turno:
+            return redirect(url_for("dashboard"))
+        if not turno["recebido_por"]:
+            return redirect(url_for("passagem_recebimento", turno_id=turno_id))
+        qrows = con.execute(
+            "SELECT secao, pergunta, resposta, criado_em FROM questionarios WHERE turno_id=? ORDER BY id",
             (turno_id,),
         ).fetchall()
         deslocados = con.execute(
@@ -2341,44 +2430,18 @@ def passagem_recebimento(turno_id):
         agora = now_local().isoformat(timespec="seconds")
         con.execute("UPDATE avisos_operacionais SET ativo=0 WHERE ativo=1 AND expira_em <= ?", (agora,))
         avisos_ativos = con.execute("SELECT * FROM avisos_operacionais WHERE ativo=1 AND expira_em > ? ORDER BY id DESC", (agora,)).fetchall()
-    triagem_list = [dict(r) for r in triagens if r["mostrar"]]
-    # Mantém a ordem operacional: malha -> cidade -> motorista.
-    triagem_grouped = {}
-    for item in triagem_list:
-        malha = item.get("malha") or "OUTRAS"
-        cidade = item.get("cidade") or "CIDADE NÃO INFORMADA"
-        triagem_grouped.setdefault(malha, {}).setdefault(cidade, []).append(item)
-    triagem_grouped = {
-        malha: {
-            cidade: sorted(motoristas, key=lambda x: (x.get("motorista") or "").upper())
-            for cidade, motoristas in cidades.items()
-        }
-        for malha, cidades in triagem_grouped.items()
-    }
-
     return render_template(
-        "passagem_recebimento.html",
+        "passagem_troca.html",
         turno=turno,
         respostas=[dict(r) for r in qrows],
-        triagens=triagem_list,
-        triagem_grouped=triagem_grouped,
         deslocados=[dict(r) for r in deslocados],
         ocorrencias=[dict(r) for r in ocorrencias],
         os_rows=[dict(r) for r in os_rows],
         observacoes=[dict(r) for r in observacoes],
         permanencias=[dict(r) for r in permanencias],
         corridas_agendadas=[dict(r) for r in corridas_agendadas],
+        avisos_ativos=[dict(r) for r in avisos_ativos],
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
-        pode_assumir=(
-            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
-            and not turno["recebido_por"]
-            and turno["operador"] != get_operator_name()
-        ),
-        bloqueio_auto_assuncao=(
-            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
-            and not turno["recebido_por"]
-            and turno["operador"] == get_operator_name()
-        ),
     )
 
 @app.post("/passagem/<int:turno_id>/assumir")
@@ -2400,7 +2463,7 @@ def assumir_passagem(turno_id):
                WHERE id=?""",
             (get_operator_name(), now, turno_id),
         )
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("passagem_recebimento", turno_id=turno_id))
 
 
 @app.route("/painel-central")
