@@ -1,21 +1,52 @@
-"""Render entrypoint: use Supabase as the persistent PostgreSQL backend and
-keep the operational History permanent while retaining optional date filtering.
-"""
+"""Render entrypoint for the persistent Supabase-backed application."""
 import os
 
 supabase_url = os.environ.get("SUPABASE_DATABASE_URL", "").strip()
-if supabase_url:
-    os.environ["DATABASE_URL"] = supabase_url
 
+# Nunca permita que o serviço online caia silenciosamente no SQLite local
+# ou no antigo DATABASE_URL do Render durante a migração.
+if not supabase_url:
+    raise RuntimeError(
+        "SUPABASE_DATABASE_URL não está configurada no Render. "
+        "O serviço não será iniciado para evitar gravar dados em banco efêmero."
+    )
+
+os.environ["DATABASE_URL"] = supabase_url
+
+import psycopg2
 import app as _base
 from flask import render_template, request
 
 app = _base.app
 
 
+def ensure_turno_periodo_column():
+    """Garante a coluna usada pelos filtros de período do Histórico."""
+    with psycopg2.connect(supabase_url) as con:
+        with con.cursor() as cur:
+            cur.execute(
+                "ALTER TABLE public.turnos ADD COLUMN IF NOT EXISTS periodo TEXT"
+            )
+
+
+def verify_supabase_connection():
+    """Valida a conexão no boot sem expor a string de conexão nos logs."""
+    with psycopg2.connect(supabase_url) as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT current_database(), current_schema()")
+            database, schema = cur.fetchone()
+            cur.execute("SELECT COUNT(*) FROM public.turnos")
+            total = cur.fetchone()[0]
+    print(f"[DB] Supabase conectado: database={database}, schema={schema}, turnos={total}", flush=True)
+
+
+ensure_turno_periodo_column()
+verify_supabase_connection()
+
+
 def historico_permanente():
     """Show the complete permanent archive unless a date is selected."""
-    _base.ensure_turno_periodo_column()
+    ensure_turno_periodo_column()
     data = (request.args.get("data") or "").strip()
     periodo = (request.args.get("periodo") or "TODOS").strip()
     mesa = (request.args.get("mesa") or "TODAS").strip().upper()
