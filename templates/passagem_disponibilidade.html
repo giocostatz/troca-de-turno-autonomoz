@@ -53,7 +53,33 @@
       {% endif %}
     </div>
   </div>
+
+  {% if bloqueio_auto_assuncao %}
+  <div class="receipt-warning receipt-self-block">
+    <div class="receipt-warning-icon">!</div>
+    <div>
+      <span>ASSUNÇÃO NÃO PERMITIDA</span>
+      <strong>VOCÊ NÃO PODE ASSUMIR A PRÓPRIA PASSAGEM.</strong>
+      <small>A passagem precisa ser recebida por outro analista.</small>
+    </div>
+  </div>
+  {% elif pode_assumir %}
+  <form method="post" action="{{ url_for('assumir_passagem', turno_id=turno.id) }}" class="receipt-action assumir-triagem-action">
+    <div>
+      <span>CONFIRMAÇÃO DE RECEBIMENTO</span>
+      <strong>VOCÊ ESTÁ PRESTES A ASSUMIR ESTA TRIAGEM.</strong>
+      <small>Isso marca a passagem como recebida no Painel Central e notifica a Supervisão.</small>
+    </div>
+    <button class="btn assumir-triagem-btn" type="submit">✓ ASSUMIR TRIAGEM</button>
+  </form>
+  {% endif %}
 </div>
+
+<style>
+.assumir-triagem-action{margin-top:22px}
+.assumir-triagem-btn{background:#f5851f;border-color:#f5851f;color:#1a1005;font-weight:900}
+.assumir-triagem-btn:hover{background:#ff9a3d;border-color:#ff9a3d}
+</style>
 
 <script>
 (function(){

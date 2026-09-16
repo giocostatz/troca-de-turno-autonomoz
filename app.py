@@ -2397,6 +2397,16 @@ def passagem_disponibilidade(turno_id):
         turno=turno,
         triagem_grouped=triagem_grouped,
         data_display=f"{turno['data'][8:10]}/{turno['data'][5:7]}/{turno['data'][0:4]}",
+        pode_assumir=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] != get_operator_name()
+        ),
+        bloqueio_auto_assuncao=(
+            turno["turno_status"] == "AGUARDANDO_RECEBIMENTO"
+            and not turno["recebido_por"]
+            and turno["operador"] == get_operator_name()
+        ),
     )
 
 
@@ -2463,6 +2473,16 @@ def assumir_passagem(turno_id):
                WHERE id=?""",
             (get_operator_name(), now, turno_id),
         )
+    # Avisa a Supervisão especificamente de que a passagem foi assumida,
+    # além da notificação geral de mesa que já existe para outros eventos.
+    create_notification(
+        "PASSAGENS",
+        "Passagem assumida",
+        f'{turno["mesa"]} · {turno["periodo"] or "TURNO"} assumida por {get_operator_name()}.',
+        target_type="USER",
+        target_value="Supervisão",
+        link=url_for("passagem_recebimento", turno_id=turno_id)
+    )
     return redirect(url_for("passagem_recebimento", turno_id=turno_id))
 
 
