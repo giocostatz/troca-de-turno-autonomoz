@@ -22,7 +22,7 @@ _SUPABASE_PROJECT_REF = 'qcuccvanrdxjuphdmjse'
 _PRAGMA_RE = re.compile(r'^\s*PRAGMA\s+table_info\(([^)]+)\)\s*;?\s*$', re.I)
 _INSERT_RE = re.compile(r'^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(["\w]+)', re.I)
 
-# NOVO: SQLite usa GROUP_CONCAT; Postgres usa STRING_AGG. Traduz um para o outro,
+# SQLite usa GROUP_CONCAT; Postgres usa STRING_AGG. Traduz um para o outro,
 # preservando DISTINCT e um separador customizado, se houver (senão usa ',').
 _GROUP_CONCAT_RE = re.compile(
     r"GROUP_CONCAT\s*\(\s*(DISTINCT\s+)?([^,()]+(?:\([^()]*\))?)\s*(?:,\s*('(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"))?\s*\)",
@@ -71,13 +71,20 @@ def _group_concat_repl(m):
     return f"STRING_AGG({distinct}{expr}, {sep})"
 
 
-def _translate_sql(sql):
+def _translate_sql(sql, has_params=True):
     sql = re.sub(r"datetime\(\s*'now'\s*\)", 'CURRENT_TIMESTAMP', sql, flags=re.I)
     had_ignore = bool(re.search(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', sql, flags=re.I))
     sql = re.sub(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', 'INSERT INTO', sql, flags=re.I)
+    if has_params:
+        # psycopg2 aplica formatação estilo %-string sempre que parâmetros são
+        # passados. Isso significa que qualquer '%' literal já presente na SQL
+        # (ex.: LIKE 'RUMO - %') precisa virar '%%' ANTES de traduzirmos os
+        # placeholders '?' para '%s' -- senão o psycopg2 interpreta esse '%'
+        # solto como mais um placeholder e quebra com "tuple index out of range".
+        sql = sql.replace('%', '%%')
     sql = sql.replace('?', '%s')
     sql = re.sub(r'\bAUTOINCREMENT\b', '', sql, flags=re.I)
-    sql = _GROUP_CONCAT_RE.sub(_group_concat_repl, sql)  # NOVO
+    sql = _GROUP_CONCAT_RE.sub(_group_concat_repl, sql)
     if had_ignore and not re.search(r'\bON\s+CONFLICT\b', sql, flags=re.I):
         sql = sql.rstrip().rstrip(';') + ' ON CONFLICT DO NOTHING'
     return sql
@@ -122,7 +129,7 @@ class CursorCompat:
             sql, params = _pragma_sql(m.group(1))
         else:
             original = sql
-            sql = _translate_sql(sql)
+            sql = _translate_sql(sql, has_params=(params is not None))
             ins = _INSERT_RE.match(original)
             if ins and ' RETURNING ' not in sql.upper():
                 table = ins.group(1).strip('"').lower()
@@ -143,7 +150,7 @@ class CursorCompat:
         return self
 
     def executemany(self, sql, seq_of_params):
-        self._cur.executemany(_translate_sql(sql), seq_of_params)
+        self._cur.executemany(_translate_sql(sql, has_params=True), seq_of_params)
         self._lastrowid = None
         return self
 
