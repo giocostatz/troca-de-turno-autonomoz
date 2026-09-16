@@ -2,6 +2,9 @@
 import re
 import sqlite3 as _sqlite3
 import os
+import threading
+import time
+from queue import Queue, Empty
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 _SQLITE_CONNECT = _sqlite3.connect
@@ -156,9 +159,73 @@ class CursorCompat:
         return getattr(self._cur, name)
 
 
+# ---------------------------------------------------------------------------
+# NOVO: pool de conexões simples e resiliente para o Supabase/Supavisor.
+# Reaproveita conexões já abertas em vez de criar uma nova a cada request,
+# evitando esgotar o limite de conexões do pooler no plano Free.
+# ---------------------------------------------------------------------------
+
+_POOL_LOCK = threading.Lock()
+_POOL = None
+_POOL_URL = None
+_POOL_MAXSIZE = int(os.environ.get('DB_POOL_MAXSIZE', '5'))
+
+
+def _get_pool(url):
+    global _POOL, _POOL_URL
+    with _POOL_LOCK:
+        if _POOL is None or _POOL_URL != url:
+            _POOL = Queue(maxsize=_POOL_MAXSIZE)
+            _POOL_URL = url
+        return _POOL
+
+
+def _new_psycopg2_conn(url):
+    import psycopg2
+    from psycopg2.extras import DictCursor
+    last_exc = None
+    for attempt in range(3):
+        try:
+            return psycopg2.connect(url, cursor_factory=DictCursor, connect_timeout=10)
+        except Exception as exc:
+            last_exc = exc
+            time.sleep(0.5 * (attempt + 1))
+    raise last_exc
+
+
+def _checkout_conn(url):
+    pool = _get_pool(url)
+    while True:
+        try:
+            conn = pool.get_nowait()
+        except Empty:
+            return _new_psycopg2_conn(url)
+        if getattr(conn, 'closed', 1) == 0:
+            return conn
+        # conexão morta (ex: servidor derrubou por inatividade) — descarta e tenta de novo
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def _checkin_conn(url, conn):
+    if getattr(conn, 'closed', 1) != 0:
+        return
+    pool = _get_pool(url)
+    try:
+        pool.put_nowait(conn)
+    except Exception:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
 class ConnectionCompat:
-    def __init__(self, conn):
+    def __init__(self, conn, url=None):
         self._conn = conn
+        self._url = url
         self.row_factory = None
 
     def cursor(self):
@@ -181,7 +248,18 @@ class ConnectionCompat:
         return self._conn.rollback()
 
     def close(self):
-        return self._conn.close()
+        # Se veio do pool (self._url definido), devolve a conexão em vez de
+        # fechar de verdade. Se não tiver URL (ex: uso avulso), fecha normal.
+        if self._url:
+            try:
+                _checkin_conn(self._url, self._conn)
+            except Exception:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+        else:
+            return self._conn.close()
 
     def __enter__(self):
         return self
@@ -203,8 +281,6 @@ def connect(database=None, *args, **kwargs):
     if not url:
         return _SQLITE_CONNECT(database, *args, **kwargs)
 
-    import psycopg2
-    from psycopg2.extras import DictCursor
     url = _normalize_database_url(url)
-    conn = psycopg2.connect(url, cursor_factory=DictCursor)
-    return ConnectionCompat(conn)
+    conn = _checkout_conn(url)
+    return ConnectionCompat(conn, url)
