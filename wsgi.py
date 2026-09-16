@@ -13,6 +13,13 @@ if not supabase_url:
 
 os.environ["DATABASE_URL"] = supabase_url
 
+# O app legado possui vários sqlite3.connect(...). Como o processo do Gunicorn
+# pode não carregar sitecustomize de forma previsível, fazemos o roteamento
+# explicitamente antes de importar app.py.
+import sqlite3
+from db_compat import connect as _db_connect
+sqlite3.connect = _db_connect
+
 import psycopg2
 import app as _base
 from flask import render_template, request
