@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set title="Disponibilidade da Passagem" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CONTINUIDADE OPERACIONAL</div>
+      <h1>DISPONIBILIDADE</h1>
+      <div class="subtitle">{{ turno.mesa }} · {{ turno.periodo }} · entregue por {{ turno.operador }}</div>
+    </div>
+    <div class="date">{{ data_display }}</div>
+  </div>
+
+  <a href="{{ url_for('passagem_recebimento', turno_id=turno.id) }}" class="to-back" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:18px;color:#8fb0c7;text-decoration:none;font-size:10px;font-weight:800">← VOLTAR PARA A PASSAGEM</a>
+
+  <div class="card report-card reveal delay-2">
+    <div class="report-toolbar">
+      <div class="toolbar-title">DISPONIBILIDADE REGISTRADA</div>
+    </div>
+    <div class="portal-passagem-preview">
+      {% if triagem_grouped %}
+      <section class="portal-report-exact">
+        <div class="exact-report-title">DISPONIBILIDADE — {{ data_display }}</div>
+        {% for malha, cidades in triagem_grouped.items() %}
+          <div class="exact-mesh">{{ malha }}</div>
+          {% for cidade, motoristas in cidades.items() %}
+            <div class="exact-city">{{ cidade }}</div>
+            <div class="exact-label">DISPONIBILIDADE</div>
+            {% for r in motoristas %}
+              <div class="exact-driver">
+                {% if r.status == 'DISPONÍVEL' %}
+                  <span class="exact-dot green">🟢</span>
+                {% elif r.status == 'NÃO RESPONDEU' %}
+                  <span class="exact-dot yellow">🟡</span>
+                {% elif r.status == 'DESLOCADO' %}
+                  <span class="exact-dot blue">🔵</span>
+                {% else %}
+                  <span class="exact-dot red">{% if r.status == 'BLOQUEADO' %}⛔{% else %}🔴{% endif %}</span>
+                {% endif %}
+                <strong>{{ r.motorista }}</strong> — {{ r.status }}{% if r.jornada %} — JORNADA: {{ r.jornada }}{% endif %}
+              </div>
+            {% endfor %}
+            {% if not loop.last %}<div class="exact-spacer"></div>{% endif %}
+          {% endfor %}
+          {% if not loop.last %}<div class="exact-mesh-spacer"></div>{% endif %}
+        {% endfor %}
+      </section>
+      {% else %}
+      <div class="pc-empty" style="padding:35px 15px;text-align:center;color:#71899e;font-size:11px;">
+        Nenhuma triagem de disponibilidade foi registrada para este turno.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

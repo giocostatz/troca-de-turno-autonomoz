@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% set title="Opções do Turno" %}
+{% block content %}
+<style>
+.to-page{max-width:980px;margin:0 auto;padding-bottom:55px}
+.to-head{margin-bottom:26px}
+.to-head h1{margin:4px 0 8px;font-size:32px}
+.to-head p{margin:0;color:#8ea6bb;font-size:11px}
+.to-meta{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.to-chip{padding:7px 12px;border:1px solid rgba(72,148,211,.22);border-radius:8px;background:rgba(8,26,42,.6);color:#a9c0d0;font-size:9px;font-weight:900;letter-spacing:.04em}
+.to-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.to-card{position:relative;display:block;padding:26px 24px;border:1px solid rgba(72,148,211,.2);border-radius:16px;background:linear-gradient(150deg,rgba(8,28,46,.92),rgba(4,17,30,.96));text-decoration:none;color:inherit;overflow:hidden;transition:.18s ease}
+.to-card:hover{border-color:rgba(98,182,255,.55);transform:translateY(-2px)}
+.to-card-icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:22px;margin-bottom:16px}
+.to-card.disp .to-card-icon{background:rgba(50,200,133,.14);color:#5ee5a6}
+.to-card.troca .to-card-icon{background:rgba(44,137,211,.14);color:#62b6ff}
+.to-card h2{margin:0 0 8px;font-size:19px;color:#f2f6fa}
+.to-card p{margin:0;color:#8299ad;font-size:11px;line-height:1.55}
+.to-card-status{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:6px 11px;border-radius:7px;font-size:9px;font-weight:900;letter-spacing:.04em}
+.to-card-status.done{background:rgba(50,200,133,.14);color:#5ee5a6}
+.to-card-status.pending{background:rgba(245,181,72,.14);color:#f5b548}
+.to-arrow{position:absolute;right:22px;top:26px;font-size:20px;color:#5eb5ff;opacity:.7}
+.to-back{display:inline-flex;align-items:center;gap:6px;margin-top:22px;color:#8fb0c7;text-decoration:none;font-size:10px;font-weight:800}
+.to-back:hover{color:#d7ff3f}
+@media(max-width:720px){.to-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="to-page">
+  <div class="to-head">
+    <div class="eyebrow">OPERAÇÃO · MESA {{ turno.mesa }}</div>
+    <h1>O QUE VOCÊ QUER FAZER AGORA?</h1>
+    <p>A Triagem de Disponibilidade e a Troca de Turno são independentes — você pode preencher qualquer uma primeiro, ou só uma delas.</p>
+    <div class="to-meta">
+      <span class="to-chip">OPERADOR · {{ turno.operador }}</span>
+      <span class="to-chip">MESA {{ turno.mesa }}</span>
+      <span class="to-chip">{{ turno.periodo }}</span>
+    </div>
+  </div>
+
+  <div class="to-grid">
+    <a class="to-card disp" href="{{ url_for('triagem', turno_id=turno_id) }}">
+      <div class="to-card-icon">◈</div>
+      <h2>TRIAGEM DE DISPONIBILIDADE</h2>
+      <p>Consulte e registre a disponibilidade de motoristas por malha (MRS, VLI, RUMO) para este turno.</p>
+      {% if triagem_iniciada %}
+        <span class="to-card-status done">✓ EM ANDAMENTO / CONCLUÍDA</span>
+      {% else %}
+        <span class="to-card-status pending">● AINDA NÃO INICIADA</span>
+      {% endif %}
+      <span class="to-arrow">→</span>
+    </a>
+
+    <a class="to-card troca" href="{{ url_for('questionario', turno_id=turno_id) }}">
+      <div class="to-card-icon">▤</div>
+      <h2>TROCA DE TURNO</h2>
+      <p>Monte a passagem objetiva com os pontos de atenção que o próximo turno precisa saber.</p>
+      {% if troca_concluida %}
+        <span class="to-card-status done">✓ CONCLUÍDA</span>
+      {% else %}
+        <span class="to-card-status pending">● AINDA NÃO INICIADA</span>
+      {% endif %}
+      <span class="to-arrow">→</span>
+    </a>
+  </div>
+
+  <a class="to-back" href="{{ url_for('dashboard') }}">← VOLTAR PARA O DASHBOARD</a>
+</div>
+{% endblock %}

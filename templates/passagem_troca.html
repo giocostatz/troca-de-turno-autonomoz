@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% set title="Troca de Turno da Passagem" %}
+{% block content %}
+<div class="report-shell">
+  <div class="top reveal">
+    <div>
+      <div class="eyebrow">CONTINUIDADE OPERACIONAL</div>
+      <h1>TROCA DE TURNO</h1>
+      <div class="subtitle">{{ turno.mesa }} · {{ turno.periodo }} · entregue por {{ turno.operador }}</div>
+    </div>
+    <div class="date">{{ data_display }}</div>
+  </div>
+
+  <a href="{{ url_for('passagem_recebimento', turno_id=turno.id) }}" class="to-back" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:18px;color:#8fb0c7;text-decoration:none;font-size:10px;font-weight:800">← VOLTAR PARA A PASSAGEM</a>
+
+  {% if avisos_ativos %}
+  <section class="impact-notices receipt-impact reveal delay-1">
+    <div class="impact-notices-head"><div><span class="panel-kicker">ATENÇÃO OPERACIONAL</span><h2>AVISOS DE IMPACTO</h2><p>Informações temporárias importantes para todos os analistas.</p></div><span class="impact-live">● ATIVO</span></div>
+    <div class="impact-notice-list">
+      {% for aviso in avisos_ativos %}<article class="impact-notice"><div class="impact-notice-icon">!</div><div class="impact-notice-body"><strong>{{ aviso.texto }}</strong><small>Incluído por {{ aviso.criado_por }} · válido até {{ aviso.expira_em|replace('T',' ') }}</small></div></article>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="card report-card reveal delay-2">
+    <div class="report-toolbar">
+      <div class="toolbar-title">REGISTROS DA PASSAGEM</div>
+      <div class="actions"><button type="button" class="btn secondary" id="copyPassagemRecebida">▣ COPIAR PASSAGEM COMPLETA</button><span id="copyRecebidaStatus" class="copy-passage-status" aria-live="polite"></span></div>
+    </div>
+    <div class="portal-passagem-preview">
+      {% if respostas %}
+        {% set ns = namespace(secao='') %}
+        {% for r in respostas %}
+          {% if ns.secao != r.secao %}
+            {% if ns.secao != '' %}</section>{% endif %}
+            <section class="portal-review-section">
+              <h3>{{ r.secao }}</h3>
+              {% set ns.secao = r.secao %}
+          {% endif %}
+          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta }}</strong></div>
+        {% endfor %}
+        </section>
+      {% endif %}
+
+      {% if deslocados %}
+      <section class="portal-review-section">
+        <h3>DESLOCAMENTOS</h3>
+        {% for d in deslocados %}
+        <div class="portal-review-item"><span>{{ d.motorista }}</span><strong>{{ d.origem }} → {{ d.destino }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if ocorrencias %}
+      <section class="portal-review-section">
+        <h3>OCORRÊNCIAS</h3>
+        {% for o in ocorrencias %}
+        <div class="portal-review-item"><span>{{ o.categoria }}</span><strong>{{ o.descricao or o.regiao or o.os }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if observacoes %}
+      <section class="portal-review-section"><h3>OBSERVAÇÕES GERAIS</h3>
+        {% for o in observacoes %}<div class="portal-review-item"><span>OBSERVAÇÃO</span><strong>{{ o.texto }}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
+      {% if permanencias %}
+      <section class="portal-review-section"><h3>PERMANÊNCIAS · MESA 3</h3>
+        {% for p in permanencias %}<div class="portal-review-item"><span>PERMANÊNCIA {{ p.local }} · {{ p.motorista or '—' }}</span><strong>ATÉ {{ p.ate_horas or '—' }}{% if p.observacao %} · {{ p.observacao }}{% endif %}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
+      {% if corridas_agendadas %}
+      <section class="portal-review-section"><h3>CORRIDAS AGENDADAS</h3>
+        {% for c in corridas_agendadas %}<div class="portal-review-item"><span>OS {{ c.os }} · {{ c.cliente or '—' }}</span><strong>{{ c.regiao or 'Região não informada' }} · {{ c.horario or '—' }}</strong></div>{% endfor %}
+      </section>
+      {% endif %}
+
+      {% if os_rows %}
+      <section class="portal-review-section">
+        <h3>SLA</h3>
+        {% for o in os_rows %}
+        <div class="portal-review-item"><span>OS {{ o.os }} · {{ o.cliente }}</span><strong>{{ o.resultado }}</strong></div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if not respostas and not deslocados and not ocorrencias and not observacoes and not permanencias and not corridas_agendadas and not os_rows %}
+      <div class="pc-empty" style="padding:35px 15px;text-align:center;color:#71899e;font-size:11px;">
+        Nenhuma informação de troca de turno foi registrada para este turno.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+.receipt-impact{margin:0 0 18px;}
+.impact-notices{border:1px solid #7d5a19;border-radius:14px;background:linear-gradient(180deg,#1a160c,#0b121b);padding:18px 20px;}
+.impact-notices-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;}
+.impact-notices-head h2{margin:3px 0 4px;font-size:18px;}
+.impact-notices-head p{margin:0;color:#9db0c3;font-size:13px;}
+.impact-live{color:#f0b83d;font-size:10px;font-weight:800;letter-spacing:.1em;white-space:nowrap;}
+.impact-notice-list{display:grid;gap:8px;margin-top:14px;}
+.impact-notice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #4f411f;border-radius:10px;background:#111923;}
+.impact-notice-icon{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#f0b83d;color:#12100a;font-weight:900;flex:0 0 auto;}
+.impact-notice-body{display:grid;gap:4px;}
+.impact-notice-body strong{font-size:14px;color:#f3f6f9;line-height:1.45;}
+.impact-notice-body small{font-size:10px;color:#899caf;}
+</style>
+
+<script>
+(function(){
+  const btn=document.getElementById("copyPassagemRecebida");
+  const status=document.getElementById("copyRecebidaStatus");
+  const preview=document.querySelector(".portal-passagem-preview");
+  if(!btn||!preview)return;
+  async function copy(){
+    const text=preview.innerText.trim();
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain":new Blob([text],{type:"text/plain"}),
+          "text/html":new Blob([preview.outerHTML],{type:"text/html"})
+        })]);
+      }else if(navigator.clipboard){
+        await navigator.clipboard.writeText(text);
+      }else{throw new Error("clipboard");}
+      btn.textContent="✓ PASSAGEM COPIADA";
+      status.textContent="Passagem completa copiada.";
+    }catch(e){
+      const ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+      btn.textContent="✓ PASSAGEM COPIADA";
+      status.textContent="Passagem completa copiada.";
+    }
+    setTimeout(()=>{btn.textContent="▣ COPIAR PASSAGEM COMPLETA";status.textContent="";},2200);
+  }
+  btn.addEventListener("click",copy);
+})();
+</script>
+{% endblock %}

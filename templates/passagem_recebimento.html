@@ -27,100 +27,36 @@
     <div><span>STATUS</span><strong>{% if turno.recebido_por %}🟢 RECEBIDA{% else %}🟠 AGUARDANDO ASSUNÇÃO{% endif %}</strong></div>
   </div>
 
-  <div class="card report-card reveal delay-2">
-    <div class="report-toolbar">
-      <div class="toolbar-title">REGISTROS DA PASSAGEM</div>
-      <div class="actions"><button type="button" class="btn secondary" id="copyPassagemRecebida">▣ COPIAR PASSAGEM COMPLETA</button><span id="copyRecebidaStatus" class="copy-passage-status" aria-live="polite"></span></div>
-    </div>
-    <div class="portal-passagem-preview">
-      {% if respostas %}
-        {% set ns = namespace(secao='') %}
-        {% for r in respostas %}
-          {% if ns.secao != r.secao %}
-            {% if ns.secao != '' %}</section>{% endif %}
-            <section class="portal-review-section">
-              <h3>{{ r.secao }}</h3>
-              {% set ns.secao = r.secao %}
-          {% endif %}
-          <div class="portal-review-item"><span>{{ r.pergunta }}</span><strong>{{ r.resposta }}</strong></div>
-        {% endfor %}
-        </section>
-      {% endif %}
+  <style>
+  .hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
+  .hub-card{position:relative;display:block;padding:24px 22px;border:1px solid rgba(72,148,211,.2);border-radius:16px;background:linear-gradient(150deg,rgba(8,28,46,.92),rgba(4,17,30,.96));text-decoration:none;color:inherit;overflow:hidden;transition:.18s ease}
+  .hub-card.enabled:hover{border-color:rgba(98,182,255,.55);transform:translateY(-2px)}
+  .hub-card.locked{opacity:.5;cursor:not-allowed;pointer-events:none}
+  .hub-card-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;margin-bottom:14px}
+  .hub-card.disp .hub-card-icon{background:rgba(50,200,133,.14);color:#5ee5a6}
+  .hub-card.troca .hub-card-icon{background:rgba(44,137,211,.14);color:#62b6ff}
+  .hub-card h2{margin:0 0 6px;font-size:16px;color:#f2f6fa}
+  .hub-card p{margin:0;color:#8299ad;font-size:10px;line-height:1.5}
+  .hub-card-count{display:inline-block;margin-top:12px;padding:5px 10px;border-radius:7px;background:rgba(94,181,255,.12);color:#5eb5ff;font-size:9px;font-weight:900}
+  .hub-lock{position:absolute;right:18px;top:20px;font-size:16px;color:#6a8296}
+  @media(max-width:720px){.hub-grid{grid-template-columns:1fr}}
+  </style>
 
-      {% if triagem_grouped %}
-      <section class="portal-report-exact">
-        <div class="exact-report-title">DISPONIBILIDADE — {{ data_display }}</div>
-        {% for malha, cidades in triagem_grouped.items() %}
-          <div class="exact-mesh">{{ malha }}</div>
-          {% for cidade, motoristas in cidades.items() %}
-            <div class="exact-city">{{ cidade }}</div>
-            <div class="exact-label">DISPONIBILIDADE</div>
-            {% for r in motoristas %}
-              <div class="exact-driver">
-                {% if r.status == 'DISPONÍVEL' %}
-                  <span class="exact-dot green">🟢</span>
-                {% elif r.status == 'NÃO RESPONDEU' %}
-                  <span class="exact-dot yellow">🟡</span>
-                {% elif r.status == 'DESLOCADO' %}
-                  <span class="exact-dot blue">🔵</span>
-                {% else %}
-                  <span class="exact-dot red">{% if r.status == 'BLOQUEADO' %}⛔{% else %}🔴{% endif %}</span>
-                {% endif %}
-                <strong>{{ r.motorista }}</strong> — {{ r.status }}{% if r.jornada %} — JORNADA: {{ r.jornada }}{% endif %}
-              </div>
-            {% endfor %}
-            {% if not loop.last %}<div class="exact-spacer"></div>{% endif %}
-          {% endfor %}
-          {% if not loop.last %}<div class="exact-mesh-spacer"></div>{% endif %}
-        {% endfor %}
-      </section>
-      {% endif %}
-
-      {% if deslocados %}
-      <section class="portal-review-section">
-        <h3>DESLOCAMENTOS</h3>
-        {% for d in deslocados %}
-        <div class="portal-review-item"><span>{{ d.motorista }}</span><strong>{{ d.origem }} → {{ d.destino }}</strong></div>
-        {% endfor %}
-      </section>
-      {% endif %}
-
-      {% if ocorrencias %}
-      <section class="portal-review-section">
-        <h3>OCORRÊNCIAS</h3>
-        {% for o in ocorrencias %}
-        <div class="portal-review-item"><span>{{ o.categoria }}</span><strong>{{ o.descricao or o.regiao or o.os }}</strong></div>
-        {% endfor %}
-      </section>
-      {% endif %}
-
-      {% if observacoes %}
-      <section class="portal-review-section"><h3>OBSERVAÇÕES GERAIS</h3>
-        {% for o in observacoes %}<div class="portal-review-item"><span>OBSERVAÇÃO</span><strong>{{ o.texto }}</strong></div>{% endfor %}
-      </section>
-      {% endif %}
-
-      {% if permanencias %}
-      <section class="portal-review-section"><h3>PERMANÊNCIAS · MESA 3</h3>
-        {% for p in permanencias %}<div class="portal-review-item"><span>PERMANÊNCIA {{ p.local }} · {{ p.motorista or '—' }}</span><strong>ATÉ {{ p.ate_horas or '—' }}{% if p.observacao %} · {{ p.observacao }}{% endif %}</strong></div>{% endfor %}
-      </section>
-      {% endif %}
-
-      {% if corridas_agendadas %}
-      <section class="portal-review-section"><h3>CORRIDAS AGENDADAS</h3>
-        {% for c in corridas_agendadas %}<div class="portal-review-item"><span>OS {{ c.os }} · {{ c.cliente or '—' }}</span><strong>{{ c.regiao or 'Região não informada' }} · {{ c.horario or '—' }}</strong></div>{% endfor %}
-      </section>
-      {% endif %}
-
-      {% if os_rows %}
-      <section class="portal-review-section">
-        <h3>SLA</h3>
-        {% for o in os_rows %}
-        <div class="portal-review-item"><span>OS {{ o.os }} · {{ o.cliente }}</span><strong>{{ o.resultado }}</strong></div>
-        {% endfor %}
-      </section>
-      {% endif %}
-    </div>
+  <div class="hub-grid reveal delay-2">
+    <a class="hub-card disp {{ 'enabled' if assumido else 'locked' }}" href="{{ url_for('passagem_disponibilidade', turno_id=turno.id) }}">
+      <div class="hub-card-icon">◈</div>
+      <h2>DISPONIBILIDADE</h2>
+      <p>Veja a triagem de motoristas registrada pelo operador anterior, por malha e cidade.</p>
+      <span class="hub-card-count">{{ total_triagem }} REGISTRO{{ '' if total_triagem == 1 else 'S' }}</span>
+      {% if not assumido %}<span class="hub-lock">🔒</span>{% endif %}
+    </a>
+    <a class="hub-card troca {{ 'enabled' if assumido else 'locked' }}" href="{{ url_for('passagem_troca_detalhe', turno_id=turno.id) }}">
+      <div class="hub-card-icon">▤</div>
+      <h2>TROCA DE TURNO</h2>
+      <p>Veja o resumo completo da passagem: pontos de atenção, deslocamentos, ocorrências e mais.</p>
+      <span class="hub-card-count">{{ total_itens_troca }} ITE{{ 'M' if total_itens_troca == 1 else 'NS' }}</span>
+      {% if not assumido %}<span class="hub-lock">🔒</span>{% endif %}
+    </a>
   </div>
 
   {% if bloqueio_auto_assuncao %}
@@ -137,7 +73,7 @@
   <div>
     <span>CONFIRMAÇÃO DE RECEBIMENTO</span>
     <strong>VOCÊ ESTÁ PRESTES A ASSUMIR ESTE TURNO.</strong>
-    <small>Esta ação será registrada com seu usuário e horário.</small>
+    <small>Esta ação libera os dois cards acima e será registrada com seu usuário e horário.</small>
   </div>
   <button class="btn primary" type="submit">✓ CONFIRMAR E ASSUMIR TURNO</button>
 </form>
@@ -158,36 +94,4 @@
 .impact-notice-body strong{font-size:14px;color:#f3f6f9;line-height:1.45;}
 .impact-notice-body small{font-size:10px;color:#899caf;}
 </style>
-
-<script>
-(function(){
-  const btn=document.getElementById("copyPassagemRecebida");
-  const status=document.getElementById("copyRecebidaStatus");
-  const preview=document.querySelector(".portal-passagem-preview");
-  if(!btn||!preview)return;
-  async function copy(){
-    const text=preview.innerText.trim();
-    try{
-      if(navigator.clipboard && window.ClipboardItem){
-        await navigator.clipboard.write([new ClipboardItem({
-          "text/plain":new Blob([text],{type:"text/plain"}),
-          "text/html":new Blob([preview.outerHTML],{type:"text/html"})
-        })]);
-      }else if(navigator.clipboard){
-        await navigator.clipboard.writeText(text);
-      }else{throw new Error("clipboard");}
-      btn.textContent="✓ PASSAGEM COPIADA";
-      status.textContent="Passagem completa copiada.";
-    }catch(e){
-      const ta=document.createElement("textarea");
-      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
-      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
-      btn.textContent="✓ PASSAGEM COPIADA";
-      status.textContent="Passagem completa copiada.";
-    }
-    setTimeout(()=>{btn.textContent="▣ COPIAR PASSAGEM COMPLETA";status.textContent="";},2200);
-  }
-  btn.addEventListener("click",copy);
-})();
-</script>
 {% endblock %}
