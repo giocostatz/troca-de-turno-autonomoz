@@ -16,6 +16,7 @@
   <div class="card report-card reveal delay-2">
     <div class="report-toolbar">
       <div class="toolbar-title">DISPONIBILIDADE REGISTRADA</div>
+      <div class="actions"><button type="button" class="btn secondary" id="copyDisponibilidade">▣ COPIAR DISPONIBILIDADE COMPLETA</button><span id="copyDisponibilidadeStatus" class="copy-passage-status" aria-live="polite"></span></div>
     </div>
     <div class="portal-passagem-preview">
       {% if triagem_grouped %}
@@ -53,4 +54,36 @@
     </div>
   </div>
 </div>
+
+<script>
+(function(){
+  const btn=document.getElementById("copyDisponibilidade");
+  const status=document.getElementById("copyDisponibilidadeStatus");
+  const preview=document.querySelector(".portal-passagem-preview");
+  if(!btn||!preview)return;
+  async function copy(){
+    const text=preview.innerText.trim();
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain":new Blob([text],{type:"text/plain"}),
+          "text/html":new Blob([preview.outerHTML],{type:"text/html"})
+        })]);
+      }else if(navigator.clipboard){
+        await navigator.clipboard.writeText(text);
+      }else{throw new Error("clipboard");}
+      btn.textContent="✓ DISPONIBILIDADE COPIADA";
+      status.textContent="Disponibilidade completa copiada.";
+    }catch(e){
+      const ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+      btn.textContent="✓ DISPONIBILIDADE COPIADA";
+      status.textContent="Disponibilidade completa copiada.";
+    }
+    setTimeout(()=>{btn.textContent="▣ COPIAR DISPONIBILIDADE COMPLETA";status.textContent="";},2200);
+  }
+  btn.addEventListener("click",copy);
+})();
+</script>
 {% endblock %}
