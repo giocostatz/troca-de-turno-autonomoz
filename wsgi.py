@@ -13,12 +13,19 @@ if not supabase_url:
 
 os.environ["DATABASE_URL"] = supabase_url
 
-# O app legado possui vários sqlite3.connect(...). Como o processo do Gunicorn
-# pode não carregar sitecustomize de forma previsível, fazemos o roteamento
+# O app legado possui vários sqlite3.connect(...). Fazemos o roteamento
 # explicitamente antes de importar app.py.
 import sqlite3
-from db_compat import connect as _db_connect
+from db_compat import connect as _db_connect, ConnectionCompat
 sqlite3.connect = _db_connect
+
+# init_db() do app legado usa executescript() apenas para criar o schema SQLite.
+# O schema permanente já existe no Supabase via migration, então essa etapa
+# não deve tentar executar DDL SQLite contra o PostgreSQL.
+def _skip_sqlite_schema_script(self, script):
+    return self
+
+ConnectionCompat.executescript = _skip_sqlite_schema_script
 
 import psycopg2
 import app as _base
