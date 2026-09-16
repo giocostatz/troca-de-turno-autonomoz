@@ -2,6 +2,7 @@
 import re
 import sqlite3 as _sqlite3
 import os
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 _SQLITE_CONNECT = _sqlite3.connect
 
@@ -13,8 +14,44 @@ _ID_TABLES = {
     'notifications'
 }
 
+_SUPABASE_PROJECT_REF = 'qcuccvanrdxjuphdmjse'
+
 _PRAGMA_RE = re.compile(r'^\s*PRAGMA\s+table_info\(([^)]+)\)\s*;?\s*$', re.I)
 _INSERT_RE = re.compile(r'^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(["\w]+)', re.I)
+
+
+def _normalize_database_url(url):
+    """Normalize the Supabase connection URL for Render's IPv4 environment.
+
+    Supabase shared pooler (Supavisor) uses the project-qualified username
+    ``postgres.<project-ref>``. Older/copied URLs may contain just ``postgres``
+    while still pointing at ``*.pooler.supabase.com``. That can produce
+    intermittent-looking password authentication failures even when the
+    database password itself is correct.
+    """
+    url = (url or '').strip()
+    if not url:
+        return url
+
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or '').lower()
+        username = parsed.username or ''
+
+        if hostname.endswith('.pooler.supabase.com') and username == 'postgres':
+            netloc = f"postgres.{_SUPABASE_PROJECT_REF}:{parsed.password or ''}@{parsed.hostname}"
+            if parsed.port:
+                netloc += f":{parsed.port}"
+            parsed = parsed._replace(netloc=netloc)
+
+        query = dict(parse_qsl(parsed.query, keep_blank_values=True))
+        query.setdefault('sslmode', 'require')
+        parsed = parsed._replace(query=urlencode(query))
+        return urlunsplit(parsed)
+    except Exception:
+        # Preserve the original URL if it is not a standard PostgreSQL URI;
+        # psycopg2 will then return the real connection error.
+        return url
 
 
 def _translate_sql(sql):
@@ -168,5 +205,6 @@ def connect(database=None, *args, **kwargs):
 
     import psycopg2
     from psycopg2.extras import DictCursor
+    url = _normalize_database_url(url)
     conn = psycopg2.connect(url, cursor_factory=DictCursor)
     return ConnectionCompat(conn)
