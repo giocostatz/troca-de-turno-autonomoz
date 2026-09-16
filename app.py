@@ -2372,8 +2372,8 @@ def passagem_disponibilidade(turno_id):
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno:
             return redirect(url_for("dashboard"))
-        if not turno["recebido_por"]:
-            return redirect(url_for("passagem_recebimento", turno_id=turno_id))
+        # A visualização é sempre permitida (inclusive antes de assumir);
+        # só a ação de "Assumir" propriamente dita é que segue restrita.
         triagens = con.execute(
             """SELECT malha, cidade, motorista, jornada, status, mostrar
                FROM triagens WHERE turno_id=? ORDER BY malha, cidade, motorista""",
@@ -2406,8 +2406,8 @@ def passagem_troca_detalhe(turno_id):
         turno = con.execute("SELECT * FROM turnos WHERE id=?", (turno_id,)).fetchone()
         if not turno:
             return redirect(url_for("dashboard"))
-        if not turno["recebido_por"]:
-            return redirect(url_for("passagem_recebimento", turno_id=turno_id))
+        # A visualização é sempre permitida (inclusive antes de assumir);
+        # só a ação de "Assumir" propriamente dita é que segue restrita.
         qrows = con.execute(
             "SELECT secao, pergunta, resposta, criado_em FROM questionarios WHERE turno_id=? ORDER BY id",
             (turno_id,),

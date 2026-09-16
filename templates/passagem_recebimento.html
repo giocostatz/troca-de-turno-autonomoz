@@ -30,32 +30,31 @@
   <style>
   .hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0}
   .hub-card{position:relative;display:block;padding:24px 22px;border:1px solid rgba(72,148,211,.2);border-radius:16px;background:linear-gradient(150deg,rgba(8,28,46,.92),rgba(4,17,30,.96));text-decoration:none;color:inherit;overflow:hidden;transition:.18s ease}
-  .hub-card.enabled:hover{border-color:rgba(98,182,255,.55);transform:translateY(-2px)}
-  .hub-card.locked{opacity:.5;cursor:not-allowed;pointer-events:none}
+  .hub-card:hover{border-color:rgba(98,182,255,.55);transform:translateY(-2px)}
   .hub-card-icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;margin-bottom:14px}
   .hub-card.disp .hub-card-icon{background:rgba(50,200,133,.14);color:#5ee5a6}
   .hub-card.troca .hub-card-icon{background:rgba(44,137,211,.14);color:#62b6ff}
   .hub-card h2{margin:0 0 6px;font-size:16px;color:#f2f6fa}
   .hub-card p{margin:0;color:#8299ad;font-size:10px;line-height:1.5}
   .hub-card-count{display:inline-block;margin-top:12px;padding:5px 10px;border-radius:7px;background:rgba(94,181,255,.12);color:#5eb5ff;font-size:9px;font-weight:900}
-  .hub-lock{position:absolute;right:18px;top:20px;font-size:16px;color:#6a8296}
+  .hub-arrow{position:absolute;right:18px;top:24px;font-size:16px;color:#5eb5ff;opacity:.7}
   @media(max-width:720px){.hub-grid{grid-template-columns:1fr}}
   </style>
 
   <div class="hub-grid reveal delay-2">
-    <a class="hub-card disp {{ 'enabled' if assumido else 'locked' }}" href="{{ url_for('passagem_disponibilidade', turno_id=turno.id) }}">
+    <a class="hub-card disp" href="{{ url_for('passagem_disponibilidade', turno_id=turno.id) }}">
       <div class="hub-card-icon">◈</div>
       <h2>DISPONIBILIDADE</h2>
       <p>Veja a triagem de motoristas registrada pelo operador anterior, por malha e cidade.</p>
       <span class="hub-card-count">{{ total_triagem }} REGISTRO{{ '' if total_triagem == 1 else 'S' }}</span>
-      {% if not assumido %}<span class="hub-lock">🔒</span>{% endif %}
+      <span class="hub-arrow">→</span>
     </a>
-    <a class="hub-card troca {{ 'enabled' if assumido else 'locked' }}" href="{{ url_for('passagem_troca_detalhe', turno_id=turno.id) }}">
+    <a class="hub-card troca" href="{{ url_for('passagem_troca_detalhe', turno_id=turno.id) }}">
       <div class="hub-card-icon">▤</div>
       <h2>TROCA DE TURNO</h2>
       <p>Veja o resumo completo da passagem: pontos de atenção, deslocamentos, ocorrências e mais.</p>
       <span class="hub-card-count">{{ total_itens_troca }} ITE{{ 'M' if total_itens_troca == 1 else 'NS' }}</span>
-      {% if not assumido %}<span class="hub-lock">🔒</span>{% endif %}
+      <span class="hub-arrow">→</span>
     </a>
   </div>
 
