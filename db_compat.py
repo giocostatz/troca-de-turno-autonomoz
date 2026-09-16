@@ -22,6 +22,13 @@ _SUPABASE_PROJECT_REF = 'qcuccvanrdxjuphdmjse'
 _PRAGMA_RE = re.compile(r'^\s*PRAGMA\s+table_info\(([^)]+)\)\s*;?\s*$', re.I)
 _INSERT_RE = re.compile(r'^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(["\w]+)', re.I)
 
+# NOVO: SQLite usa GROUP_CONCAT; Postgres usa STRING_AGG. Traduz um para o outro,
+# preservando DISTINCT e um separador customizado, se houver (senão usa ',').
+_GROUP_CONCAT_RE = re.compile(
+    r"GROUP_CONCAT\s*\(\s*(DISTINCT\s+)?([^,()]+(?:\([^()]*\))?)\s*(?:,\s*('(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"))?\s*\)",
+    re.I
+)
+
 
 def _normalize_database_url(url):
     """Normalize the Supabase connection URL for Render's IPv4 environment.
@@ -57,12 +64,20 @@ def _normalize_database_url(url):
         return url
 
 
+def _group_concat_repl(m):
+    distinct = m.group(1) or ''
+    expr = m.group(2).strip()
+    sep = m.group(3) or "','"
+    return f"STRING_AGG({distinct}{expr}, {sep})"
+
+
 def _translate_sql(sql):
     sql = re.sub(r"datetime\(\s*'now'\s*\)", 'CURRENT_TIMESTAMP', sql, flags=re.I)
     had_ignore = bool(re.search(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', sql, flags=re.I))
     sql = re.sub(r'\bINSERT\s+OR\s+IGNORE\s+INTO\b', 'INSERT INTO', sql, flags=re.I)
     sql = sql.replace('?', '%s')
     sql = re.sub(r'\bAUTOINCREMENT\b', '', sql, flags=re.I)
+    sql = _GROUP_CONCAT_RE.sub(_group_concat_repl, sql)  # NOVO
     if had_ignore and not re.search(r'\bON\s+CONFLICT\b', sql, flags=re.I):
         sql = sql.rstrip().rstrip(';') + ' ON CONFLICT DO NOTHING'
     return sql
@@ -160,7 +175,7 @@ class CursorCompat:
 
 
 # ---------------------------------------------------------------------------
-# NOVO: pool de conexões simples e resiliente para o Supabase/Supavisor.
+# Pool de conexões simples e resiliente para o Supabase/Supavisor.
 # Reaproveita conexões já abertas em vez de criar uma nova a cada request,
 # evitando esgotar o limite de conexões do pooler no plano Free.
 # ---------------------------------------------------------------------------
