@@ -3,7 +3,7 @@ from urllib.parse import quote
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
-import sqlite3
+from database import sqlite3
 import getpass
 import os
 
@@ -272,115 +272,8 @@ def get_operator_name():
     return session.get("operator_name") or session.get("login_user") or "Operador"
 
 def init_db():
-    with sqlite3.connect(DB) as con:
-        con.executescript("""
-        CREATE TABLE IF NOT EXISTS turnos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            data TEXT NOT NULL,
-            criado_em TEXT NOT NULL,
-            operador TEXT,
-            troca_enviada INTEGER DEFAULT 0,
-            mesa TEXT,
-            passagem_finalizada_em TEXT,
-            triagem_finalizada_em TEXT,
-            turno_finalizado_em TEXT,
-            entregue_em TEXT,
-            recebido_por TEXT,
-            recebido_em TEXT,
-            turno_status TEXT DEFAULT 'EM_ANDAMENTO'
-        );
-        CREATE TABLE IF NOT EXISTS triagens (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, cidade TEXT, motorista TEXT, malha TEXT DEFAULT 'MRS', jornada TEXT, status TEXT, mostrar INTEGER DEFAULT 1, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS deslocados (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, motorista TEXT, origem TEXT, destino TEXT, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS os_sla (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, os TEXT, cliente TEXT, tipo TEXT, cidade TEXT, disparo TEXT, aceite TEXT, agendamento TEXT, chegada TEXT, resultado TEXT, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS observacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER, texto TEXT, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS avisos_operacionais (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            texto TEXT NOT NULL,
-            criado_por TEXT NOT NULL,
-            criado_em TEXT NOT NULL,
-            expira_em TEXT NOT NULL,
-            ativo INTEGER DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS ocorrencias (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            turno_id INTEGER,
-            operador TEXT,
-            categoria TEXT NOT NULL,
-            classificacao TEXT,
-            os TEXT,
-            data_ocorrencia TEXT,
-            horario_ocorrencia TEXT,
-            municipio_local TEXT,
-            descricao TEXT,
-            origem_destino TEXT,
-            jornada_uso TEXT,
-            quantidade_corridas TEXT,
-            regiao TEXT,
-            tipo_incidente TEXT,
-            evidencias TEXT,
-            criado_em TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS questionarios (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, secao TEXT NOT NULL, pergunta TEXT NOT NULL, resposta TEXT NOT NULL, criado_em TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome));
-        CREATE TABLE IF NOT EXISTS rumo_draft_cities (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            turno_id INTEGER NOT NULL,
-            mesa TEXT NOT NULL,
-            bloco TEXT NOT NULL,
-            cidade TEXT NOT NULL,
-            concluida INTEGER DEFAULT 0,
-            atualizado_em TEXT NOT NULL,
-            UNIQUE(turno_id, mesa, cidade)
-        );
-        CREATE TABLE IF NOT EXISTS rumo_draft_triagens (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            turno_id INTEGER NOT NULL,
-            mesa TEXT NOT NULL,
-            bloco TEXT NOT NULL,
-            cidade TEXT NOT NULL,
-            motorista TEXT NOT NULL,
-            jornada TEXT,
-            status TEXT,
-            mostrar INTEGER DEFAULT 1,
-            atualizado_em TEXT NOT NULL,
-            UNIQUE(turno_id, mesa, cidade, motorista)
-        );
-        CREATE TABLE IF NOT EXISTS chat_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
-            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
-            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS chat_reads (
-            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
-            PRIMARY KEY(message_id, username)
-        );
-        CREATE TABLE IF NOT EXISTS user_mesas (
-            username TEXT PRIMARY KEY, mesa TEXT, ativo INTEGER DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS user_mesa_access (
-            username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
-            PRIMARY KEY(username, mesa)
-        );
-        CREATE TABLE IF NOT EXISTS mesa_dinamica_ciclos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            data TEXT NOT NULL, periodo TEXT NOT NULL, inicio_em TEXT NOT NULL,
-            fim_em TEXT NOT NULL, atualizado_em TEXT NOT NULL, atualizado_por TEXT,
-            salvo INTEGER DEFAULT 0, status TEXT DEFAULT 'ATIVA',
-            UNIQUE(data, periodo)
-        );
-        CREATE TABLE IF NOT EXISTS mesa_dinamica_historico (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, ciclo_id INTEGER NOT NULL UNIQUE,
-            data TEXT NOT NULL, periodo TEXT NOT NULL, salvo_em TEXT NOT NULL,
-            salvo_por TEXT NOT NULL, arquivado_em TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS mesa_dinamica_historico_itens (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, historico_id INTEGER NOT NULL,
-            mesa TEXT NOT NULL, username TEXT NOT NULL,
-            UNIQUE(historico_id, mesa, username)
-        );
-        """)
+    # The production schema is managed by Supabase migrations.
+    return
 
 
 def seed_rumo_drivers():
@@ -398,8 +291,6 @@ def seed_rumo_drivers():
             )
 
 
-init_db()
-seed_rumo_drivers()
 def seed_user_mesas():
     bindings = {
         "Bárbara":["MESA 1"],
@@ -418,149 +309,42 @@ def seed_user_mesas():
             con.execute("INSERT OR IGNORE INTO user_mesas(username, mesa, ativo) VALUES (?,?,1)", (username, mesas[0]))
             for mesa in mesas:
                 con.execute("INSERT OR IGNORE INTO user_mesa_access(username, mesa, ativo) VALUES (?,?,1)", (username, mesa))
-seed_user_mesas()
-
 
 
 def migrate_db():
-    with sqlite3.connect(DB) as con:
-        con.execute("""CREATE TABLE IF NOT EXISTS chat_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
-            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
-            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS chat_reads (
-            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
-            PRIMARY KEY(message_id, username)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS user_mesas (
-            username TEXT PRIMARY KEY, mesa TEXT, ativo INTEGER DEFAULT 1
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS user_mesa_access (
-            username TEXT NOT NULL, mesa TEXT NOT NULL, ativo INTEGER DEFAULT 1,
-            PRIMARY KEY(username, mesa)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_ciclos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, periodo TEXT NOT NULL,
-            inicio_em TEXT NOT NULL, fim_em TEXT NOT NULL, atualizado_em TEXT NOT NULL,
-            atualizado_por TEXT, salvo INTEGER DEFAULT 0, status TEXT DEFAULT 'ATIVA',
-            UNIQUE(data, periodo)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_historico (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, ciclo_id INTEGER NOT NULL UNIQUE,
-            data TEXT NOT NULL, periodo TEXT NOT NULL, salvo_em TEXT NOT NULL,
-            salvo_por TEXT NOT NULL, arquivado_em TEXT NOT NULL
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica_historico_itens (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, historico_id INTEGER NOT NULL,
-            mesa TEXT NOT NULL, username TEXT NOT NULL,
-            UNIQUE(historico_id, mesa, username)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS mesa_dinamica (
-            data TEXT NOT NULL, username TEXT NOT NULL, mesa TEXT NOT NULL,
-            atualizado_por TEXT NOT NULL, atualizado_em TEXT NOT NULL,
-            PRIMARY KEY(data, username, mesa)
-        )""")
-        # Migração: versões anteriores usavam (data, username) como chave única.
-        # A dinâmica atual permite o mesmo analista em várias mesas no mesmo dia.
-        dyn_cols = [r[1] for r in con.execute("PRAGMA table_info(mesa_dinamica)").fetchall()]
-        dyn_pk = [r for r in con.execute("PRAGMA table_info(mesa_dinamica)").fetchall() if r[5]]
-        if dyn_pk and len(dyn_pk) == 2 and any(r[1] == "username" and r[5] == 2 for r in dyn_pk):
-            con.execute("ALTER TABLE mesa_dinamica RENAME TO mesa_dinamica_old")
-            con.execute("""CREATE TABLE mesa_dinamica (
-                data TEXT NOT NULL, username TEXT NOT NULL, mesa TEXT NOT NULL,
-                atualizado_por TEXT NOT NULL, atualizado_em TEXT NOT NULL,
-                PRIMARY KEY(data, username, mesa)
-            )""")
-            con.execute("""INSERT OR IGNORE INTO mesa_dinamica(data,username,mesa,atualizado_por,atualizado_em)
-                           SELECT data,username,mesa,atualizado_por,atualizado_em FROM mesa_dinamica_old""")
-            con.execute("DROP TABLE mesa_dinamica_old")
-        con.execute("CREATE TABLE IF NOT EXISTS motoristas (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, mesa TEXT, bloco TEXT, cidade TEXT NOT NULL, nome TEXT NOT NULL, telefone TEXT, carro TEXT, placa TEXT, ativo INTEGER DEFAULT 1, UNIQUE(cliente, cidade, nome))")
-        con.execute("CREATE TABLE IF NOT EXISTS permanencias (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, local TEXT NOT NULL, motorista TEXT, ate_horas TEXT, observacao TEXT, criado_em TEXT NOT NULL)")
-        con.execute("CREATE TABLE IF NOT EXISTS corridas_agendadas (id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, os TEXT NOT NULL, cliente TEXT, regiao TEXT, horario TEXT, criado_em TEXT NOT NULL)")
-        con.execute("CREATE TABLE IF NOT EXISTS avisos_operacionais (id INTEGER PRIMARY KEY AUTOINCREMENT, texto TEXT NOT NULL, criado_por TEXT NOT NULL, criado_em TEXT NOT NULL, expira_em TEXT NOT NULL, ativo INTEGER DEFAULT 1)")
-        cols = [r[1] for r in con.execute("PRAGMA table_info(triagens)").fetchall()]
-        if "malha" not in cols:
-            con.execute("ALTER TABLE triagens ADD COLUMN malha TEXT DEFAULT 'MRS'")
-        turn_cols = [r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()]
-        if "operador" not in turn_cols:
-            con.execute("ALTER TABLE turnos ADD COLUMN operador TEXT")
-        if "troca_enviada" not in turn_cols:
-            con.execute("ALTER TABLE turnos ADD COLUMN troca_enviada INTEGER DEFAULT 0")
-        for col, definition in [
-            ("passagem_finalizada_em", "TEXT"),
-            ("triagem_finalizada_em", "TEXT"),
-            ("turno_finalizado_em", "TEXT"),
-            ("entregue_em", "TEXT"),
-            ("recebido_por", "TEXT"),
-            ("recebido_em", "TEXT"),
-            ("turno_status", "TEXT DEFAULT 'EM_ANDAMENTO'"),
-        ]:
-            if col not in turn_cols:
-                con.execute(f"ALTER TABLE turnos ADD COLUMN {col} {definition}")
-        # Migração das estruturas da triagem consolidada da Rumo para bancos
-        # já existentes (ex.: banco persistente do Render).
-        con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_cities (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
-            bloco TEXT NOT NULL, cidade TEXT NOT NULL, concluida INTEGER DEFAULT 0,
-            atualizado_em TEXT NOT NULL, UNIQUE(turno_id, mesa, cidade)
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS rumo_draft_triagens (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, turno_id INTEGER NOT NULL, mesa TEXT NOT NULL,
-            bloco TEXT NOT NULL, cidade TEXT NOT NULL, motorista TEXT NOT NULL, jornada TEXT,
-            status TEXT, mostrar INTEGER DEFAULT 1, atualizado_em TEXT NOT NULL,
-            UNIQUE(turno_id, mesa, cidade, motorista)
-        )""")
-        q_cols = [r[1] for r in con.execute("PRAGMA table_info(questionarios)").fetchall()]
-        if "criado_em" not in q_cols:
-            con.execute("ALTER TABLE questionarios ADD COLUMN criado_em TEXT")
-            con.execute("UPDATE questionarios SET criado_em = COALESCE(criado_em, datetime('now'))")
-
-
-migrate_db()
+    # Supabase already contains the production schema.
+    return
 
 
 def ensure_chat_schema():
-    """Garante que bancos antigos do portal tenham todas as colunas/tabelas do Chat."""
-    with sqlite3.connect(DB) as con:
-        con.execute("""CREATE TABLE IF NOT EXISTS chat_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT,
-            channel_type TEXT NOT NULL, channel_key TEXT NOT NULL, message TEXT NOT NULL,
-            turn_id INTEGER, is_system INTEGER DEFAULT 0, created_at TEXT NOT NULL
-        )""")
-        con.execute("""CREATE TABLE IF NOT EXISTS chat_reads (
-            message_id INTEGER NOT NULL, username TEXT NOT NULL, read_at TEXT NOT NULL,
-            PRIMARY KEY(message_id, username)
-        )""")
-        cols={r[1] for r in con.execute("PRAGMA table_info(chat_messages)").fetchall()}
-        additions={
-            "recipient":"TEXT",
-            "channel_type":"TEXT DEFAULT 'MESA'",
-            "channel_key":"TEXT DEFAULT 'MESA 1'",
-            "message":"TEXT DEFAULT ''",
-            "turn_id":"INTEGER",
-            "is_system":"INTEGER DEFAULT 0",
-            "created_at":"TEXT DEFAULT ''",
-        }
-        for col,definition in additions.items():
-            if col not in cols:
-                con.execute(f"ALTER TABLE chat_messages ADD COLUMN {col} {definition}")
-        read_cols={r[1] for r in con.execute("PRAGMA table_info(chat_reads)").fetchall()}
-        for col,definition in {"message_id":"INTEGER", "username":"TEXT", "read_at":"TEXT DEFAULT ''"}.items():
-            if col not in read_cols:
-                con.execute(f"ALTER TABLE chat_reads ADD COLUMN {col} {definition}")
+    # Chat tables and columns are managed in Supabase.
+    return
 
 
 def get_db():
-    ensure_chat_schema()
-    conn = sqlite3.connect(DB)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return sqlite3.connect(DB)
 
 
 @app.context_processor
 def inject_globals():
     return {"current_year": now_local().year, "operator_name": get_operator_name(), "signature_file": OPERATOR_NAMES.get(get_operator_name()), "is_admin": is_admin_user()}
+
+_BOOTSTRAPPED = False
+
+
+def bootstrap_database():
+    global _BOOTSTRAPPED
+    if _BOOTSTRAPPED:
+        return
+    seed_rumo_drivers()
+    seed_user_mesas()
+    _BOOTSTRAPPED = True
+
+
+@app.before_request
+def bootstrap_before_request():
+    bootstrap_database()
+
 
 @app.before_request
 def require_login():
@@ -729,9 +513,9 @@ def get_current_shift(now=None):
     return None
 
 def ensure_turno_periodo_column():
-    with sqlite3.connect(DB) as con:
-        cols = {r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()}
-        if "periodo" not in cols: con.execute("ALTER TABLE turnos ADD COLUMN periodo TEXT")
+    # The column exists in the Supabase schema.
+    return
+
 
 @app.route("/")
 def dashboard():
