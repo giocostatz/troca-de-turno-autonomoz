@@ -3,5 +3,11 @@
   "name": "troca-de-turno-autonomoz",
   "main": "worker.py",
   "compatibility_date": "2026-09-28",
-  "compatibility_flags": ["python_workers"]
+  "compatibility_flags": ["python_workers"],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "6973006f8ade426dae230804a78c89ce"
+    }
+  ]
 }
