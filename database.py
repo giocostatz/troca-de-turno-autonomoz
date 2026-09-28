@@ -102,6 +102,14 @@ def _translate_legacy_sql(sql):
 
 
 class CursorCompat:
+    ID_TABLES = {
+        "turnos", "triagens", "deslocados", "os_sla", "observacoes",
+        "permanencias", "corridas_agendadas", "avisos_operacionais",
+        "ocorrencias", "questionarios", "motoristas", "rumo_draft_cities",
+        "rumo_draft_triagens", "chat_messages", "mesa_dinamica_ciclos",
+        "mesa_dinamica_historico", "notifications",
+    }
+
     def __init__(self, raw_cursor):
         self._cursor = raw_cursor
         self.lastrowid = None
@@ -115,7 +123,7 @@ class CursorCompat:
                 sql,
                 flags=re.IGNORECASE,
             ).group(1)
-            if re.search(r"\bid\b", sql, flags=re.IGNORECASE) is None and "RETURNING" not in sql.upper():
+            if table.lower() in self.ID_TABLES and re.search(r"\bid\b", sql, flags=re.IGNORECASE) is None and "RETURNING" not in sql.upper():
                 sql = sql.rstrip().rstrip(";") + " RETURNING id"
                 self._cursor.execute(sql, params or ())
                 row = self._cursor.fetchone()
