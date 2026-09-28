@@ -13,6 +13,20 @@ export default {
     let db;
     try {
       db = createPgDb(env);
+      // Diagnóstico TEMPORÁRIO (só SELECT 1): mede quantas consultas cabem numa requisição.
+      const u = new URL(request.url);
+      if (u.pathname === "/__diag" && u.searchParams.get("t") === "k93hQ2xv7Lp") {
+        const n = Math.min(Number(u.searchParams.get("n") || 10), 200);
+        const mode = u.searchParams.get("mode") || "seq";
+        let done = 0;
+        try {
+          if (mode === "tx") await db.tx(async (t) => { for (let i = 0; i < n; i++) { await t.get("SELECT 1 AS ok"); done++; } });
+          else for (let i = 0; i < n; i++) { await db.get("SELECT 1 AS ok"); done++; }
+          return new Response(`ok mode=${mode} n=${n} done=${done}`);
+        } catch (e) {
+          return new Response(`falhou mode=${mode} depois de ${done} consultas: ${e.message}`);
+        }
+      }
       return await handle(request, env, db);
     } catch (err) {
       console.error("Erro ao atender", request.method, new URL(request.url).pathname, err?.stack || err);
