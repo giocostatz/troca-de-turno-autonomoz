@@ -16,8 +16,13 @@ export default {
       return await handle(request, env, db);
     } catch (err) {
       console.error("Erro ao atender", request.method, new URL(request.url).pathname, err?.stack || err);
+      // Mostra só a mensagem técnica (sem stack e sem credenciais) para facilitar o suporte.
+      const detail = String(err?.message || err)
+        .replace(/postgres(?:ql)?:\/\/[^\s@]*@/gi, "postgresql://***@")
+        .slice(0, 300)
+        .replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
       return new Response(
-        "<h1>Erro interno</h1><p>Não foi possível concluir a operação. Tente novamente em instantes.</p>",
+        `<h1>Erro interno</h1><p>Não foi possível concluir a operação. Tente novamente em instantes.</p><p style="color:#888;font:12px monospace">Detalhe: ${detail}</p>`,
         { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } },
       );
     } finally {
