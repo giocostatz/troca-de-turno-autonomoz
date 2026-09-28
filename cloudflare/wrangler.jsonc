@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "troca-de-turno-autonomoz",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-15",
+  "compatibility_flags": ["nodejs_compat"],
+  // Gera templates.generated.js e copia ../static antes de cada dev/deploy.
+  "build": {
+    "command": "node scripts/build.mjs"
+  },
+  // Arquivos de /static (CSS, imagens) saem direto da Cloudflare, sem gastar requisições do Worker.
+  "assets": {
+    "directory": "./public"
+  },
+  // Consulta diária ao banco (09:00 UTC) para o Supabase gratuito não pausar por inatividade.
+  "triggers": {
+    "crons": ["0 9 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Segredos (configurar no painel da Cloudflare ou com "wrangler secret put"):
+  //   DATABASE_URL  - string de conexão do Supabase (Session pooler)
+  //   APP_PASSWORD  - senha de acesso dos operadores
+  //   SECRET_KEY    - chave para assinar o cookie de sessão
+  // Opcionais: ADMIN_USERS, FOCAL_USERS (listas separadas por vírgula)
+}

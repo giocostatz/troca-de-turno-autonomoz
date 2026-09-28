@@ -1,0 +1,19 @@
+{
+  "name": "troca-de-turno-autonomoz-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ATZ Turno (Autonomoz) rodando no Cloudflare Workers com banco no Supabase.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && wrangler dev",
+    "deploy": "node scripts/build.mjs && wrangler deploy",
+    "test": "node scripts/build.mjs && node --no-warnings test/run.mjs"
+  },
+  "dependencies": {
+    "postgres": "^3.4.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.40.0"
+  }
+}
