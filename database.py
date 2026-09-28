@@ -22,15 +22,20 @@ class Row(dict):
         return super().__getitem__(key)
 
 
-def _connection_string():
+def _database_target():
     if has_request_context():
         env = request.environ.get("workers.env")
         if env is not None:
             hyperdrive = getattr(env, "HYPERDRIVE", None)
             if hyperdrive is not None:
-                value = getattr(hyperdrive, "connectionString", None)
-                if value:
-                    return value
+                return {
+                    "host": hyperdrive.host,
+                    "port": int(hyperdrive.port),
+                    "user": hyperdrive.user,
+                    "password": hyperdrive.password,
+                    "dbname": hyperdrive.database,
+                    "sslmode": "disable",
+                }
 
     value = os.environ.get("DATABASE_URL")
     if value:
@@ -195,10 +200,11 @@ class _SQLiteCompat:
 
     @staticmethod
     def connect(_path=None):
-        connection = psycopg.connect(
-            _connection_string(),
-            row_factory=dict_row,
-        )
+        target = _database_target()
+        if isinstance(target, dict):
+            connection = psycopg.connect(row_factory=dict_row, **target)
+        else:
+            connection = psycopg.connect(target, row_factory=dict_row)
         return ConnectionCompat(connection)
 
 
@@ -206,4 +212,4 @@ sqlite3 = _SQLiteCompat()
 
 
 def database_ready():
-    return bool(_connection_string())
+    return bool(_database_target())
