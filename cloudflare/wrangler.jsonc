@@ -4,6 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2025-09-15",
   "compatibility_flags": ["nodejs_compat"],
+  // Endereço público em https://troca-de-turno-autonomoz.<conta>.workers.dev
+  "workers_dev": true,
+  "preview_urls": false,
   // Gera templates.generated.js e copia ../static antes de cada dev/deploy.
   "build": {
     "command": "node scripts/build.mjs"
