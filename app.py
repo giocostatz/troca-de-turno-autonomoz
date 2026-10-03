@@ -271,6 +271,22 @@ def get_operator_name():
     # da pessoa que está usando o sistema.
     return session.get("operator_name") or session.get("login_user") or "Operador"
 
+
+# Otimização: as checagens de estrutura do banco (CREATE TABLE IF NOT EXISTS,
+# PRAGMA table_info, ALTER TABLE) só precisam rodar uma vez por processo.
+# Antes rodavam a cada acesso ao banco, multiplicando as idas e voltas ao Supabase.
+_SCHEMA_CHECKS_DONE = set()
+
+def _run_once(fn):
+    def wrapper(*args, **kwargs):
+        if fn.__name__ in _SCHEMA_CHECKS_DONE:
+            return None
+        result = fn(*args, **kwargs)
+        _SCHEMA_CHECKS_DONE.add(fn.__name__)
+        return result
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
 def init_db():
     with sqlite3.connect(DB) as con:
         con.executescript("""
@@ -520,6 +536,7 @@ def migrate_db():
 migrate_db()
 
 
+@_run_once
 def ensure_chat_schema():
     """Garante que bancos antigos do portal tenham todas as colunas/tabelas do Chat."""
     with sqlite3.connect(DB) as con:
@@ -572,6 +589,7 @@ def require_login():
 
 
 
+@_run_once
 def ensure_notifications_tables():
     conn = get_db()
     conn.execute("""
@@ -728,6 +746,7 @@ def get_current_shift(now=None):
         return SHIFT_WINDOWS[2]
     return None
 
+@_run_once
 def ensure_turno_periodo_column():
     with sqlite3.connect(DB) as con:
         cols = {r[1] for r in con.execute("PRAGMA table_info(turnos)").fetchall()}
